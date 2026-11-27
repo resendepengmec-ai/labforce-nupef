@@ -54,7 +54,7 @@
 <article class="doc">
 <header>
   <h1>Manual técnico de uso: grandezas elétricas</h1>
-  <p>Módulo de grandezas elétricas do LabForce NUPEF, versão web 1.1.0 (método Potencias_Eletricas v5.3.3). Redação conforme a ASD-STE100, adaptada ao português.</p>
+  <p>Módulo de grandezas elétricas do LabForce NUPEF, versão web 1.2.0 (método Potencias_Eletricas v5.3.3). Redação conforme a ASD-STE100, adaptada ao português.</p>
 </header>
 
 <section id="s1">
@@ -225,7 +225,7 @@
     <tr><td>Posição dos sensores e fatores Va … Ic</td><td>Posição Amarela</td><td>-</td><td>Quando a posição do sensor mudar. Escolha <strong>Personalizada</strong> para digitar outros fatores.</td></tr>
     <tr><td>Frequência da rede</td><td>60</td><td>Hz</td><td>Quando a rede for de 50 Hz.</td></tr>
     <tr><td>Média móvel do gráfico</td><td>30</td><td>ciclos</td><td>Para mais ou menos suavização no gráfico de seleção. Não altera os resultados.</td></tr>
-    <tr><td>Faixa mínima</td><td>1</td><td>s</td><td>Para aceitar faixas mais curtas ou exigir faixas mais longas.</td></tr>
+    <tr><td>Faixa mínima</td><td>1</td><td>s</td><td>Para aceitar faixas mais curtas ou exigir faixas mais longas. Também pode ser alterada na etapa 4, abaixo do gráfico (seção 10.4).</td></tr>
     <tr><td>Isc/IL no PCC</td><td>10</td><td>-</td><td>Quando a relação Isc/IL do PCC for conhecida.</td></tr>
     <tr><td>IL</td><td>vazio (automático)</td><td>A</td><td>Quando a corrente de demanda máxima do PCC for conhecida. Vazio usa a maior corrente da faixa.</td></tr>
     <tr><td>Atraso dos canais</td><td>0 0 0 0 0 0</td><td>µs</td><td>Quando o atraso entre canais do ADC for medido. 1° a 60 Hz = 46 µs.</td></tr>
@@ -304,7 +304,7 @@
 <ol class="passos">
   <li>Em <strong>Posição dos sensores</strong>, escolha a posição em uso. Os 6 campos mostram os fatores dessa posição.</li>
   <li>Confirme o fator de cada canal. Se necessário, digite o fator correto. Use vírgula ou ponto decimal.</li>
-  <li>Em <strong>Quantidade de faixas</strong>, escolha quantas faixas vai avaliar em cada ensaio (1 a 8).</li>
+  <li>Em <strong>Quantidade de faixas</strong>, escolha quantas faixas vai avaliar em cada ensaio (1 a 10).</li>
   <li>Para delimitar antes uma região de interesse, marque <strong>Delimitar antes uma região de interesse (zoom)</strong>.</li>
   <li>Para escolher um zoom diferente para cada faixa, marque também <strong>Zoom em cada faixa</strong>.</li>
   <li>Marque as grandezas da análise.</li>
@@ -329,7 +329,7 @@
 <p class="seg seg-nota"><strong>NOTA:</strong> O módulo analisa os arquivos em ordem de nome. Os ensaios podem ter taxas de amostragem diferentes.</p>
 <h3 id="s10-4">10.4 Selecionar as faixas</h3>
 <figure>
-  <img src="img/manual/faixas.webp" width="1140" height="848" alt="Etapa 4: gráfico da potência suavizada com a região de interesse, a faixa f1 marcada e o início da faixa f2; tabela com os tempos de início e fim." loading="lazy">
+  <img src="img/manual/faixas.webp" width="1140" height="846" alt="Etapa 4: gráfico da potência suavizada com a região de interesse, a faixa f1 marcada e o início da faixa f2; tabela com os tempos de início e fim." loading="lazy">
   <figcaption>Figura 5 — Seleção com zoom: região de interesse delimitada, faixa f1 marcada e início da faixa f2 (linha tracejada).</figcaption>
 </figure>
 <p>O gráfico mostra a potência ativa suavizada do ensaio. A linha acima do gráfico mostra a próxima ação. Cada limite pode ser marcado de duas formas: com um clique no gráfico ou com o tempo digitado na tabela.</p>
@@ -352,7 +352,8 @@
 </ol>
 <p class="seg seg-nota"><strong>NOTA:</strong> <strong>Desfazer</strong> (ou <strong>Ctrl+Z</strong>) remove o último limite marcado. <strong>Limpar faixas</strong> remove todos os limites do ensaio. <strong>Pular este ensaio</strong> passa ao próximo ensaio sem análise.</p>
 <p class="seg seg-nota"><strong>NOTA:</strong> Um limite fora da região de interesse fica limitado à borda da região.</p>
-<p class="seg seg-nota"><strong>NOTA:</strong> Uma faixa menor que a faixa mínima fica marcada em cinza com o texto “(curta)”. O módulo não analisa esta faixa. As outras faixas mantêm o número escolhido.</p>
+<p class="seg seg-nota"><strong>NOTA:</strong> Uma faixa menor que a faixa mínima, ou com menos de 8 amostras, fica marcada em cinza com o texto “(curta)”. O módulo não analisa esta faixa. As outras faixas mantêm o número escolhido. A linha acima do gráfico mostra a duração de cada faixa curta.</p>
+<p>Para analisar faixas curtas, digite um valor menor em <strong>Faixa mínima [s]</strong>, abaixo do gráfico, e pressione <strong>Tab</strong>. A tabela e o botão <strong>Analisar faixas</strong> mudam na hora. O novo valor vale para este ensaio e para os ensaios seguintes da rodada, fica gravado no <code>relatorio.txt</code> e fica lembrado no navegador.</p>
 <h3 id="s10-5">10.5 Concluir a rodada</h3>
 <ol class="passos">
   <li>Aguarde a análise de cada ensaio. A linha de progresso mostra a faixa em análise.</li>
@@ -428,7 +429,7 @@
     <tr><td><code>AVISO ... sem valor redondo a menos de 0,3 %</code></td><td>A taxa do firmware não é um valor redondo, ou a rede está fora de 60 Hz.</td><td>Confirme a taxa no firmware. O módulo usa a taxa estimada, com erro de até 0,2 %.</td></tr>
     <tr><td><code>AVISO ... a taxa variou ... %</code></td><td>A taxa de amostragem não foi constante no ensaio.</td><td>Use P, U e I. Não use os resultados de harmônicos. Verifique o firmware.</td></tr>
     <tr><td><code>Aviso: sem janela sincrona</code></td><td>A taxa não permite janela com número inteiro de amostras.</td><td>Use no firmware uma taxa múltipla de 10 Hz ou um período múltiplo de 100 µs.</td></tr>
-    <tr><td><code>faixa N IGNORADA</code> ou faixa “(curta)”</td><td>Faixa menor que a faixa mínima.</td><td>Altere os tempos da faixa na tabela antes de clicar em <strong>Analisar faixas</strong>.</td></tr>
+    <tr><td><code>faixa N IGNORADA</code> ou faixa “(curta)”</td><td>Faixa menor que a faixa mínima.</td><td>Altere os tempos da faixa na tabela, ou digite um valor menor em <strong>Faixa mínima [s]</strong>, abaixo do gráfico, antes de clicar em <strong>Analisar faixas</strong>.</td></tr>
     <tr><td><strong>Analisar faixas</strong> desabilitado</td><td>Falta um limite, ou todas as faixas são curtas.</td><td>Siga a linha de instrução acima do gráfico.</td></tr>
     <tr><td>Potência negativa numa fase</td><td>Seta do sensor de corrente invertida.</td><td>Inverta o sensor da fase (seção 7).</td></tr>
     <tr><td>Vb−Va diferente de −120°</td><td>Sequência de fases errada ou ponta na fase errada.</td><td>Confira a ligação das pontas de tensão (seção 7).</td></tr>
@@ -453,7 +454,7 @@
 </div>
 
 <footer class="rodape">
-  <p>LabForce NUPEF, IFG Câmpus Goiânia. Módulo de grandezas elétricas, versão web 1.1.0.</p>
+  <p>LabForce NUPEF, IFG Câmpus Goiânia. Módulo de grandezas elétricas, versão web 1.2.0.</p>
   <div class="inst">
     <div class="logos-inst">
       <a class="logo-ifg" href="https://www.ifg.edu.br/goiania" rel="noopener noreferrer"><img src="../assets/logo-ifg-goiania.png" alt="Instituto Federal de Goiás, Câmpus Goiânia" width="52" height="72" loading="lazy"></a>

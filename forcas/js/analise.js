@@ -5,13 +5,13 @@ import { lerArquivo, taxaDoTempo, estatistica, corteTeorico, componentes, COMPON
 import { sprintf, nv, nv6g } from "../../comum/js/formato.js";
 import { DINAMOMETROS, verificarFaixa } from "./dinamometros.js";
 
-export const VERSAO = "web 2.3.1";
+export const VERSAO = "web 2.4.0";
 export const CANAIS = [
   { k: "fx", rot: "Fx" }, { k: "fy", rot: "Fy" }, { k: "fz", rot: "Fz" }, { k: "fr", rot: "Fr" },
 ];
 export const ROT = { fx: "Fx", fy: "Fy", fz: "Fz", fr: "Fr" };
 export const PADRAO = {
-  mapa: ["tempo", "fx", "fy", "fz"], k: { fx: 1, fy: 1, fz: 1 }, duracaoMin: 0.5,
+  mapa: ["tempo", "fx", "fy", "fz"], k: { fx: 1, fy: 1, fz: 1 }, duracaoMin: 0.05,
   teorico: { ap: 2, fn: 0.25, vc: 120, kr: 90, g0: 0, kc1: null, mc: 0.25, canal: "fz" },
   atrito: { g0: 0, A: null, T: null, ...ATRITO_TERMICO },
 };

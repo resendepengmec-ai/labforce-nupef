@@ -6,13 +6,22 @@
 // ficam limitadas a ela. Com zoom em cada faixa (zoomPorFaixa), cada faixa tem a
 // sua regiao: a tela volta ao sinal completo depois de cada faixa, o usuario
 // delimita a proxima regiao e marca a faixa dentro dela.
-// Faixa menor que durMin fica marcada "(curta)" e nao e analisada; as demais
-// mantem o numero escolhido.
+// Faixa menor que durMin, ou com menos de MIN_AMOSTRAS amostras, fica marcada "(curta)" e nao
+// e analisada; as demais mantem o numero escolhido. Com el.durMin (campo da tela), o usuario
+// muda a faixa minima ali mesmo, sem voltar a configuracao; el.aoDurMin(v) guarda o valor.
+// Ensaios com impactos curtos (furacao, entrada da ferramenta) tem trechos de 0,05 s a 0,3 s.
 import { painel, desenharFaixas } from "./graficos.js";
 import { virg, numero } from "./ui.js";
 
+export const MIN_AMOSTRAS = 8;         // abaixo disso a frequencia dominante (FFT) fica indefinida
+export const MAX_FAIXAS = 10;
+// segundos com ate 3 casas, sem zeros a direita: 0,05 / 0,5 / 1,25
+const seg = (v) => String(Number(v.toFixed(3))).replace(".", ",");
+// duracao de faixa: 3 casas abaixo de 1 s (impactos de 0,05 s a 0,3 s), 2 casas acima; igual na tabela e na mensagem
+const dseg = (v) => virg(v, Math.abs(v) < 1 ? 3 : 2);
+
 export function criarSelecao(el) {
-  // el: {canvas, leitura, instrucao, tabela, btDesfazer, btReiniciar, aoMudar}
+  // el: {canvas, leitura, instrucao, tabela, btDesfazer, btReiniciar, aoMudar, durMin?, aoDurMin?}
   let S = null;
 
   function idx(tt) {                   // amostra mais proxima de tt (t crescente)
@@ -52,7 +61,9 @@ export function criarSelecao(el) {
       if (!f || f[0] === null || f[1] === null) continue;
       const [r1, r2] = (S.zoom && regiao(chaveZoom(j))) || inteiro;
       const c1 = Math.max(idx(Math.min(...f)), r1), c2 = Math.min(idx(Math.max(...f)), r2);
-      S.faixas.push({ c1, c2, num: j + 1, curta: S.t[c2] - S.t[c1] < S.durMin });
+      const dur = S.t[c2] - S.t[c1], poucas = c2 - c1 + 1 < MIN_AMOSTRAS;
+      // tolerancia de arredondamento: uma faixa de 0,05 s digitada nao vira 0,0499999 s e "curta"
+      S.faixas.push({ c1, c2, num: j + 1, dur, poucas, curta: dur < S.durMin - 1e-9 * Math.max(1, S.durMin) || poucas });
     }
     const prox = vagas().find((v) => valor(v) === null);
     S.prox = prox || null;
@@ -74,9 +85,15 @@ export function criarSelecao(el) {
     else if (p && p[0] === "z") m = `Região de interesse: clique no ${p[1] ? "FIM" : "INÍCIO"} da região (ou digite o tempo na tabela).`;
     else if (p) m = `Faixa ${Number(p[0].slice(1)) + 1} de ${S.n}: clique no ${p[1] ? "FIM" : "INÍCIO"} da faixa (ou digite o tempo na tabela).`;
     else m = S.pronto ? "Faixas prontas. Confira a tabela e clique em “Analisar faixas”."
-      : "Todas as faixas ficaram menores que a faixa mínima. Altere os tempos ou desfaça.";
-    const curtas = S.faixas.filter((f) => f.curta).map((f) => `f${f.num}`);
-    if (curtas.length) m += ` ${curtas.join(", ")}: menor que ${virg(S.durMin, 1)} s, não será analisada.`;
+      : "Nenhuma faixa válida: todas são curtas.";
+    const curtas = S.faixas.filter((f) => f.curta);
+    if (curtas.length) {
+      const porDur = curtas.filter((f) => !f.poucas), porAm = curtas.filter((f) => f.poucas);
+      if (porDur.length) m += ` ${porDur.map((f) => `f${f.num} (${dseg(f.dur)} s)`).join(", ")}: menor${porDur.length > 1 ? "es" : ""} que a faixa mínima de ${seg(S.durMin)} s.`;
+      if (porAm.length) m += ` ${porAm.map((f) => `f${f.num}`).join(", ")}: menos de ${MIN_AMOSTRAS} amostras.`;
+      m += ` ${curtas.length > 1 ? "Essas faixas não serão analisadas" : "Essa faixa não será analisada"}.`;
+      if (porDur.length) m += el.durMin ? " Para analisar, reduza a “Faixa mínima” abaixo do gráfico ou aumente a faixa na tabela." : " Para analisar, aumente a faixa na tabela ou reduza a faixa mínima em Parâmetros avançados (etapa 2).";
+    }
     el.instrucao.textContent = m;
   }
 
@@ -112,12 +129,12 @@ export function criarSelecao(el) {
       const dur = tr.insertCell(), est = tr.insertCell(); est.className = "est";
       if (k[0] === "z") {
         const r = regiao(k);
-        dur.textContent = r ? virg(S.t[r[1]] - S.t[r[0]], 2) : "";
+        dur.textContent = r ? dseg(S.t[r[1]] - S.t[r[0]]) : "";
         est.textContent = r ? (k === "z" ? "delimita as faixas" : `delimita a faixa f${Number(k.slice(1)) + 1}`) : "";
       } else {
         const f = S.faixas.find((x) => x.num === Number(k.slice(1)) + 1);
-        dur.textContent = f ? virg(S.t[f.c2] - S.t[f.c1], 2) : "";
-        est.textContent = f ? (f.curta ? "curta: não analisada" : "válida") : "";
+        dur.textContent = f ? dseg(f.dur) : "";
+        est.textContent = f ? (f.poucas ? `curta (< ${MIN_AMOSTRAS} amostras): não analisada` : f.curta ? `curta (< ${seg(S.durMin)} s): não analisada` : "válida") : "";
       }
     }
   }
@@ -200,11 +217,20 @@ export function criarSelecao(el) {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !(e.target instanceof HTMLInputElement)) { e.preventDefault(); desfazer(); }
   });
   window.addEventListener("resize", () => { if (S) desenhar(); });
+  // faixa minima editavel na tela de faixas: vale para este ensaio e os seguintes da rodada
+  if (el.durMin) el.durMin.addEventListener("change", () => {
+    const v = numero(el.durMin.value);
+    if (!(v >= 0)) { el.durMin.setAttribute("aria-invalid", "true"); el.instrucao.textContent = "Faixa mínima: digite um valor de 0 s ou mais."; return; }
+    el.durMin.removeAttribute("aria-invalid"); el.durMin.value = seg(v);
+    if (el.aoDurMin) el.aoDurMin(v);
+    if (S) { S.durMin = v; atualizar(true); }
+  });
 
   return {
     // cfg: {t, fs, series:[{y, cor, rotulo}], nome, n, zoom, zoomPorFaixa, durMin, rotY, unidade}
     iniciar(cfg) {
       S = { ...cfg, N: cfg.t.length, lim: {}, hist: [], hover: null, T: null };
+      if (el.durMin) { el.durMin.value = seg(cfg.durMin); el.durMin.removeAttribute("aria-invalid"); }
       atualizar(true);
     },
     get estado() { return S ? { pronto: S.pronto, faixas: S.faixas, i1: S.i1, i2: S.i2 } : null; },

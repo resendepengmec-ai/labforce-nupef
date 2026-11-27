@@ -86,6 +86,8 @@ button.sec:hover:not(:disabled) { border-color: var(--acento); color: var(--acen
 button.lnk { background: none; border: 0; color: var(--acento); padding: 6px 8px; min-height: 36px; text-decoration: underline; }
 button:disabled { opacity: .45; cursor: not-allowed; }
 .acoes { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; align-items: center; }
+.acoes label.dur-min { flex-direction: row; align-items: center; gap: 8px; margin: 0 0 0 auto; }
+.acoes label.dur-min input { width: 6.5em; min-height: 40px; text-align: right; font-variant-numeric: tabular-nums; }
 .erro { color: var(--erro); margin: 8px 0; }
 .erro:empty { display: none; }
 .ok { color: var(--ok); margin: 6px 0; }

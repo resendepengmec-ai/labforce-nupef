@@ -13,7 +13,7 @@ import {
 } from "./ieee519.js";
 import { analiseIEEE1459, relatorioIEEE1459, linhaIEEE1459 } from "./ieee1459.js";
 
-export const VERSAO = "web 1.1.0 (metodo v5.3.3)";
+export const VERSAO = "web 1.2.0 (metodo v5.3.3)";
 
 // Parametros padrao (os mesmos do .sce v5.3.3)
 export const PADRAO = {

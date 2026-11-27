@@ -7,7 +7,7 @@ import { cabecalhoIEEE1459 } from "./ieee1459.js";
 import { figuraFaixas, paraPNG } from "../../comum/js/graficos.js";
 import { figuraEspectro, figuraIEEE519, figuraIEEE1459 } from "./figuras.js";
 import { temPastaDireta, criarDestino, nomeRodada, baixar, painelGravacao } from "../../comum/js/saida.js";
-import { criarSelecao } from "../../comum/js/selecao.js";
+import { criarSelecao, MAX_FAIXAS, MIN_AMOSTRAS } from "../../comum/js/selecao.js";
 import { criarTarefa } from "../../comum/js/tarefa.js";
 import {
   $, virg, numero, esperar, marcarEtapa, recolher, expandir, mostrar, progresso, ligarArquivos, ligarPasta, chip, tabelaHTML, nomeUnico, gravarTodos, ligarZoom, lerZoom, textoZoom,
@@ -42,10 +42,10 @@ function montarConfig() {
     inp.addEventListener("input", () => { $("calPreset").value = "pers"; });
     l.appendChild(inp); $("calCampos").appendChild(l);
   }
-  for (let n = 1; n <= 8; n++) $("nFaixas").add(new Option(String(n), String(n)));
+  for (let n = 1; n <= MAX_FAIXAS; n++) $("nFaixas").add(new Option(String(n), String(n)));
   aplicarPreset(s.preset || "amarela", s.k);
   $("calPreset").addEventListener("change", (e) => aplicarPreset(e.target.value));
-  $("nFaixas").value = String(s.nFaixas || 1);
+  $("nFaixas").value = String(Math.min(s.nFaixas || 1, MAX_FAIXAS));
   ligarZoom(s);
   if (s.op) { $("opFFT").checked = s.op.fft; $("op519").checked = s.op.ieee519; $("op1459").checked = s.op.ieee1459; $("opGraf").checked = s.op.graficos; }
   preencherAvancado(s.av || {});
@@ -206,7 +206,8 @@ async function analisarEnsaio() {
   progresso($("progEnsaio"), "Analisando…"); await esperar();
   try {
     for (const f of faixas.filter((x) => x.curta)) {
-      R.log.push("", sprintf("%s faixa %d IGNORADA: %.2f s (minimo %g s).", nome, f.num, (f.c2 - f.c1) / E.fs, c.p.duracaoMin));
+      R.log.push("", f.poucas ? sprintf("%s faixa %d IGNORADA: %d amostras (minimo %d).", nome, f.num, f.c2 - f.c1 + 1, MIN_AMOSTRAS)
+        : sprintf("%s faixa %d IGNORADA: %.2f s (minimo %g s).", nome, f.num, (f.c2 - f.c1) / E.fs, c.p.duracaoMin));
     }
     if (c.op.graficos) await D.gravar(`${nome}_faixas.png`, await paraPNG(figuraFaixas(t, [{ y: E.Pinst, cor: "rgb(0,0,205)" }], faixas, `${nome} - faixas analisadas`, rotY())));
     for (const [k, f] of validas.entries()) {
@@ -304,7 +305,15 @@ function mostrarFaixa(r, figs) {
 const sel = criarSelecao({
   canvas: $("cvSel"), leitura: $("leitura"), instrucao: $("instrucao"), tabela: $("tabFaixas"),
   btDesfazer: $("btDesfazer"), btReiniciar: $("btReiniciar"), aoMudar: (pronto) => { $("btAnalisar").disabled = !pronto || ocupado; },
+  durMin: $("selDurMin"), aoDurMin: mudarDurMin,
 });
+// faixa minima alterada na tela de faixas: vale para o resto da rodada, vai para o relatorio e fica lembrada
+function mudarDurMin(v) {
+  if (!cfg || v === cfg.p.duracaoMin) return;
+  if (rodada) { rodada.log.push("", sprintf("Faixa minima alterada de %g s para %g s%s.", cfg.p.duracaoMin, v, ensaio ? ` no ensaio ${ensaio.nome}` : "")); mostrarLog(); }
+  cfg.p.duracaoMin = v; $("pDur").value = String(v).replace(".", ",");
+  const s = lerSalvo(); salvar({ ...s, av: { ...(s.av || {}), duracaoMin: v } });
+}
 
 function iniciar() {
   $("versao").textContent = `Versão ${VERSAO}.`;

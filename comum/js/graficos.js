@@ -190,8 +190,11 @@ export function figuraFaixas(t, series, faixas, titulo, rotY) {
 }
 
 // t: tempo de cada amostra (no modulo de forcas vem do arquivo e pode ter passo irregular)
+// Rotulos das faixas escalonados em linhas: faixas estreitas e vizinhas (impactos curtos, ate 10
+// faixas por ensaio) nao sobrepoem "f1 (curta)" e "f2 (curta)".
 export function desenharFaixas(ctx, T, faixas, t) {
   ctx.save();
+  const fimLinha = [];                       // x final do ultimo rotulo de cada linha
   faixas.forEach((f) => {
     const cor = f.curta ? "rgb(150,150,150)" : ESTILOS[(f.num - 1) % 6].cor;
     const a = T.px(t[f.c1]), b = T.px(t[f.c2]);
@@ -199,7 +202,12 @@ export function desenharFaixas(ctx, T, faixas, t) {
     ctx.globalAlpha = 1; ctx.strokeStyle = cor; ctx.lineWidth = 2;
     for (const X of [a, b]) { ctx.beginPath(); ctx.moveTo(X, T.Y0); ctx.lineTo(X, T.Y1); ctx.stroke(); }
     ctx.fillStyle = cor; ctx.font = `600 13px ${FONTE}`; ctx.textAlign = "left"; ctx.textBaseline = "top";
-    ctx.fillText(`f${f.num}${f.curta ? " (curta)" : ""}`, a + 4, T.Y0 + 4);
+    const rot = `f${f.num}${f.curta ? " (curta)" : ""}`, w = ctx.measureText(rot).width, x = Math.min(a + 4, T.X1 - w - 2);
+    let lin = fimLinha.findIndex((fim) => x > fim + 6);
+    if (lin < 0) { lin = fimLinha.length < 4 ? fimLinha.length : fimLinha.indexOf(Math.min(...fimLinha)); }
+    fimLinha[lin] = x + w;
+    ctx.fillStyle = "rgba(255,255,255,0.85)"; ctx.fillRect(x - 2, T.Y0 + 3 + 17 * lin, w + 4, 16);
+    ctx.fillStyle = cor; ctx.fillText(rot, x, T.Y0 + 4 + 17 * lin);
   });
   ctx.restore();
 }

@@ -8,7 +8,7 @@ import { svgModeloAtrito } from "./ilustracao.js";
 import { sprintf } from "../../comum/js/formato.js";
 import { figuraFaixas, paraPNG } from "../../comum/js/graficos.js";
 import { temPastaDireta, criarDestino, nomeRodada, baixar, painelGravacao } from "../../comum/js/saida.js";
-import { criarSelecao } from "../../comum/js/selecao.js";
+import { criarSelecao, MAX_FAIXAS, MIN_AMOSTRAS } from "../../comum/js/selecao.js";
 import { criarTarefa } from "../../comum/js/tarefa.js";
 import {
   $, virg, numero, esperar, marcarEtapa, recolher, expandir, mostrar, progresso, ligarArquivos, ligarPasta, tabelaHTML, nomeUnico, gravarTodos, ligarZoom, lerZoom, textoZoom,
@@ -55,8 +55,8 @@ function montarConfig() {
     inp.value = Number.isInteger(k[c]) ? k[c].toFixed(1).replace(".", ",") : txt(k[c]); l.appendChild(inp); $("calCampos").appendChild(l);
   }
   $("btCal1").addEventListener("click", () => { for (const c of ["fx", "fy", "fz"]) { $("k" + c).value = "1,0"; $("k" + c).removeAttribute("aria-invalid"); } });
-  for (let n = 1; n <= 8; n++) $("nFaixas").add(new Option(String(n), String(n)));
-  $("nFaixas").value = String(s.nFaixas || 1);
+  for (let n = 1; n <= MAX_FAIXAS; n++) $("nFaixas").add(new Option(String(n), String(n)));
+  $("nFaixas").value = String(Math.min(s.nFaixas || 1, MAX_FAIXAS));
   ligarZoom(s);
   if (s.op) { $("opFFT").checked = s.op.fft; $("opGraf").checked = s.op.graficos; $("opTeo").checked = s.op.teorico; }
   const t = { ...PADRAO.teorico, ...(s.teorico || {}) };
@@ -353,7 +353,8 @@ async function analisarEnsaio() {
   progresso($("progEnsaio"), "Analisando…"); await esperar();
   try {
     for (const f of faixas.filter((x) => x.curta)) {
-      R.log.push("", sprintf("%s faixa %d IGNORADA: %.3f s (minimo %g s).", nome, f.num, E.t[f.c2] - E.t[f.c1], c.p.duracaoMin));
+      R.log.push("", f.poucas ? sprintf("%s faixa %d IGNORADA: %d amostras (minimo %d).", nome, f.num, f.c2 - f.c1 + 1, MIN_AMOSTRAS)
+        : sprintf("%s faixa %d IGNORADA: %.3f s (minimo %g s).", nome, f.num, E.t[f.c2] - E.t[f.c1], c.p.duracaoMin));
     }
     if (c.op.graficos) {
       const series = ["fx", "fy", "fz"].map((k) => ({ y: E.F[k], cor: CORES[k], rotulo: k === "fx" ? "Fx [N]" : k === "fy" ? "Fy [N]" : "Fz [N]" }));
@@ -476,7 +477,15 @@ function mostrarFaixa(r, figs) {
 const sel = criarSelecao({
   canvas: $("cvSel"), leitura: $("leitura"), instrucao: $("instrucao"), tabela: $("tabFaixas"),
   btDesfazer: $("btDesfazer"), btReiniciar: $("btReiniciar"), aoMudar: (pronto) => { $("btAnalisar").disabled = !pronto || ocupado; },
+  durMin: $("selDurMin"), aoDurMin: mudarDurMin,
 });
+// faixa minima alterada na tela de faixas: vale para o resto da rodada, vai para o relatorio e fica lembrada
+function mudarDurMin(v) {
+  if (!cfg || v === cfg.p.duracaoMin) return;
+  if (rodada) { rodada.log.push("", sprintf("Faixa minima alterada de %g s para %g s%s.", cfg.p.duracaoMin, v, ensaio ? ` no ensaio ${ensaio.nome}` : "")); mostrarLog(); }
+  cfg.p.duracaoMin = v; $("pDur").value = txt(v);
+  salvar({ ...lerSalvo(), duracaoMin: v });
+}
 
 function iniciar() {
   $("versao").textContent = `Versão ${VERSAO}.`;
