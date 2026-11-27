@@ -11,7 +11,7 @@ export const CANAIS = [
 ];
 export const ROT = { fx: "Fx", fy: "Fy", fz: "Fz", fr: "Fr" };
 export const PADRAO = {
-  mapa: ["tempo", "fx", "fy", "fz"], k: { fx: 1, fy: 1, fz: 1 }, duracaoMin: 0.05,
+  mapa: ["tempo", "fx", "fy", "fz"], k: { fx: 1, fy: 1, fz: 1 }, duracaoMin: 0,
   teorico: { ap: 2, fn: 0.25, vc: 120, kr: 90, g0: 0, kc1: null, mc: 0.25, canal: "fz" },
   atrito: { g0: 0, A: null, T: null, ...ATRITO_TERMICO },
 };
@@ -89,10 +89,12 @@ export function analisarFaixa(E, c1, c2, rotulo, p, op, log) {
       if (est[k].fdom > 0.5 * fnMin) log.push(sprintf("  AVISO: frequencia dominante de %s (%.0f Hz) acima de metade da frequencia natural do %s (%.0f Hz); amplitude pode estar amplificada.", rot, est[k].fdom, d.nome, fnMin));
     }
   }
+  // valor sem definicao (frequencia dominante com menos de 8 amostras) vai vazio para o CSV
+  const nf = (v, f) => (Number.isFinite(v) ? nv(v, f) : "");
   R.linhasResumo = CANAIS.map(({ k, rot }) => {
     const s = est[k];
     return [rotulo, rot, nv(t0, "%.4f"), nv(t1, "%.4f"), String(n), nv(fs, "%.6g"), nv(s.media, "%.3f"), nv(s.rms, "%.3f"),
-      nv(s.pico, "%.3f"), nv(s.dp, "%.3f"), nv(s.cv, "%.4f"), nv(s.crista, "%.4f"), nv(s.curtose, "%.4f"), nv(s.assimetria, "%.4f"), nv(s.fdom, "%.3f")].join(";");
+      nv(s.pico, "%.3f"), nv(s.dp, "%.3f"), nv(s.cv, "%.4f"), nv(s.crista, "%.4f"), nv(s.curtose, "%.4f"), nv(s.assimetria, "%.4f"), nf(s.fdom, "%.3f")].join(";");
   });
   // dados da faixa (forcas ja calibradas)
   const linhas = ["tempo[s];Fx[N];Fy[N];Fz[N];Fr[N]"];

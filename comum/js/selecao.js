@@ -6,14 +6,16 @@
 // ficam limitadas a ela. Com zoom em cada faixa (zoomPorFaixa), cada faixa tem a
 // sua regiao: a tela volta ao sinal completo depois de cada faixa, o usuario
 // delimita a proxima regiao e marca a faixa dentro dela.
-// Faixa menor que durMin, ou com menos de MIN_AMOSTRAS amostras, fica marcada "(curta)" e nao
-// e analisada; as demais mantem o numero escolhido. Com el.durMin (campo da tela), o usuario
+// Faixa com duracao nao maior que o intervalo de amostragem (dt = 1/fs; menos de MIN_AMOSTRAS
+// amostras), ou menor que durMin (quando o modulo usa faixa minima), fica marcada "(curta)" e nao
+// e analisada; as demais mantem o numero escolhido. O modulo de forcas usa durMin = 0: vale
+// qualquer faixa maior que dt. Com el.durMin (campo da tela), o usuario
 // muda a faixa minima ali mesmo, sem voltar a configuracao; el.aoDurMin(v) guarda o valor.
 // Ensaios com impactos curtos (furacao, entrada da ferramenta) tem trechos de 0,05 s a 0,3 s.
 import { painel, desenharFaixas } from "./graficos.js";
 import { virg, numero } from "./ui.js";
 
-export const MIN_AMOSTRAS = 8;         // abaixo disso a frequencia dominante (FFT) fica indefinida
+export const MIN_AMOSTRAS = 3;         // duracao > dt: pelo menos 2 intervalos de amostragem
 export const MAX_FAIXAS = 10;
 // segundos com ate 3 casas, sem zeros a direita: 0,05 / 0,5 / 1,25
 const seg = (v) => String(Number(v.toFixed(3))).replace(".", ",");
@@ -90,9 +92,10 @@ export function criarSelecao(el) {
     if (curtas.length) {
       const porDur = curtas.filter((f) => !f.poucas), porAm = curtas.filter((f) => f.poucas);
       if (porDur.length) m += ` ${porDur.map((f) => `f${f.num} (${dseg(f.dur)} s)`).join(", ")}: menor${porDur.length > 1 ? "es" : ""} que a faixa mínima de ${seg(S.durMin)} s.`;
-      if (porAm.length) m += ` ${porAm.map((f) => `f${f.num}`).join(", ")}: menos de ${MIN_AMOSTRAS} amostras.`;
+      if (porAm.length) m += ` ${porAm.map((f) => `f${f.num}`).join(", ")}: duração não maior que o intervalo de amostragem Δt = ${String(Number((1 / S.fs).toPrecision(3))).replace(".", ",")} s (marque pelo menos ${MIN_AMOSTRAS} amostras).`;
       m += ` ${curtas.length > 1 ? "Essas faixas não serão analisadas" : "Essa faixa não será analisada"}.`;
       if (porDur.length) m += el.durMin ? " Para analisar, reduza a “Faixa mínima” abaixo do gráfico ou aumente a faixa na tabela." : " Para analisar, aumente a faixa na tabela ou reduza a faixa mínima em Parâmetros avançados (etapa 2).";
+      else m += " Para analisar, aumente a faixa na tabela.";
     }
     el.instrucao.textContent = m;
   }
@@ -134,7 +137,7 @@ export function criarSelecao(el) {
       } else {
         const f = S.faixas.find((x) => x.num === Number(k.slice(1)) + 1);
         dur.textContent = f ? dseg(f.dur) : "";
-        est.textContent = f ? (f.poucas ? `curta (< ${MIN_AMOSTRAS} amostras): não analisada` : f.curta ? `curta (< ${seg(S.durMin)} s): não analisada` : "válida") : "";
+        est.textContent = f ? (f.poucas ? "curta (≤ Δt): não analisada" : f.curta ? `curta (< ${seg(S.durMin)} s): não analisada` : "válida") : "";
       }
     }
   }

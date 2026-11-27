@@ -88,7 +88,6 @@ function montarConfig() {
     $("e-comp").textContent = "";
   };
   $("btCompPadrao").addEventListener("click", () => { const t = tipoEnsaio(); aplicaComp(COMPONENTES[t].padrao); compSalvo[t] = lerComp(); });
-  $("pDur").value = txt(s.duracaoMin ?? PADRAO.duracaoMin);
   // ferramenta e peca; configuracao antiga: g0 e kr vinham da forca teorica e do atrito
   const fer = { g0: s.atrito?.g0 ?? s.teorico?.g0 ?? PADRAO.teorico.g0, kr: s.teorico?.kr ?? PADRAO.teorico.kr, ...(s.ferramenta || {}) };
   for (const [id, c] of FER_TXT) $(id).value = fer[c] || "";
@@ -164,8 +163,7 @@ function validarConfig() {
     if (ok) $("k" + c).removeAttribute("aria-invalid"); else { $("k" + c).setAttribute("aria-invalid", "true"); erros.push(c); }
     k[c] = v;
   }
-  const dur = numero($("pDur").value);
-  erros.push(...marcar("pDur", dur >= 0 ? "" : "Digite um valor de 0 s ou mais."));
+  const dur = PADRAO.duracaoMin;          // sem faixa minima: vale qualquer faixa maior que dt (selecao.js)
   const comp = lerComp(), okComp = compValido(comp);
   for (const c of ["a", "b", "p"]) { if (okComp) $("comp_" + c).removeAttribute("aria-invalid"); else $("comp_" + c).setAttribute("aria-invalid", "true"); }
   $("e-comp").textContent = okComp ? "" : "Use Fx, Fy e Fz uma vez cada: cada componente em um canal diferente.";
@@ -212,7 +210,6 @@ function validarConfig() {
     erros.push(...marcar(id, msg));
   }
   if (opAtr) for (const d of $("blocoAtr").querySelectorAll("details")) if (d.querySelector("[aria-invalid]")) d.open = true;
-  if (document.querySelector(".avancado [aria-invalid]")) document.querySelector(".avancado").open = true;
   $("erroConfig").textContent = erros.length ? `Corrija ${erros.length} campo(s) marcado(s) em vermelho.` : "";
   if (erros.length) { document.querySelector("#secConfig [aria-invalid]")?.focus(); return null; }
   const op = { fft: $("opFFT").checked, graficos: $("opGraf").checked, teorico: opTeo, atrito: opAtr };
@@ -283,8 +280,8 @@ async function iniciarRodada() {
     log.push(`  g0 ${n(f.g0, "graus")} | kr ${n(f.kr, "graus")} | a0 ${n(f.a0, "graus")} | raio de ponta ${n(f.re, "mm")} | raio de aresta ${n(f.rb, "um")} | VB ${n(f.vb, "mm")}`);
   }
   log.push(`Componentes (montagem): ${["a", "b", "p"].map((k) => `${COMPONENTES[c.tipo].rot[k]} = ${ROT[c.p.comp[k]]}`).join(" | ")} | Fa = raiz(${COMPONENTES[c.tipo].rot.a}^2 + ${COMPONENTES[c.tipo].rot.b}^2) | atrito: razao Fa/Fp`);
-  log.push(sprintf("Faixas por ensaio: %d (%s) | faixa minima %g s | FFT: %s | graficos: %s | forca teorica: %s",
-    c.nFaixas, c.zoom ? (c.zoomPorFaixa ? "com zoom em cada faixa" : "com zoom") : "sem zoom", c.p.duracaoMin, c.op.fft ? "sim" : "nao", c.op.graficos ? "sim" : "nao", c.op.teorico ? "sim" : "nao"));
+  log.push(sprintf("Faixas por ensaio: %d (%s) | faixa: maior que o intervalo de amostragem dt | FFT: %s | graficos: %s | forca teorica: %s",
+    c.nFaixas, c.zoom ? (c.zoomPorFaixa ? "com zoom em cada faixa" : "com zoom") : "sem zoom", c.op.fft ? "sim" : "nao", c.op.graficos ? "sim" : "nao", c.op.teorico ? "sim" : "nao"));
   if (c.op.teorico) {
     const q = c.p.teorico;
     log.push(sprintf("Teorico: ap %g mm | fn %g mm/rot | vc %g m/min | kr %g graus | g0 %g graus | kc1 %g N/mm2 | mc %g | canal %s",
@@ -353,8 +350,7 @@ async function analisarEnsaio() {
   progresso($("progEnsaio"), "Analisando…"); await esperar();
   try {
     for (const f of faixas.filter((x) => x.curta)) {
-      R.log.push("", f.poucas ? sprintf("%s faixa %d IGNORADA: %d amostras (minimo %d).", nome, f.num, f.c2 - f.c1 + 1, MIN_AMOSTRAS)
-        : sprintf("%s faixa %d IGNORADA: %.3f s (minimo %g s).", nome, f.num, E.t[f.c2] - E.t[f.c1], c.p.duracaoMin));
+      R.log.push("", sprintf("%s faixa %d IGNORADA: %d amostra(s); a faixa precisa ser maior que o intervalo de amostragem (minimo %d amostras).", nome, f.num, f.c2 - f.c1 + 1, MIN_AMOSTRAS));
     }
     if (c.op.graficos) {
       const series = ["fx", "fy", "fz"].map((k) => ({ y: E.F[k], cor: CORES[k], rotulo: k === "fx" ? "Fx [N]" : k === "fy" ? "Fy [N]" : "Fz [N]" }));
@@ -477,15 +473,7 @@ function mostrarFaixa(r, figs) {
 const sel = criarSelecao({
   canvas: $("cvSel"), leitura: $("leitura"), instrucao: $("instrucao"), tabela: $("tabFaixas"),
   btDesfazer: $("btDesfazer"), btReiniciar: $("btReiniciar"), aoMudar: (pronto) => { $("btAnalisar").disabled = !pronto || ocupado; },
-  durMin: $("selDurMin"), aoDurMin: mudarDurMin,
 });
-// faixa minima alterada na tela de faixas: vale para o resto da rodada, vai para o relatorio e fica lembrada
-function mudarDurMin(v) {
-  if (!cfg || v === cfg.p.duracaoMin) return;
-  if (rodada) { rodada.log.push("", sprintf("Faixa minima alterada de %g s para %g s%s.", cfg.p.duracaoMin, v, ensaio ? ` no ensaio ${ensaio.nome}` : "")); mostrarLog(); }
-  cfg.p.duracaoMin = v; $("pDur").value = txt(v);
-  salvar({ ...lerSalvo(), duracaoMin: v });
-}
 
 function iniciar() {
   $("versao").textContent = `Versão ${VERSAO}.`;

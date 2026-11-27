@@ -147,6 +147,9 @@ export async function autoteste() {
     ok(avisosAtrito({}, { ...q0, mu0: 0.5 }, null).length === 0, "atrito: modelo com parametros proprios nao gera aviso");
     const Rv = analisarFaixa(E, 1500, 4499, "SINT", { ...p, ferramenta: fer, atrito: { g0: -6 } }, { atrito: true }, []);
     ok(Rv.atrito.avisos.length === 4 && Rv.atrito.g0 === -6, "atrito: avisos chegam ao resultado da faixa"); }
+  // faixa de 3 amostras (maior que dt): analisada; frequencia dominante indefinida vai vazia no CSV
+  { const R3 = analisarFaixa(E, 2000, 2002, "T3", p, { fft: true }, []);
+    ok(R3.est.fz.n === 3 && Number.isNaN(R3.est.fz.fdom) && R3.linhasResumo[2].endsWith(";") && !/nan/i.test(R3.linhasResumo.join("")), "faixa de 3 amostras: analisada, frequencia dominante vazia no CSV"); }
   // espectro calculado na analise (roda no Web Worker): pico de Fz em 80 Hz
   const Rf = analisarFaixa(E, 1500, 4499, "SINT", p, { fft: true }, []);
   const Y = Rf.espectro.Y.fz; let kmax = 0; for (let i = 1; i < Y.length; i++) if (Y[i] > Y[kmax]) kmax = i;

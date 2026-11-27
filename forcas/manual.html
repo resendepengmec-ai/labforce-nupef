@@ -251,12 +251,11 @@
     <tr><td>Colunas 1 a 4</td><td>tempo, Fx, Fy, Fz</td><td>-</td><td>Quando o arquivo tiver outra ordem de colunas. Cada grandeza deve aparecer uma vez. Use <strong>ignorar</strong> para uma coluna sem uso.</td></tr>
     <tr><td>Componentes da força</td><td>Torneamento: Fc em Fz, Ff em Fx, Fp em Fy. Fresamento, furação e rosqueamento: FfN em Fx, Ff em Fy, Fp em Fz.</td><td>-</td><td>Quando a montagem do dinamômetro for diferente do padrão. Cada componente fica em um canal diferente. O navegador guarda uma correspondência para cada tipo de ensaio.</td></tr>
     <tr><td>Fatores Fx, Fy, Fz</td><td>1,0</td><td>-</td><td>Quando o arquivo não estiver em N ou quando houver um ganho conhecido a corrigir. Um fator negativo inverte o sentido do canal. O fator não pode ser 0.</td></tr>
-    <tr><td>Faixas por ensaio</td><td>1</td><td>-</td><td>Para analisar mais trechos do mesmo ensaio (1 a 10).</td></tr>
+    <tr><td>Faixas por ensaio</td><td>1</td><td>-</td><td>Para analisar mais trechos do mesmo ensaio (1 a 10). Vale qualquer faixa com duração maior que o intervalo de amostragem Δt.</td></tr>
     <tr><td>Zoom</td><td>desmarcado</td><td>-</td><td>Para delimitar antes uma região de interesse em ensaios longos.</td></tr>
     <tr><td>Zoom em cada faixa</td><td>desmarcado</td><td>-</td><td>Só com o zoom marcado. Depois de cada faixa, o gráfico volta ao sinal completo para delimitar a região da próxima faixa.</td></tr>
     <tr><td>Espectro (FFT)</td><td>marcado</td><td>-</td><td>Desmarque para não gerar o gráfico do espectro.</td></tr>
     <tr><td>Salvar gráficos (PNG)</td><td>marcado</td><td>-</td><td>Desmarque para gravar só os arquivos de texto.</td></tr>
-    <tr><td>Faixa mínima</td><td>0,05</td><td>s</td><td>Para aceitar faixas mais curtas ou exigir faixas mais longas. Também pode ser alterada na etapa 4, abaixo do gráfico (seção 10.4). Impactos curtos (furação, entrada da ferramenta) duram de 0,05 s a 0,3 s.</td></tr>
   </tbody>
 </table></div>
 <p>O quadro <strong>Ferramenta e peça</strong> só aparece quando <strong>Atrito na face da ferramenta</strong> ou <strong>Força de corte teórica</strong> estão marcados. γ0 é obrigatório nas duas análises e κr na força teórica. Os outros campos são opcionais. Com as duas opções desmarcadas, o módulo não pede nem grava dados da ferramenta.</p>
@@ -336,7 +335,7 @@
 </ol>
 <h3 id="s10-2">10.2 Configurar a análise</h3>
 <figure>
-  <img src="img/manual/configuracao.webp" width="1140" height="2028" alt="Etapa 2: quadros de colunas do arquivo, calibração por canal com fatores 1,0, faixas e saídas, o quadro de componentes da força com Fc, Ff e Fp e o canal de cada uma, o quadro de ferramenta e peça com identificação, materiais, γ0, κr, α0, rε, rβ e VB, o quadro do atrito na face da ferramenta com área de contato e temperatura de contato, e o quadro da força de corte teórica com ap, fn, vc, kc1 e mc." loading="lazy">
+  <img src="img/manual/configuracao.webp" width="1140" height="2509" alt="Etapa 2: quadros de colunas do arquivo, calibração por canal com fatores 1,0, faixas e saídas, o quadro de componentes da força com Fc, Ff e Fp e o canal de cada uma, o quadro de ferramenta e peça com identificação, materiais, γ0, κr, α0, rε, rβ e VB, o quadro do atrito na face da ferramenta com área de contato e temperatura de contato, e o quadro da força de corte teórica com ap, fn, vc, kc1 e mc." loading="lazy">
   <figcaption>Figura 3 — Etapa 2 com a ferramenta informada e com o atrito na face da ferramenta e a força de corte teórica marcados.</figcaption>
 </figure>
 <ol class="passos">
@@ -377,8 +376,8 @@
 </ol>
 <p>Para usar o teclado, digite o tempo [s] no campo <strong>Início</strong> ou <strong>Fim</strong> da tabela e pressione <strong>Tab</strong>.</p>
 <p class="seg seg-nota"><strong>NOTA:</strong> <strong>Desfazer</strong> (ou <strong>Ctrl+Z</strong>) remove o último limite marcado. <strong>Limpar faixas</strong> remove todos os limites do ensaio. <strong>Pular este ensaio</strong> passa ao próximo ensaio sem análise.</p>
-<p class="seg seg-nota"><strong>NOTA:</strong> Uma faixa menor que a faixa mínima, ou com menos de 8 amostras, fica marcada em cinza com o texto “(curta)”. O módulo não analisa esta faixa. A linha acima do gráfico mostra a duração de cada faixa curta.</p>
-<p>Para analisar faixas curtas, digite um valor menor em <strong>Faixa mínima [s]</strong>, abaixo do gráfico, e pressione <strong>Tab</strong>. A tabela e o botão <strong>Analisar faixas</strong> mudam na hora. O novo valor vale para este ensaio e para os ensaios seguintes da rodada, fica gravado no <code>relatorio.txt</code> e fica lembrado no navegador.</p>
+<p class="seg seg-nota"><strong>NOTA:</strong> Vale qualquer faixa com duração maior que o intervalo de amostragem Δt = 1/fs (pelo menos 3 amostras). Não há faixa mínima: impactos curtos, como na furação (0,05 s a 0,3 s), são analisados. Uma faixa com duração igual ou menor que Δt fica marcada em cinza com o texto “(curta)” e não é analisada.</p>
+<p class="seg seg-nota"><strong>NOTA:</strong> Com menos de 8 amostras, a frequência dominante não é calculada: a tela mostra “-” e o campo do CSV fica vazio. As outras grandezas são calculadas normalmente. Com poucas amostras, a média e o desvio padrão representam só o trecho marcado.</p>
 <h3 id="s10-5">10.5 Concluir a rodada</h3>
 <ol class="passos">
   <li>Aguarde a análise de cada ensaio. A linha de progresso mostra a faixa em análise.</li>
@@ -537,7 +536,7 @@ AISI 1045 com WC-6Co sem revestimento:
     <tr><td>Aviso: “Este navegador não grava direto em pasta”</td><td>O navegador não tem gravação em pasta (Firefox, Safari, celular).</td><td>Use o <code>.zip</code>, ou use Chrome ou Edge no computador.</td></tr>
     <tr><td>“Permissão de escrita negada” ou “Não foi possível acessar a pasta lembrada”</td><td>O navegador não deu permissão, ou a pasta mudou de lugar.</td><td>Clique em <strong>Escolher pasta…</strong> e escolha a pasta outra vez.</td></tr>
     <tr><td><strong>Analisar faixas</strong> desabilitado</td><td>Falta um limite, ou todas as faixas são curtas.</td><td>Siga a linha de instrução acima do gráfico.</td></tr>
-    <tr><td>“Nenhuma faixa válida: todas são curtas” ou faixa “(curta)”</td><td>A faixa é menor que a faixa mínima (o padrão até a versão 2.3 era 0,5 s), ou tem menos de 8 amostras. Acontece com impactos curtos, como na furação.</td><td>Digite um valor menor em <strong>Faixa mínima [s]</strong>, abaixo do gráfico, ou aumente a faixa na tabela.</td></tr>
+    <tr><td>“Nenhuma faixa válida: todas são curtas” ou faixa “(curta)”</td><td>A duração da faixa não é maior que o intervalo de amostragem Δt (menos de 3 amostras): os dois limites foram marcados quase no mesmo ponto.</td><td>Aumente a faixa na tabela ou marque os limites outra vez.</td></tr>
     <tr><td><code>AVISO ... acima de 90 % da faixa</code></td><td>Força perto do limite do dinamômetro, modelo errado na etapa 1 ou fator de calibração errado.</td><td>Confira o modelo e o fator. Reduza ap ou fn, ou use um dinamômetro de faixa maior.</td></tr>
     <tr><td><code>AVISO ... metade da frequencia natural</code></td><td>Vibração ou componente do processo perto da ressonância do conjunto.</td><td>Não use a amplitude do espectro nessa frequência. Reduza a massa sobre o dinamômetro.</td></tr>
     <tr><td>Força antes do corte diferente de zero</td><td>O amplificador não foi zerado, ou houve deriva.</td><td>Faça o reset antes de cada ensaio (seção 7.1).</td></tr>

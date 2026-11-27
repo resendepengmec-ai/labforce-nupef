@@ -259,13 +259,7 @@
       </div>
     </fieldset>
 
-    <details class="avancado">
-      <summary>Parâmetros avançados</summary>
-      <div class="grade3">
-        <label class="lin">Faixa mínima [s]<input id="pDur" inputmode="decimal"><span class="campo-erro" id="e-pDur"></span></label>
-      </div>
-      <p class="nota">A taxa de amostragem vem da coluna de tempo de cada arquivo. Não há parâmetro.</p>
-    </details>
+    <p class="nota">A taxa de amostragem vem da coluna de tempo de cada arquivo. Não há parâmetro. Na etapa 4 vale qualquer faixa com duração maior que o intervalo de amostragem Δt.</p>
     <p id="erroConfig" class="erro" role="alert"></p>
     <div class="acoes"><button id="btConfig" class="prim" type="button">Continuar</button></div>
   </section>
@@ -319,7 +313,6 @@
       <button id="btDesfazer" class="sec" type="button" title="Ctrl+Z">Desfazer</button>
       <button id="btReiniciar" class="sec" type="button">Limpar faixas</button>
       <button id="btPular" class="sec" type="button">Pular este ensaio</button>
-      <label class="lin dur-min">Faixa mínima [s]<input id="selDurMin" inputmode="decimal" autocomplete="off" aria-describedby="instrucao"></label>
     </div>
   </section>
 
