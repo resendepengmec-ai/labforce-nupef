@@ -11,7 +11,9 @@ self.onmessage = async ({ data: { id, tipo, args } }) => {
   try { A = await carregando; } catch { self.postMessage({ id, indisponivel: true }); return; }
   const log = [];
   try {
-    const r = tipo === "preparar" ? (E = A.prepararEnsaio(await args.arquivo.text(), args.nome, args.p, log))
+    // args.arquivos: partes de uma medicao (DynoWare em partes), lidas e juntadas na ordem
+    const texto = () => (args.arquivos ? Promise.all(args.arquivos.map((f) => f.text())) : args.arquivo.text());
+    const r = tipo === "preparar" ? (E = A.prepararEnsaio(await texto(), args.nome, args.p, log))
       : A.analisarFaixa(E, args.c1, args.c2, args.rotulo, args.p, args.op, log);
     self.postMessage({ id, ok: true, r, log });
   } catch (e) {

@@ -1,6 +1,6 @@
 // autoteste.js - verificacao do modulo de forcas com sinais de resposta conhecida.
 // Roda no navegador (manual, secao 6) e no Node (testes/teste_forcas.js).
-import { lerArquivo, taxaDoTempo, estatistica, freqDominante, corteTeorico, vcDeDn, mapaValido, componentes, compValido, COMPONENTES, atritoMerchant, areaContato, muTermico, ATRITO_TERMICO } from "./nucleo.js";
+import { lerArquivo, metaDynoWare, juntarPartes, taxaDoTempo, estatistica, freqDominante, corteTeorico, vcDeDn, mapaValido, componentes, compValido, COMPONENTES, atritoMerchant, areaContato, muTermico, ATRITO_TERMICO } from "./nucleo.js";
 import { prepararEnsaio, analisarFaixa, PADRAO, avisosAtrito, linhaFerramenta, temFerramenta, textoCSV, CAB_FERRAMENTA } from "./analise.js";
 import { fft } from "../../comum/js/fft.js";
 import { maxF, minPos } from "../../comum/js/graficos.js";
@@ -150,6 +150,20 @@ export async function autoteste() {
   // faixa de 3 amostras (maior que dt): analisada; frequencia dominante indefinida vai vazia no CSV
   { const R3 = analisarFaixa(E, 2000, 2002, "T3", p, { fft: true }, []);
     ok(R3.est.fz.n === 3 && Number.isNaN(R3.est.fz.fdom) && R3.linhasResumo[2].endsWith(";") && !/nan/i.test(R3.linhasResumo.join("")), "faixa de 3 amostras: analisada, frequencia dominante vazia no CSV"); }
+  // DynoWare em partes: cabecalho, juncao (tempo continuo com amostra repetida, ou recomecando) e aviso de exportacao parcial
+  { const cab = (n) => ["DynoWare\tVersion 3.3.2.0", "Filename:\tX_00.dwd", "Date:\tFriday", "Time:\t18:42:12", "Sampling rate [Hz]:\t1000", "Measuring time [s]:\t3", `Samples per channel:\t${n}`, "Time\tFf (Fx)\tFp (Fy)\tFc (Fz)", "s\tN\tN\tN"];
+    const parte = (t0, t1, n = 3001) => [...cab(n), ...Array.from({ length: Math.round((t1 - t0) * 1000) + 1 }, (_, i) => [t0 + i / 1000, 1, 2, 3 + i % 7].map((v) => String(+v.toFixed(4)).replace(".", ",")).join("\t"))].join("\r\n");
+    const m = metaDynoWare(parte(0, 1));
+    ok(m.dwd === "X_00.dwd" && m.fs === 1000 && m.tMed === 3 && m.amostras === 3001 && metaDynoWare("0\t1\t2\t3") === null, "DynoWare: cabecalho lido (arquivo, taxa, tempo e amostras declaradas)");
+    const cont = [parte(0, 1), parte(1, 2), parte(2, 3)], log1 = [], Ec = prepararEnsaio(cont, "X", PADRAO, log1);
+    ok(Ec.N === 3001 && Math.abs(Ec.t[Ec.N - 1] - 3) < 1e-9 && Math.abs(Ec.fs - 1000) < 1e-6 && !log1.some((l) => /AVISO/.test(l)), "partes com tempo continuo: amostra de emenda repetida sai, 3 s sem aviso");
+    const rec = [parte(0, 0.999), parte(0, 0.999), parte(0, 1)], log2 = [], Er = prepararEnsaio(rec, "X", PADRAO, log2);
+    ok(Er.N === 3001 && Math.abs(Er.t[1000] - 1) < 1e-9 && Math.abs(Er.t[Er.N - 1] - 3) < 1e-9 && log2.filter((l) => /recomeca o tempo/.test(l)).length === 2, "partes que recomecam o tempo: deslocadas e avisadas");
+    const log3 = []; prepararEnsaio(parte(0, 1), "X", PADRAO, log3);
+    ok(log3.some((l) => /AVISO X: o arquivo tem 1001 das 3001 amostras/.test(l)), "exportacao parcial: aviso com amostras e tempo da medicao");
+    const lac = juntarPartes([lerArquivo(parte(0, 1), PADRAO.mapa), lerArquivo(parte(1.5, 2), PADRAO.mapa)], []), av = [];
+    juntarPartes([lerArquivo(parte(0, 1), PADRAO.mapa), lerArquivo(parte(1.5, 2), PADRAO.mapa)], av);
+    ok(lac.N === 1502 && av.some((a) => /lacuna/.test(a)), "partes com lacuna de tempo: juntadas e avisadas"); }
   // espectro calculado na analise (roda no Web Worker): pico de Fz em 80 Hz
   const Rf = analisarFaixa(E, 1500, 4499, "SINT", p, { fft: true }, []);
   const Y = Rf.espectro.Y.fz; let kmax = 0; for (let i = 1; i < Y.length; i++) if (Y[i] > Y[kmax]) kmax = i;

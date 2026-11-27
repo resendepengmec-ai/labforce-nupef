@@ -1,11 +1,11 @@
 // analise.js - fluxo de um ensaio de forcas, separado da interface:
 //   prepararEnsaio : le o arquivo, aplica a calibracao, verifica o tempo
 //   analisarFaixa  : estatistica por canal, CSV da faixa e forca teorica
-import { lerArquivo, taxaDoTempo, estatistica, corteTeorico, componentes, COMPONENTES, compValido, atritoMerchant, muTermico, ATRITO_TERMICO } from "./nucleo.js";
+import { lerArquivo, metaDynoWare, juntarPartes, taxaDoTempo, estatistica, corteTeorico, componentes, COMPONENTES, compValido, atritoMerchant, muTermico, ATRITO_TERMICO } from "./nucleo.js";
 import { sprintf, nv, nv6g } from "../../comum/js/formato.js";
 import { DINAMOMETROS, verificarFaixa } from "./dinamometros.js";
 
-export const VERSAO = "web 2.4.0";
+export const VERSAO = "web 2.5.0";
 export const CANAIS = [
   { k: "fx", rot: "Fx" }, { k: "fy", rot: "Fy" }, { k: "fz", rot: "Fz" }, { k: "fr", rot: "Fr" },
 ];
@@ -43,8 +43,11 @@ export const CAB_ATRITO = "Faixa;g0[graus];Fc[N];Ff[N];FT[N];FN[N];mu[-];beta[gr
 export const CAB_RESUMO = "Faixa;Canal;t_ini[s];t_fim[s];n;fs[Hz];Media[N];RMS[N];Pico[N];DP[N];CV[-];FatorCrista[-];Curtose[-];Assimetria[-];FreqDom[Hz]";
 export const CAB_TEORICO = "Faixa;ap[mm];fn[mm/rot];vc[m/min];kr[graus];g0[graus];kc1[N/mm2];mc[-];hm[mm];kc[N/mm2];Fc_teorica[N];Pc[kW];Q[cm3/min];Canal;Fc_medida[N];Diferenca[%]";
 
+// texto: o arquivo, ou uma lista com as partes de uma medicao do DynoWare (_000, _001, ...), na ordem
 export function prepararEnsaio(texto, nome, p, log) {
-  const L = lerArquivo(texto, p.mapa, p.k);
+  const partes = Array.isArray(texto) ? texto : [texto], avisosJuncao = [];
+  const L = partes.length > 1 ? juntarPartes(partes.map((x) => lerArquivo(x, p.mapa, p.k)), avisosJuncao) : lerArquivo(partes[0], p.mapa, p.k);
+  const meta = metaDynoWare(partes[0]);
   if (L.N < 8) throw new Error("arquivo sem 4 colunas numéricas válidas (revise o mapeamento das colunas).");
   const tx = taxaDoTempo(L.t);
   if (!tx.crescente) throw new Error("a coluna de tempo não é crescente (revise o mapeamento das colunas).");
@@ -52,6 +55,14 @@ export function prepararEnsaio(texto, nome, p, log) {
   log.push(sprintf("%s: %d amostras | fs = %.6g Hz (pela coluna de tempo) | duracao %.3f s | %d linha(s) de texto ignorada(s)",
     nome, L.N, tx.fs, L.t[L.N - 1] - L.t[0], L.ignoradas));
   if (L.cabecalho) log.push("  cabecalho: " + L.cabecalho);
+  if (partes.length > 1) log.push(sprintf("  %d partes juntadas (exportacao do DynoWare em partes).", partes.length));
+  for (const a of avisosJuncao) log.push(`AVISO ${nome}: ${a}`);
+  // exportacao parcial: menos amostras que as declaradas no cabecalho do DynoWare
+  if (meta && meta.amostras > 0 && L.N < meta.amostras * 0.999) {
+    const tem = L.t[L.N - 1] - L.t[0], tot = meta.tMed > 0 ? meta.tMed : (meta.fs > 0 ? (meta.amostras - 1) / meta.fs : NaN);
+    log.push(sprintf("AVISO %s: o arquivo tem %d das %d amostras da medicao (%.3g s de %.3g s, %.0f %%). O DynoWare exportou a medicao em partes (_000, _001, ...) ou so um trecho dela. Para analisar a medicao inteira, escolha todas as partes juntas: o modulo junta as partes de uma mesma medicao.",
+      nome, L.N, meta.amostras, tem, tot, 100 * L.N / meta.amostras));
+  }
   if (tx.desvio > 1) log.push(sprintf("AVISO %s: o passo de tempo variou ate %.1f %% do passo medio. Estatisticas validas; frequencia dominante com erro.", nome, tx.desvio));
   if (p.modelo && DINAMOMETROS[p.modelo]) {
     const mn = {}, mx = {};

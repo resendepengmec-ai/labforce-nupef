@@ -1,7 +1,7 @@
 // app.js - interface do modulo de forcas: etapas, selecao das faixas, analise e
 // gravacao dos resultados na pasta do usuario (ou .zip). Mesmo padrao do modulo eletrico.
 import { ROT, PADRAO, CANAIS, CAB_RESUMO, CAB_TEORICO, CAB_COMP, CAB_ATRITO, CAB_FERRAMENTA, linhaFerramenta, temFerramenta, VERSAO, prepararEnsaio, analisarFaixa } from "./analise.js";
-import { mapaValido, vcDeDn, COMPONENTES, compValido, areaContato } from "./nucleo.js";
+import { mapaValido, vcDeDn, COMPONENTES, compValido, areaContato, metaDynoWare } from "./nucleo.js";
 import { DINAMOMETROS, PADRAO_DINAMOMETRO } from "./dinamometros.js";
 import { CORES, figuraSinal, figuraEspectro, figuraDistribuicao } from "./figuras.js";
 import { svgModeloAtrito } from "./ilustracao.js";
@@ -23,11 +23,11 @@ const FER_NUM = [["fG0", "g0"], ["fKr", "kr"], ["fA0", "a0"], ["fRe", "re"], ["f
 
 const ATR = [["aA", "A"], ["aT", "T"], ["aMu0", "mu0"], ["aT0", "T0"], ["aM", "m"], ["aTf", "Tf"]];
 
-let pasta = null, arquivos = [], cfg = null, rodada = null, ensaio = null;
+let pasta = null, arquivos = [], ensaios = [], cfg = null, rodada = null, ensaio = null;
 
 // leitura e analise no Web Worker (a pagina nao trava); sem Worker, aqui mesmo
 const tarefa = criarTarefa("forcas", {
-  preparar: async (a, log) => prepararEnsaio(await a.arquivo.text(), a.nome, a.p, log),
+  preparar: async (a, log) => prepararEnsaio(a.arquivos ? await Promise.all(a.arquivos.map((f) => f.text())) : await a.arquivo.text(), a.nome, a.p, log),
   analisar: (a, log) => analisarFaixa(ensaio.E, a.c1, a.c2, a.rotulo, a.p, a.op, log),
 });
 async function chamar(tipo, args) {
@@ -262,6 +262,45 @@ function atualizarIniciar() {
   $("faltaIniciar").textContent = falta.length ? `Para iniciar: ${falta.join(" e ")}.` : "";
 }
 
+// ------------------------------------------------------ partes do DynoWare -----
+// O DynoWare pode exportar uma medicao longa em partes (<nome>_000.txt, _001, ...), cada uma com o
+// cabecalho da medicao inteira. Partes com o mesmo arquivo de origem (.dwd), data e hora formam um
+// ensaio so, na ordem dos nomes. Os demais arquivos ficam um por ensaio.
+// Devolve [{nome, arquivos: [File], meta}] e avisa (infoPartes) as juncoes e as exportacoes parciais.
+async function agruparPartes(lista) {
+  const grupos = new Map(), saida = [];
+  for (const f of lista) {
+    let meta = null;
+    try { meta = metaDynoWare(await f.slice(0, 4096).text()); } catch { /* sem leitura do cabecalho: arquivo sozinho */ }
+    const chave = meta && meta.dwd ? `${meta.dwd}|${meta.data}|${meta.hora}` : null;
+    if (chave && grupos.has(chave)) { grupos.get(chave).arquivos.push(f); continue; }
+    const g = { nome: f.name, arquivos: [f], meta };
+    if (chave) grupos.set(chave, g);
+    saida.push(g);
+  }
+  for (const g of saida) if (g.arquivos.length > 1) {
+    // nome do ensaio: o da primeira parte sem o sufixo _000
+    const m = g.arquivos[0].name.match(/^(.*)_\d{3}(\.[^.]+)$/);
+    g.nome = m ? m[1] + m[2] : g.arquivos[0].name;
+  }
+  return saida;
+}
+function mostrarPartes(gs) {
+  const el = $("infoPartes"); el.replaceChildren();
+  for (const g of gs) {
+    const p = document.createElement("p"), am = g.meta?.amostras, kb = g.arquivos.reduce((s, f) => s + f.size, 0);
+    if (g.arquivos.length > 1) {
+      p.className = "info";
+      p.textContent = `${g.nome}: ${g.arquivos.length} partes da mesma medição (${g.arquivos.map((f) => f.name).join(", ")}) serão juntadas em um ensaio${g.meta?.tMed ? ` de ${String(g.meta.tMed).replace(".", ",")} s` : ""}.`;
+    } else if (am > 0 && g.meta.fs > 0 && kb < 0.5 * am * 25) {
+      // estimativa pelo tamanho: menos de metade das amostras declaradas (cerca de 25 bytes por linha ou mais)
+      p.className = "aviso";
+      p.textContent = `${g.nome}: o cabeçalho do DynoWare declara ${am.toLocaleString("pt-BR")} amostras (${String(g.meta.tMed ?? "").replace(".", ",")} s), mas o arquivo parece ter só uma parte da medição. Se o DynoWare exportou em partes (_000, _001, ...), escolha todas as partes juntas.`;
+    } else continue;
+    el.appendChild(p);
+  }
+}
+
 // -------------------------------------------------------------- rodada -----
 async function iniciarRodada() {
   $("btIniciar").disabled = true;
@@ -270,7 +309,8 @@ async function iniciarRodada() {
   try { destino = await criarDestino(pasta, nome); }
   catch (e) { $("erroArq").textContent = "Não foi possível criar a pasta de resultados: " + e.message; atualizarIniciar(); return; }
   const c = cfg, log = [];
-  log.push(sprintf("Forcas de usinagem (LabForce NUPEF) %s | %d arquivo(s) | resultados em %s", VERSAO, arquivos.length,
+  ensaios = await agruparPartes(arquivos);
+  log.push(sprintf("Forcas de usinagem (LabForce NUPEF) %s | %d arquivo(s) em %d ensaio(s) | resultados em %s", VERSAO, arquivos.length, ensaios.length,
     destino.modo === "pasta" ? `${pasta.name}/${nome}` : `${nome}.zip`));
   log.push(`Ensaio: ${c.tipo === "torneamento" ? "torneamento" : "fresamento, furacao ou rosqueamento"} | dinamometro Kistler ${c.modelo}`);
   log.push(`Colunas: ${c.p.mapa.join(" ")} | calibracao [Fx Fy Fz]: ${[c.p.k.fx, c.p.k.fy, c.p.k.fz].join(" ")}`);
@@ -304,24 +344,24 @@ async function iniciarRodada() {
     : `Os arquivos vão para ${nome}.zip, baixado no fim. Não feche esta aba antes disso.`;
   mostrarLog();
   recolher($("secMontagem"), resumoMontagem()); recolher($("secConfig"), resumoConfig(c));
-  recolher($("secArquivos"), `${arquivos.length} arquivo(s) → ${destino.modo === "pasta" ? pasta.name : ".zip"}`);
+  recolher($("secArquivos"), `${ensaios.length} ensaio(s)${ensaios.length !== arquivos.length ? ` em ${arquivos.length} arquivos` : ""} → ${destino.modo === "pasta" ? pasta.name : ".zip"}`);
   $("secResultados").hidden = false;
   await proximoEnsaio();
 }
 
 async function proximoEnsaio() {
   const R = rodada;
-  if (R.i >= arquivos.length) return finalizarRodada();
-  const f = arquivos[R.i], nome = nomeUnico(f.name, R.usados, R.log);
+  if (R.i >= ensaios.length) return finalizarRodada();
+  const g = ensaios[R.i], nome = nomeUnico(g.nome, R.usados, R.log);
   marcarEtapa(4);
   mostrar($("secEnsaio"));
-  $("tituloEnsaio").textContent = `4 Faixas · ensaio ${R.i + 1} de ${arquivos.length}: ${nome}`;
+  $("tituloEnsaio").textContent = `4 Faixas · ensaio ${R.i + 1} de ${ensaios.length}: ${nome}${g.arquivos.length > 1 ? ` (${g.arquivos.length} partes)` : ""}`;
   $("infoEnsaio").textContent = ""; $("avisosEnsaio").replaceChildren();
   progresso($("progEnsaio"), "Lendo o arquivo…"); await esperar();
   let E;
   try {
     const n0 = R.log.length;
-    E = await chamar("preparar", { arquivo: f, nome, p: cfg.p });
+    E = await chamar("preparar", g.arquivos.length > 1 ? { arquivos: g.arquivos, nome, p: cfg.p } : { arquivo: g.arquivos[0], nome, p: cfg.p });
     for (const l of R.log.slice(n0)) if (/AVISO/.test(l)) { const p = document.createElement("p"); p.className = "aviso"; p.textContent = l.trim(); $("avisosEnsaio").appendChild(p); }
   } catch (e) {
     R.log.push(`ERRO ${nome}: ${e.message} Ensaio ignorado.`);
@@ -405,7 +445,7 @@ async function gravarResumos() {
 async function finalizarRodada() {
   const R = rodada;
   $("secEnsaio").hidden = true;
-  R.log.push("", sprintf("Faixas analisadas: %d (em %d arquivo(s)). Resultados em:", R.nomes.length, arquivos.length),
+  R.log.push("", sprintf("Faixas analisadas: %d (em %d ensaio(s)). Resultados em:", R.nomes.length, ensaios.length),
     "  " + (R.destino.modo === "pasta" ? `${pasta.name}/${R.destino.nome}` : `${R.destino.nome}.zip`), ...R.nomes.map((n) => "  " + n));
   await gravarResumos(); mostrarLog();
   if (R.destino.modo === "zip") { baixar(await R.destino.zip(), R.destino.nome + ".zip"); R.salvoZip = true; }
@@ -483,7 +523,11 @@ function iniciar() {
   }
   marcarEtapa(1);
   montarConfig();
-  ligarArquivos($("soltar"), $("arquivos"), $("listaArq"), (a) => { arquivos = a; atualizarIniciar(); });
+  ligarArquivos($("soltar"), $("arquivos"), $("listaArq"), async (a) => {
+    arquivos = a; ensaios = a.map((f) => ({ nome: f.name, arquivos: [f], meta: null })); atualizarIniciar();
+    const g = await agruparPartes(a);
+    if (arquivos === a) { ensaios = g; mostrarPartes(g); }
+  });
   ligarPasta({ chave: "pasta-forcas", blocoDireto: $("pastaDireta"), blocoZip: $("pastaZip"), btEscolher: $("btPasta"),
     btLembrada: $("btPastaLembrada"), rotulo: $("pastaAtual"), erro: $("erroArq"), aoDefinir: (h) => { pasta = h; atualizarIniciar(); } });
   atualizarIniciar();
@@ -508,7 +552,7 @@ function iniciar() {
   });
   $("btZip").addEventListener("click", async () => { if (rodada) { baixar(await rodada.destino.zip(), rodada.destino.nome + ".zip"); rodada.salvoZip = true; } });
   $("btNova").addEventListener("click", () => {
-    rodada = null; arquivos = []; $("listaArq").replaceChildren(); $("arquivos").value = "";
+    rodada = null; arquivos = []; ensaios = []; $("listaArq").replaceChildren(); $("infoPartes").replaceChildren(); $("arquivos").value = "";
     $("secResultados").hidden = true;
     expandir($("secArquivos")); expandir($("secConfig"));
     recolher($("secConfig"), resumoConfig(cfg), () => marcarEtapa(2));

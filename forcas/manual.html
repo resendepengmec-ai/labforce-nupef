@@ -54,7 +54,7 @@
 <article class="doc">
 <header>
   <h1>Manual técnico de uso: forças de usinagem</h1>
-  <p>Módulo de forças de usinagem do LabForce NUPEF, versão web 2.4.0. Redação conforme a ASD-STE100, adaptada ao português.</p>
+  <p>Módulo de forças de usinagem do LabForce NUPEF, versão web 2.5.0. Redação conforme a ASD-STE100, adaptada ao português.</p>
 </header>
 
 <section id="s1">
@@ -354,12 +354,20 @@
 <h3 id="s10-3">10.3 Escolher os arquivos e a pasta</h3>
 <ol class="passos">
   <li>Arraste os arquivos para a área tracejada, ou clique na área e escolha os arquivos.</li>
-  <li>Confira a lista dos arquivos.</li>
+  <li>Confira a lista dos arquivos e as mensagens abaixo dela (partes juntadas e exportação parcial).</li>
   <li>Clique em <strong>Escolher pasta…</strong> e escolha a pasta de resultados. Nos próximos usos, clique em <strong>Usar a pasta “…”</strong>.</li>
   <li>Se o navegador pedir permissão de escrita, clique em <strong>Permitir</strong>.</li>
   <li>Clique em <strong>Iniciar análise</strong>.</li>
 </ol>
 <p class="seg seg-nota"><strong>NOTA:</strong> O módulo analisa os arquivos em ordem de nome.</p>
+<p>O gráfico da etapa 4 mostra o arquivo inteiro, do primeiro ao último tempo. O DynoWare pode exportar uma medição longa em partes, com o sufixo <code>_000</code>, <code>_001</code>, <code>_002</code>… no nome. Cada parte tem só um trecho da medição, mas repete o cabeçalho da medição inteira (<code>Measuring time</code> e <code>Samples per channel</code>).</p>
+<ol class="passos">
+  <li>Escolha todas as partes da medição juntas (exemplo: <code>B15mm32_00_000.txt</code> a <code>B15mm32_00_003.txt</code>).</li>
+  <li>Confira a mensagem abaixo da lista: “4 partes da mesma medição … serão juntadas em um ensaio de 40 s”.</li>
+  <li>Na etapa 4, confira o tempo total na linha abaixo do título (exemplo: “80.001 amostras … 0,00 s a 40,00 s”).</li>
+</ol>
+<p>O módulo junta as partes que têm o mesmo arquivo de origem (<code>Filename:</code>, o <code>.dwd</code>), a mesma data e a mesma hora no cabeçalho, na ordem dos nomes. O ensaio recebe o nome da primeira parte sem o sufixo (exemplo: <code>B15mm32_00</code>). Se o tempo de uma parte recomeça em 0, o módulo desloca a parte para depois da anterior e mostra um aviso. Arquivos de medições diferentes nunca são juntados.</p>
+<p class="seg seg-cui"><strong>CUIDADO:</strong> Quando o arquivo tem menos amostras do que o cabeçalho declara, o módulo mostra o aviso “o arquivo tem N das M amostras da medição”. O ensaio é analisado só com o trecho que está no arquivo. Para analisar a medição inteira, escolha todas as partes juntas ou exporte a medição completa no DynoWare.</p>
 <h3 id="s10-4">10.4 Selecionar as faixas</h3>
 <figure>
   <img src="img/manual/faixas.webp" width="1140" height="744" alt="Etapa 4: gráfico de Fx, Fy e Fz no tempo, com o início da faixa f1 marcado por uma linha tracejada; tabela com os tempos de início e fim." loading="lazy">
@@ -536,6 +544,7 @@ AISI 1045 com WC-6Co sem revestimento:
     <tr><td>Aviso: “Este navegador não grava direto em pasta”</td><td>O navegador não tem gravação em pasta (Firefox, Safari, celular).</td><td>Use o <code>.zip</code>, ou use Chrome ou Edge no computador.</td></tr>
     <tr><td>“Permissão de escrita negada” ou “Não foi possível acessar a pasta lembrada”</td><td>O navegador não deu permissão, ou a pasta mudou de lugar.</td><td>Clique em <strong>Escolher pasta…</strong> e escolha a pasta outra vez.</td></tr>
     <tr><td><strong>Analisar faixas</strong> desabilitado</td><td>Falta um limite, ou todas as faixas são curtas.</td><td>Siga a linha de instrução acima do gráfico.</td></tr>
+    <tr><td>O gráfico mostra só uma parte da medição (exemplo: 10 s de 40 s) ou o aviso “o arquivo tem N das M amostras da medição”</td><td>O DynoWare exportou a medição em partes (<code>_000</code>, <code>_001</code>…) ou só um trecho dela.</td><td>Escolha todas as partes juntas (seção 10.3), ou exporte a medição completa no DynoWare.</td></tr>
     <tr><td>“Nenhuma faixa válida: todas são curtas” ou faixa “(curta)”</td><td>A duração da faixa não é maior que o intervalo de amostragem Δt (menos de 3 amostras): os dois limites foram marcados quase no mesmo ponto.</td><td>Aumente a faixa na tabela ou marque os limites outra vez.</td></tr>
     <tr><td><code>AVISO ... acima de 90 % da faixa</code></td><td>Força perto do limite do dinamômetro, modelo errado na etapa 1 ou fator de calibração errado.</td><td>Confira o modelo e o fator. Reduza ap ou fn, ou use um dinamômetro de faixa maior.</td></tr>
     <tr><td><code>AVISO ... metade da frequencia natural</code></td><td>Vibração ou componente do processo perto da ressonância do conjunto.</td><td>Não use a amplitude do espectro nessa frequência. Reduza a massa sobre o dinamômetro.</td></tr>
@@ -563,7 +572,7 @@ AISI 1045 com WC-6Co sem revestimento:
 </div>
 
 <footer class="rodape">
-  <p>LabForce NUPEF, IFG Câmpus Goiânia. Módulo de forças de usinagem, versão web 2.4.0.</p>
+  <p>LabForce NUPEF, IFG Câmpus Goiânia. Módulo de forças de usinagem, versão web 2.5.0.</p>
   <div class="inst">
     <div class="logos-inst">
       <a class="logo-ifg" href="https://www.ifg.edu.br/goiania" rel="noopener noreferrer"><img src="../assets/logo-ifg-goiania.png" alt="Instituto Federal de Goiás, Câmpus Goiânia" width="52" height="72" loading="lazy"></a>

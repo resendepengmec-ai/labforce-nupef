@@ -49,6 +49,39 @@ export function lerArquivo(texto, mapa, k = { fx: 1, fy: 1, fz: 1 }) {
   return { t, F: { fx, fy, fz, fr }, N: t.length, ignoradas, cabecalho };
 }
 
+// Cabecalho do DynoWare (Kistler): medicao de origem e quantidade declarada. O DynoWare pode
+// exportar uma medicao longa em partes (<nome>_000.txt, _001, ...); cada parte repete o cabecalho
+// com o total da medicao ("Samples per channel", "Measuring time").
+// Devolve {dwd, data, hora, fs, tMed, amostras} (campos ausentes ficam null) ou null sem cabecalho.
+export function metaDynoWare(texto) {
+  if (!/^\s*DynoWare/i.test(texto)) return null;
+  const campo = (rot) => { const m = texto.match(new RegExp("^" + rot + "\\s*\\t\\s*([^\\r\\n]*)", "mi")); return m ? m[1].trim() : null; };
+  const num = (rot) => { const v = campo(rot); return v === null ? null : numeroLocal(v); };
+  return { dwd: campo("Filename:"), data: campo("Date:"), hora: campo("Time:"), fs: num("Sampling rate \\[Hz\\]:"), tMed: num("Measuring time \\[s\\]:"), amostras: num("Samples per channel:") };
+}
+
+// Junta as partes de uma medicao (leituras de lerArquivo, na ordem). A parte seguinte continua o
+// tempo da anterior; se ela repete a ultima amostra, a repetida sai; se o tempo recomeca, a parte
+// e deslocada para depois da anterior. avisos: textos para o relatorio.
+export function juntarPartes(Ls, avisos = []) {
+  const t = [], F = { fx: [], fy: [], fz: [] };
+  let ignoradas = 0;
+  Ls.forEach((L, k) => {
+    ignoradas += L.ignoradas;
+    let i0 = 0, off = 0;
+    if (k > 0 && L.N && t.length) {
+      const fim = t[t.length - 1], dt = t.length > 1 ? (fim - t[0]) / (t.length - 1) : (L.t[1] - L.t[0]);
+      if (Math.abs(L.t[0] - fim) <= dt / 2) i0 = 1;                       // amostra de emenda repetida
+      else if (L.t[0] < fim) { off = fim + dt - L.t[0]; avisos.push(`a parte ${k + 1} recomeca o tempo em ${L.t[0]} s; foi deslocada para continuar em ${+(fim + dt).toFixed(6)} s.`); }
+      else if (L.t[0] - fim > 1.5 * dt) avisos.push(`ha uma lacuna de ${+(L.t[0] - fim).toFixed(6)} s entre a parte ${k} e a parte ${k + 1}.`);
+    }
+    for (let i = i0; i < L.N; i++) { t.push(L.t[i] + off); F.fx.push(L.F.fx[i]); F.fy.push(L.F.fy[i]); F.fz.push(L.F.fz[i]); }
+  });
+  const N = t.length, fx = Float64Array.from(F.fx), fy = Float64Array.from(F.fy), fz = Float64Array.from(F.fz), fr = new Float64Array(N);
+  for (let i = 0; i < N; i++) fr[i] = Math.sqrt(fx[i] ** 2 + fy[i] ** 2 + fz[i] ** 2);
+  return { t: Float64Array.from(t), F: { fx, fy, fz, fr }, N, ignoradas, cabecalho: Ls[0]?.cabecalho || "" };
+}
+
 export function mapaValido(mapa) {
   return ["tempo", "fx", "fy", "fz"].every((c) => mapa.filter((m) => m === c).length === 1);
 }
