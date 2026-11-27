@@ -13,7 +13,9 @@ self.onmessage = async ({ data: { id, tipo, args } }) => {
   const log = [];
   try {
     // LE_BYTES: o modulo decodifica o arquivo (ex.: tracao, Windows-1252 do Tesc)
-    const conteudo = tipo === "preparar" ? (A.LE_BYTES ? new Uint8Array(await args.arquivo.arrayBuffer()) : await args.arquivo.text()) : null;
+    // args.arquivos: partes de uma medicao (DynoWare em partes), lidas e juntadas na ordem
+    const ler = (f) => (A.LE_BYTES ? f.arrayBuffer().then((b) => new Uint8Array(b)) : f.text());
+    const conteudo = tipo === "preparar" ? await (args.arquivos ? Promise.all(args.arquivos.map(ler)) : ler(args.arquivo)) : null;
     const r = tipo === "preparar" ? (E = A.prepararEnsaio(conteudo, args.nome, args.p, log))
       : A.analisarFaixa(E, args.c1, args.c2, args.rotulo, args.p, args.op, log);
     self.postMessage({ id, ok: true, r, log });
