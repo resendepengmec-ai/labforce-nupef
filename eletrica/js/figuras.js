@@ -1,5 +1,6 @@
-// figuras.js - figuras da analise eletrica (espectro, IEEE 519, IEEE 1459)
+// figuras.js - figuras da analise eletrica (espectro, IEEE 519, IEEE 1459, distribuicao da potencia)
 import { painel, novaFigura, ESTILOS, serie, hlin, maxF, minPos } from "../../comum/js/graficos.js";
+import { painelDistribuicao } from "../../comum/js/figdist.js";
 
 // ---- figuras da analise --------------------------------------------------
 export function figuraEspectro(R, fs) {
@@ -77,3 +78,11 @@ export function figuraIEEE1459(r, t0) {
   return c;
 }
 
+
+// Distribuicao da potencia ativa por ciclo na faixa: histograma, melhor ajuste e metrica recomendada
+export function figuraDistribuicao(R) {
+  const { c, ctx } = novaFigura(1100, 520);
+  painelDistribuicao(ctx, { x: 0, y: 0, w: 1100, h: 520 }, R.Pciclo, R.dist,
+    { rot: "P por ciclo", un: "W", cor: "rgb(0,0,205)", titulo: `${R.rotulo} - distribuição da potência ativa por ciclo (${R.Pciclo.length} ciclos): melhor ajuste e métrica recomendada` });
+  return c;
+}

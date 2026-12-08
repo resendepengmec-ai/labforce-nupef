@@ -4,6 +4,7 @@
 import { lerArquivo, taxaDoTempo, estatistica, corteTeorico, componentes, COMPONENTES, compValido, atritoMerchant, muTermico, ATRITO_TERMICO } from "./nucleo.js";
 import { sprintf, nv, nv6g } from "../../comum/js/formato.js";
 import { DINAMOMETROS, verificarFaixa } from "./dinamometros.js";
+import { analisarDistribuicao, relatorioDistribuicao, linhaDistribuicao } from "../../comum/js/distribuicao.js";
 
 export const VERSAO = "web 2.4.0";
 export const CANAIS = [
@@ -81,6 +82,15 @@ export function analisarFaixa(E, c1, c2, rotulo, p, op, log) {
   for (const { k, rot } of CANAIS) {
     const s = est[k];
     log.push(sprintf("  %-4s %10.2f %9.2f %9.2f %9.2f %6.3f %7.3f %8.3f %7.3f %9.2f", rot, s.media, s.rms, s.pico, s.dp, s.cv, s.crista, s.curtose, s.assimetria, s.fdom));
+  }
+  // distribuicao dos valores na faixa: melhor ajuste e metrica recomendada (comum/js/distribuicao.js)
+  R.dist = {}; R.linhasDist = [];
+  log.push("  Distribuicao (melhor ajuste pelo AIC; KS D = afastamento entre dados e modelo):");
+  for (const { k, rot } of CANAIS) {
+    const dd = analisarDistribuicao(E.F[k].subarray(c1, c2 + 1));
+    R.dist[k] = dd;
+    log.push(...relatorioDistribuicao(rot, dd, "N", (v) => sprintf("%.2f", v)));
+    R.linhasDist.push(linhaDistribuicao(rotulo, rot, dd, nv));
   }
   const d = p.modelo && DINAMOMETROS[p.modelo];
   if (d) {

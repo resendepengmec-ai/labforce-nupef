@@ -11,6 +11,7 @@ import { limitesCorrenteIEEE519, limitesTensaoIEEE519, analiseIEEE519 } from "./
 import { analiseIEEE1459 } from "./ieee1459.js";
 import { criarZip } from "../../comum/js/saida.js";
 import { prepararEnsaio, analisarFaixa, PADRAO, perdaEntreRaias } from "./analise.js";
+import { CAB_DIST } from "../../comum/js/distribuicao.js";
 
 export async function autoteste() {
 let nOK = 0;
@@ -137,6 +138,10 @@ ok(zb[0] === 0x50 && zb[1] === 0x4b && zb.length > 100, "zip");
   perto(r.f1, 60.02, 1e-3, "ensaio sintetico: f1 = 60,02 Hz");
   perto(r.r59.tot.PF, 0.5, 0.01, "ensaio sintetico: PF (IEEE 1459) = 0,5");
   ok(r.q.stTDD === "ATENDE", "ensaio sintetico: TDD atende");
+  ok(Math.abs(r.Pciclo.length - 1800) <= 1, `potencia por ciclo: 1800 ciclos em 30 s (${r.Pciclo.length})`);
+  perto(r.Pciclo.reduce((a, v) => a + v, 0) / r.Pciclo.length, r.g.Pt, 1e-3, "potencia por ciclo: media = Pt");
+  ok(r.dist?.recomendada && r.linhaDist.split(";").length === CAB_DIST.split(";").length, "distribuicao da potencia: linha completa no CSV");
+  ok(log.some((l) => /distribuicao da potencia ativa por ciclo/.test(l)), "distribuicao da potencia no relatorio");
   ok(!log.some((l) => /entre raias|atraso entre canais/.test(l)), "ensaio sintetico: sem avisos de raia nem de atraso");
   const log2 = [];
   analisarFaixa(E, 4000, 12000, "S800b", { ...PADRAO, atrasoCanal: [0, 0, 0, 2e-4, 2e-4, 2e-4] }, { ieee1459: true }, log2);

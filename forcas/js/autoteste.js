@@ -6,6 +6,7 @@ import { fft } from "../../comum/js/fft.js";
 import { maxF, minPos } from "../../comum/js/graficos.js";
 import { histograma, leituraForma } from "./figuras.js";
 import { svgModeloAtrito } from "./ilustracao.js";
+import { analisarDistribuicao, metricaComum, valorRecomendado, CAB_DIST, lnGama, gamaP } from "../../comum/js/distribuicao.js";
 import { nv, nv6g } from "../../comum/js/formato.js";
 import { nomeUnico } from "../../comum/js/ui.js";
 import { DINAMOMETROS, verificarFaixa, PADRAO_DINAMOMETRO } from "./dinamometros.js";
@@ -82,6 +83,40 @@ export async function autoteste() {
   ok(/platicúrtica/.test(leituraForma(e.assimetria, e.curtose).k), "senoide: platicúrtica");
   ok(histograma(c).d.length === 1, "histograma de sinal constante: 1 classe");
 
+  // distribuicao: cada forma conhecida e reconhecida e recebe a metrica certa
+  perto(lnGama(5), Math.log(24), 1e-12, "ln Gama(5) = ln 24");
+  perto(gamaP(3, 2), 0.32332358381693654, 1e-9, "gama incompleta P(3, 2)");
+  const nor = () => Math.sqrt(-2 * Math.log(rnd())) * Math.cos(2 * Math.PI * rnd());
+  const amostra = (f) => Float64Array.from({ length: 12000 }, f);
+  const formas = [
+    ["normal", gauss, "normal", "media"],
+    ["log-normal", amostra(() => Math.exp(3 + 0.5 * nor())), "lognormal", "mediana"],
+    ["exponencial", expo, "exponencial", "mediana_p95"],
+    ["gama", amostra(() => -20 * Math.log(rnd() * rnd() * rnd())), "gama", "mediana"],
+    ["Weibull", amostra(() => 80 * (-Math.log(rnd())) ** (1 / 1.8)), "weibull", "mediana"],
+    ["dois patamares", amostra(() => (rnd() < 0.4 ? 50 + 5 * nor() : 150 + 8 * nor())), "mistura", "patamares"],
+    ["normal negativa", amostra(() => -300 + 15 * nor()), "normal", "media"],
+  ];
+  for (const [nome, y, chave, rec] of formas) {
+    const d = analisarDistribuicao(y);
+    ok(d.melhor?.chave === chave, `distribuicao ${nome}: melhor ajuste ${d.melhor?.chave}, esperado ${chave}`);
+    ok(d.recomendada.chave === rec, `distribuicao ${nome}: recomenda ${d.recomendada.chave}, esperado ${rec}`);
+    ok(d.ks < 0.03 && !d.fraco, `distribuicao ${nome}: KS D pequeno (${d.ks})`);
+  }
+  const dpat = analisarDistribuicao(formas[5][1]), vp = valorRecomendado(dpat);
+  ok(Math.abs(vp.principal - 50) < 1 && Math.abs(vp.disp - 150) < 1 && Math.abs(vp.peso - 0.4) < 0.02, "dois patamares: 50 (40 %) e 150");
+  const dneg = analisarDistribuicao(formas[6][1]);
+  ok(dneg.espelho && dneg.candidatas.some((x) => x.chave === "lognormal"), "valores negativos: ajustes de um sinal feitos no modulo");
+  const senr = analisarDistribuicao(amostra((_, i) => 150 * Math.sin(i * 0.157) + 30 * nor()));
+  ok(senr.recomendada.chave === "media" && senr.candidatas.find((x) => x.chave === "mistura")?.separada === false, "senoide com ruido: oscilacao, nao dois patamares (vale raso)");
+  const dsen = analisarDistribuicao(s);
+  ok(dsen.recomendada.chave === "media" && /forma em U/.test(dsen.recomendada.porque), "senoide: forma em U, média ± DP (não dois patamares)");
+  ok(analisarDistribuicao(gauss).candidatas.some((x) => x.chave === "lognormal") && analisarDistribuicao(Float64Array.from(gauss, (v) => v - 500)).candidatas.every((x) => ["normal", "mistura"].includes(x.chave)),
+    "valores com os dois sinais: só normal e mistura");
+  ok(analisarDistribuicao(c).melhor === null, "sinal constante: sem ajuste");
+  const mc = metricaComum(["media", "mediana", "media"]), mc2 = metricaComum(["media", "mediana"]);
+  ok(mc.chave === "media" && mc.n === 2 && !mc.unanime && mc2.chave === "mediana", "métrica comum: maioria; empate fica com a mais robusta");
+
   // forca teorica (Sandvik/Kienzle): ap 2, fn 0,25, kr 90, g0 0, kc1 1500, mc 0,25, vc 200
   const q = corteTeorico({ ap: 2, fn: 0.25, vc: 200, kr: 90, g0: 0, kc1: 1500, mc: 0.25 });
   perto(q.hm, 0.25, 1e-12, "hm = fn sen kr");
@@ -113,6 +148,9 @@ export async function autoteste() {
   perto(R.comp.razao, R.comp.fa / 150, 1e-12, "componentes: razao Fa/Fp");
   ok(R.linhaComp.split(";").length === 13 && R.linhaComp.startsWith("SINT;torneamento;Fc;Fz;"), "componentes: linha do CSV");
   // outra montagem: Fc no canal Fx, Ff em Fy, Fp em Fz; fresamento usa FfN/Ff/Fp
+  ok(["fx", "fy", "fz", "fr"].every((k) => R.dist[k]?.recomendada) && R.linhasDist.length === 4 && R.linhasDist.every((l) => l.split(";").length === CAB_DIST.split(";").length),
+    "faixa: distribuicao de Fx, Fy, Fz e Fr com linha completa no CSV");
+  ok(log.some((l) => /Distribuicao \(melhor ajuste/.test(l)), "faixa: distribuicao no relatorio");
   const Rm = analisarFaixa(E, 1500, 4499, "SINT", { ...p, comp: { a: "fx", b: "fy", p: "fz" } }, {}, []);
   perto(Rm.comp.a, 300, 1e-3, "componentes: mapa trocado, Fc = Fx"); perto(Rm.comp.p, 800, 1e-3, "componentes: mapa trocado, Fp = Fz");
   const Rfz = analisarFaixa(E, 1500, 4499, "SINT", { ...p, tipo: "fresamento", comp: undefined }, {}, []);

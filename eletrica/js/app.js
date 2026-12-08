@@ -5,7 +5,9 @@ import { sprintf } from "../../comum/js/formato.js";
 import { cabecalhoResumoIEEE519 } from "./ieee519.js";
 import { cabecalhoIEEE1459 } from "./ieee1459.js";
 import { figuraFaixas, paraPNG } from "../../comum/js/graficos.js";
-import { figuraEspectro, figuraIEEE519, figuraIEEE1459 } from "./figuras.js";
+import { figuraEspectro, figuraIEEE519, figuraIEEE1459, figuraDistribuicao } from "./figuras.js";
+import { CAB_DIST, metricaComum, ascii } from "../../comum/js/distribuicao.js";
+import { tabelaDistribuicao, quadroMetricaComum } from "../../comum/js/figdist.js";
 import { temPastaDireta, criarDestino, nomeRodada, baixar, painelGravacao } from "../../comum/js/saida.js";
 import { criarSelecao, MAX_FAIXAS, MIN_AMOSTRAS } from "../../comum/js/selecao.js";
 import { criarTarefa } from "../../comum/js/tarefa.js";
@@ -134,13 +136,13 @@ async function iniciarRodada() {
     c.nFaixas, c.zoom ? (c.zoomPorFaixa ? "com zoom em cada faixa" : "com zoom") : "sem zoom", sn(c.op.fft), sn(c.op.ieee519), sn(c.op.ieee1459), sn(c.op.graficos)));
   log.push(sprintf("Parametros: rede %g Hz | media movel %d ciclos | faixa minima %g s | Isc/IL %g | IL %s | atraso [us] %s",
     c.p.fRede, c.p.nCicVis, c.p.duracaoMin, c.p.IscIL, Number.isNaN(c.p.IL519) ? "auto" : String(c.p.IL519), c.atrasoUs.join(" ")));
-  rodada = { destino, log, i: 0, matPot: [], matQ: [], mat59: [], nomes: [], linhasTab: [], usados: new Set(), salvoZip: false };
+  rodada = { destino, log, i: 0, matPot: [], dist: [], rec: [], matQ: [], mat59: [], nomes: [], linhasTab: [], usados: new Set(), salvoZip: false };
   // pasta escolhida: os arquivos ja vao para o disco, sem .zip; o painel mostra cada gravacao
   const naPasta = destino.modo === "pasta";
   rodada.painel = naPasta ? painelGravacao($("statusGravacao"), destino, `${pasta.name}/${nome}`) : null;
   if (!naPasta) $("statusGravacao").hidden = true;
   $("btZip").hidden = naPasta; $("destinoInfo").hidden = naPasta;
-  $("resFaixas").replaceChildren(); $("tabResumo").replaceChildren(); $("btNova").hidden = true;
+  $("resFaixas").replaceChildren(); $("tabResumo").replaceChildren(); $("resDist").hidden = true; $("btNova").hidden = true;
   $("destinoInfo").textContent = destino.modo === "pasta"
     ? `Gravando em ${pasta.name}/${nome}. Cada ensaio é gravado assim que termina.`
     : `Os arquivos vão para ${nome}.zip, baixado no fim. Não feche esta aba antes disso.`;
@@ -220,9 +222,11 @@ async function analisarEnsaio() {
         if (c.op.fft) figs.push([`${rotulo}_espectro.png`, figuraEspectro(r, E.fs)]);
         if (r.q) figs.push([`${rotulo}_IEEE519.png`, figuraIEEE519(r.q, t[f.c1])]);
         if (r.r59) figs.push([`${rotulo}_IEEE1459.png`, figuraIEEE1459(r.r59, t[f.c1])]);
+        if (r.dist) figs.push([`${rotulo}_distribuicao.png`, figuraDistribuicao(r)]);
         for (const [arq, cv] of figs) await D.gravar(arq, await paraPNG(cv));
-      }
+      } else if (r.dist) figs.push([null, figuraDistribuicao(r)]);   // sem gravar graficos: so na tela
       R.matPot.push(r.linhaDados);
+      if (r.linhaDist) { R.dist.push(r.linhaDist); R.rec.push(r.dist.recomendada.chave); }
       if (r.linha519) R.matQ.push(r.linha519);
       if (r.linha1459) R.mat59.push(r.linha1459);
       R.nomes.push(rotulo); R.linhasTab.push({ r, fs: E.fs });
@@ -247,6 +251,7 @@ async function gravarResumos() {
   if (R.matPot.length) arqs.push(["dados_obtidos.csv", [CAB_DADOS, ...R.matPot]]);
   if (R.matQ.length) arqs.push(["ieee519_resumo.csv", [cabecalhoResumoIEEE519(), ...R.matQ]]);
   if (R.mat59.length) arqs.push(["ieee1459_resumo.csv", [cabecalhoIEEE1459(), ...R.mat59]]);
+  if (R.dist.length) arqs.push(["distribuicao.csv", [CAB_DIST, ...R.dist]]);
   await gravarTodos(R, [...arqs, ["relatorio.txt", R.log]]);
 }
 
@@ -255,6 +260,9 @@ async function finalizarRodada() {
   $("secEnsaio").hidden = true;
   R.log.push("", sprintf("Faixas analisadas: %d (em %d arquivo(s)). Resultados em:", R.nomes.length, arquivos.length),
     "  " + (R.destino.modo === "pasta" ? `${pasta.name}/${R.destino.nome}` : `${R.destino.nome}.zip`), ...R.nomes.map((n) => "  " + n));
+  const mcs = R.rec.length ? [{ rot: "P por ciclo", mc: metricaComum(R.rec) }] : [];
+  if (mcs.length) R.log.push("", `Metrica para comparar os ensaios (P por ciclo): ${ascii(mcs[0].mc.texto)} (${mcs[0].mc.n} de ${mcs[0].mc.total} faixa(s))${mcs[0].mc.unanime ? "" : " - faixas divergiram, ver distribuicao.csv"}`);
+  quadroMetricaComum($("resDist"), mcs);
   await gravarResumos();
   mostrarLog(); atualizarTabela();
   if (R.destino.modo === "zip") { baixar(await R.destino.zip(), R.destino.nome + ".zip"); R.salvoZip = true; }
@@ -295,6 +303,7 @@ function mostrarFaixa(r, figs) {
     p.textContent = `f1 = ${virg(r.f1, 3)} Hz; Vb−Va = ${virg(r.defVbVa, 1)}°; Vc−Va = ${virg(r.defVcVa, 1)}°; V−I = ` + r.defVI.map((x) => virg(x, 1) + "°").join(" / ");
     d.appendChild(p);
   }
+  if (r.dist) d.appendChild(tabelaDistribuicao([{ rot: "P por ciclo", d: r.dist, un: "W" }]));
   const fg = document.createElement("div"); fg.className = "figuras";
   for (const cv of figs) { cv.setAttribute("role", "img"); cv.setAttribute("aria-label", `Gráfico da faixa ${r.rotulo}`); fg.appendChild(cv); }
   d.appendChild(fg);

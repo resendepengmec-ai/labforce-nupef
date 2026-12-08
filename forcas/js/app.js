@@ -4,6 +4,8 @@ import { ROT, PADRAO, CANAIS, CAB_RESUMO, CAB_TEORICO, CAB_COMP, CAB_ATRITO, CAB
 import { mapaValido, vcDeDn, COMPONENTES, compValido, areaContato } from "./nucleo.js";
 import { DINAMOMETROS, PADRAO_DINAMOMETRO } from "./dinamometros.js";
 import { CORES, figuraSinal, figuraEspectro, figuraDistribuicao } from "./figuras.js";
+import { CAB_DIST, metricaComum, ascii } from "../../comum/js/distribuicao.js";
+import { tabelaDistribuicao, quadroMetricaComum } from "../../comum/js/figdist.js";
 import { svgModeloAtrito } from "./ilustracao.js";
 import { sprintf } from "../../comum/js/formato.js";
 import { figuraFaixas, paraPNG } from "../../comum/js/graficos.js";
@@ -292,13 +294,13 @@ async function iniciarRodada() {
     log.push(sprintf("Atrito na face (Puls; Klocke; Lung, 2014): g0 %g graus | area %s | T de contato %s | modelo: mu0 %g, T0 %g C, m %g, fusao %g C",
       q.g0, q.A > 0 ? q.A + " mm2" : "nao informada", Number.isFinite(q.T) ? q.T + " C" : "nao informada", q.mu0, q.T0, q.m, q.Tf));
   }
-  rodada = { destino, log, i: 0, resumo: [], teo: [], comp: [], atr: [], nomes: [], usados: new Set(), salvoZip: false };
+  rodada = { destino, log, i: 0, resumo: [], dist: [], rec: { fx: [], fy: [], fz: [], fr: [] }, teo: [], comp: [], atr: [], nomes: [], usados: new Set(), salvoZip: false };
   // pasta escolhida: os arquivos ja vao para o disco, sem .zip; o painel mostra cada gravacao
   const naPasta = destino.modo === "pasta";
   rodada.painel = naPasta ? painelGravacao($("statusGravacao"), destino, `${pasta.name}/${nome}`) : null;
   if (!naPasta) $("statusGravacao").hidden = true;
   $("btZip").hidden = naPasta; $("destinoInfo").hidden = naPasta;
-  $("resFaixas").replaceChildren(); $("btNova").hidden = true;
+  $("resFaixas").replaceChildren(); $("resDist").hidden = true; $("btNova").hidden = true;
   $("destinoInfo").textContent = destino.modo === "pasta"
     ? `Gravando em ${pasta.name}/${nome}. Cada ensaio é gravado assim que termina.`
     : `Os arquivos vão para ${nome}.zip, baixado no fim. Não feche esta aba antes disso.`;
@@ -373,6 +375,8 @@ async function analisarEnsaio() {
         if (r.espectro) figs.push([null, figuraEspectro(E, r)]);
       }
       R.resumo.push(...r.linhasResumo);
+      R.dist.push(...r.linhasDist);
+      for (const { k } of CANAIS) R.rec[k].push(r.dist[k].recomendada.chave);
       if (r.linhaTeorico) R.teo.push(r.linhaTeorico);
       if (r.linhaComp) R.comp.push(r.linhaComp);
       if (r.linhaAtrito) R.atr.push(r.linhaAtrito);
@@ -395,6 +399,7 @@ async function analisarEnsaio() {
 async function gravarResumos() {
   const R = rodada, arqs = [];
   if (R.resumo.length) arqs.push(["forcas_resumo.csv", [CAB_RESUMO, ...R.resumo]]);
+  if (R.dist.length) arqs.push(["distribuicao.csv", [CAB_DIST, ...R.dist]]);
   if (R.teo.length) arqs.push(["corte_teorico.csv", [CAB_TEORICO, ...R.teo]]);
   if (R.comp.length) arqs.push(["componentes.csv", [CAB_COMP, ...R.comp]]);
   if (R.atr.length) arqs.push(["atrito.csv", [CAB_ATRITO, ...R.atr]]);
@@ -407,6 +412,13 @@ async function finalizarRodada() {
   $("secEnsaio").hidden = true;
   R.log.push("", sprintf("Faixas analisadas: %d (em %d arquivo(s)). Resultados em:", R.nomes.length, arquivos.length),
     "  " + (R.destino.modo === "pasta" ? `${pasta.name}/${R.destino.nome}` : `${R.destino.nome}.zip`), ...R.nomes.map((n) => "  " + n));
+  // mesma metrica para todos os ensaios de cada sinal
+  const mcs = R.nomes.length ? CANAIS.map(({ k, rot }) => ({ rot, mc: metricaComum(R.rec[k]) })) : [];
+  if (mcs.length) {
+    R.log.push("", "Metrica para comparar os ensaios (a mais recomendada nas faixas; use a mesma em todos):");
+    for (const { rot, mc } of mcs) R.log.push(`  ${rot}: ${ascii(mc.texto)} (${mc.n} de ${mc.total} faixa(s))${mc.unanime ? "" : " - faixas divergiram, ver distribuicao.csv"}`);
+  }
+  quadroMetricaComum($("resDist"), mcs);
   await gravarResumos(); mostrarLog();
   if (R.destino.modo === "zip") { baixar(await R.destino.zip(), R.destino.nome + ".zip"); R.salvoZip = true; }
   $("destinoInfo").textContent = R.destino.modo === "pasta"
@@ -464,6 +476,7 @@ function mostrarFaixa(r, figs) {
   tabelaHTML(tab, ["Canal", "Média [N]", "RMS [N]", "Pico [N]", "DP [N]", "CV [-]", "Fator de crista [-]", "Curtose [-]", "Assimetria [-]", "Freq. dominante [Hz]"],
     CANAIS.map(({ k, rot }) => { const s = r.est[k]; return [rot, virg(s.media, 2), virg(s.rms, 2), virg(s.pico, 2), virg(s.dp, 2), virg(s.cv, 3), virg(s.crista, 3), virg(s.curtose, 3), virg(s.assimetria, 3), virg(s.fdom, 2)]; }));
   tw.appendChild(tab); d.appendChild(tw);
+  if (r.dist) d.appendChild(tabelaDistribuicao(CANAIS.map(({ k, rot }) => ({ rot, d: r.dist[k], un: "N" }))));
   const fg = document.createElement("div"); fg.className = "figuras";
   for (const cv of figs) { cv.setAttribute("role", "img"); cv.setAttribute("aria-label", `Gráfico da faixa ${r.rotulo}`); fg.appendChild(cv); }
   d.appendChild(fg);

@@ -175,3 +175,9 @@ pre.log { font-family: var(--mono); font-size: .78rem; background: var(--papel);
 .barra nav a.bt-repo { gap: 6px; border: 1px solid var(--linha); border-radius: 999px; padding: 6px 12px; min-height: 40px; align-self: center; }
 .barra nav a.bt-repo svg { flex: none; }
 @media (max-width: 520px) { .barra nav { flex-wrap: wrap; gap: 2px; } .barra nav a { white-space: nowrap; padding-left: 7px; padding-right: 7px; } .barra nav a.bt-repo span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .barra nav a.bt-repo { padding: 6px 9px; } }
+
+/* distribuicao: metrica comum da rodada e nota da tabela da faixa */
+.dist-comum { border: 1px solid var(--linha); border-left: 4px solid var(--acento); border-radius: 8px; padding: 10px 14px; margin: 0 0 12px; background: var(--painel); }
+.dist-comum h3 { margin: 0 0 4px; font-size: 1rem; }
+.dist-comum ul { margin: 6px 0 0; padding-left: 1.2em; }
+.dist-nota { font-size: .88rem; }

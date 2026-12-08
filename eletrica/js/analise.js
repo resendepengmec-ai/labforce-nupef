@@ -7,7 +7,8 @@ import {
   lerArquivoESP32, media, detectaFs, mediaMovelCiclos, grandezasEletricas,
   espectroParFFT, difFase, definirAviso,
 } from "./nucleo.js";
-import { sprintf } from "../../comum/js/formato.js";
+import { sprintf, nv } from "../../comum/js/formato.js";
+import { analisarDistribuicao, relatorioDistribuicao, linhaDistribuicao } from "../../comum/js/distribuicao.js";
 import {
   analiseIEEE519, marcarFsInstavel, relatorioIEEE519, linhaResumoIEEE519,
 } from "./ieee519.js";
@@ -70,6 +71,21 @@ export function perdaEntreRaias(f1, fRede, Tw) {
   return { perda, h };
 }
 
+// Potencia ativa trifasica media em cada ciclo de f. O ciclo tem fs/f amostras (fracionario, ex.: 5,55 a
+// 333 Hz): a amostra i vale no intervalo [i, i+1) e entra com a fracao que cai dentro do ciclo. Arredondar
+// as fronteiras criaria ciclos de 5 e de 6 amostras e dois patamares falsos na distribuicao.
+export function potenciaPorCiclo(V, I, fs, f) {
+  const n = V[0].length, Ns = fs / f, nc = Math.floor(n / Ns), P = new Float64Array(nc);
+  const p = (i) => V[0][i] * I[0][i] + V[1][i] * I[1][i] + V[2][i] * I[2][i];
+  for (let j = 0; j < nc; j++) {
+    const a = j * Ns, b = Math.min(n, (j + 1) * Ns);
+    let s = 0;
+    for (let i = Math.floor(a); i < Math.ceil(b); i++) s += p(i) * (Math.min(i + 1, b) - Math.max(i, a));
+    P[j] = s / (b - a);
+  }
+  return P;
+}
+
 // c1, c2: indices base 0 (inclusivos). op: {fft, ieee519, ieee1459}
 export function analisarFaixa(E, c1, c2, rotulo, p, op, log) {
   definirAviso((s) => log.push(s));
@@ -87,6 +103,12 @@ export function analisarFaixa(E, c1, c2, rotulo, p, op, log) {
   const defVI = [0, 1, 2].map((k) => difFase(eV[k].ph1, eI[k].ph1));
   const cosFi1 = defVI.map((d) => Math.cos(d * Math.PI / 180));
   const R = { rotulo, c1, c2, tu, g, eV, eI, f1, defVbVa, defVcVa, defVI, cosFi1, arquivos: {} };
+  // distribuicao da potencia ativa por ciclo da rede (media de va.ia + vb.ib + vc.ic em cada ciclo de f1)
+  R.Pciclo = potenciaPorCiclo(V, I, fs, Number.isFinite(f1) && f1 > 0 ? f1 : fRede);
+  R.dist = analisarDistribuicao(R.Pciclo);
+  log.push("", sprintf("%s | distribuicao da potencia ativa por ciclo (%d ciclos):", rotulo, R.Pciclo.length));
+  log.push(...relatorioDistribuicao("P", R.dist, "W", (v) => sprintf("%.1f", v)));
+  R.linhaDist = linhaDistribuicao(rotulo, "P_ciclo[W]", R.dist, nv);
   if (op.fft) {
     log.push("");
     log.push(sprintf("%s | f1 = %.3f Hz (resolucao %.3f Hz)", rotulo, f1, eV[0].df));

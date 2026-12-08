@@ -398,8 +398,9 @@
 <div class="tabela-rolar"><table>
   <thead><tr><th>Arquivo</th><th>Quando o módulo grava</th><th>Conteúdo</th></tr></thead>
   <tbody>
-    <tr><td><code>relatorio.txt</code></td><td>Sempre</td><td>Colunas, calibração, ferramenta e peça, componentes da força, opções, taxa de amostragem, avisos, estatística, componentes e razão Fa/Fp de cada faixa.</td></tr>
+    <tr><td><code>relatorio.txt</code></td><td>Sempre</td><td>Colunas, calibração, ferramenta e peça, componentes da força, opções, taxa de amostragem, avisos, estatística, distribuição e métrica recomendada, componentes e razão Fa/Fp de cada faixa, e a métrica para comparar os ensaios.</td></tr>
     <tr><td><code>forcas_resumo.csv</code></td><td>Sempre</td><td>Uma linha por faixa e canal (Fx, Fy, Fz, Fr): tempos, n, fs, média, RMS, pico, DP, CV, fator de crista, curtose, assimetria, frequência dominante. Separador: ponto e vírgula. Decimal: vírgula.</td></tr>
+    <tr><td><code>distribuicao.csv</code></td><td>Sempre</td><td>Uma linha por faixa e sinal: n, média, DP, mediana, IIQ, moda, média aparada 10 %, média geométrica, P5, P95, assimetria, curtose, melhor ajuste, D de Kolmogorov–Smirnov, ajuste fraco, métrica recomendada, AIC de cada candidata em relação ao melhor e, com dois patamares, a média e o peso de cada patamar (seção 12.6). Separador: ponto e vírgula. Decimal: vírgula.</td></tr>
     <tr><td><code>&lt;rótulo&gt;_faixa.csv</code></td><td>Sempre</td><td>As amostras da faixa: tempo [s], Fx, Fy, Fz e Fr [N], já com os fatores de calibração.</td></tr>
     <tr><td><code>componentes.csv</code></td><td>Sempre</td><td>Uma linha por faixa: processo, as 3 componentes com o canal e a média de cada uma [N], a força ativa Fa [N] e a razão Fa/Fp [-]. A razão fica vazia quando Fp é nula.</td></tr>
     <tr><td><code>ferramenta.csv</code></td><td>Atrito ou força teórica marcados e algum campo de <strong>Ferramenta e peça</strong> preenchido</td><td>Uma linha: identificação, material da ferramenta, revestimento, material da peça, γ0, κr, α0, rε, rβ e VB.</td></tr>
@@ -407,7 +408,7 @@
     <tr><td><code>corte_teorico.csv</code></td><td>Força teórica marcada</td><td>Uma linha por faixa: parâmetros de corte, hm, kc, Fc teórica, Pc, Q, Fc medida e diferença [%].</td></tr>
     <tr><td><code>&lt;ensaio&gt;_faixas.png</code></td><td>Gráficos marcados</td><td>Forças do ensaio com as faixas marcadas (registro da seleção).</td></tr>
     <tr><td><code>&lt;rótulo&gt;_sinal.png</code></td><td>Gráficos marcados</td><td>Fx, Fy e Fz na faixa, com a média de cada canal tracejada.</td></tr>
-    <tr><td><code>&lt;rótulo&gt;_distribuicao.png</code></td><td>Gráficos marcados</td><td>Histograma de Fx, Fy, Fz e Fr na faixa, com a curva normal de mesma média e DP, a média e os valores de assimetria e curtose. Com os gráficos desmarcados, a figura aparece só na tela.</td></tr>
+    <tr><td><code>&lt;rótulo&gt;_distribuicao.png</code></td><td>Gráficos marcados</td><td>Histograma de Fx, Fy, Fz e Fr na faixa, com a curva do melhor ajuste, a normal de mesma média e DP, a linha do valor recomendado e, abaixo, a métrica recomendada, a média, a mediana, a moda, a assimetria e a curtose (seção 12.6). Com os gráficos desmarcados, a figura aparece só na tela.</td></tr>
     <tr><td><code>&lt;rótulo&gt;_espectro.png</code></td><td>FFT e gráficos marcados</td><td>Espectro de amplitude de Fx, Fy e Fz na faixa, sem a média.</td></tr>
   </tbody>
 </table></div>
@@ -435,7 +436,7 @@ curtose = Σ(xᵢ − média)⁴ / (N·DP⁴)</p>
     <tr><td>Frequência dominante</td><td>Compare com a rotação (n/60 [Hz]), com a frequência de passagem dos dentes e com a frequência natural do conjunto.</td></tr>
   </tbody>
 </table></div>
-<p>A figura de distribuição mostra como os valores de cada canal se espalham na faixa. As barras são o histograma em densidade (área total 1, classes pela regra de Freedman–Diaconis, de 10 a 60). A curva tracejada é a normal com a mesma média e o mesmo DP: onde as barras saem dela, a forma dos dados difere da normal. Na caixa de cada painel, a leitura usa estes limites: assimetria entre −0,5 e +0,5 é tratada como simétrica; curtose abaixo de 2,5 é achatada (platicúrtica, típica de oscilação periódica, como a senoide com 1,5), entre 2,5 e 3,5 é próxima da normal (mesocúrtica) e acima de 3,5 indica picos e caudas longas (leptocúrtica, típica de impactos ou picos isolados).</p>
+<p>A figura de distribuição mostra como os valores de cada canal se espalham na faixa. As barras são o histograma em densidade (área total 1, classes pela regra de Freedman–Diaconis, de 10 a 60, com pelo menos √N classes até 40). A curva tracejada é a normal com a mesma média e o mesmo DP: onde as barras saem dela, a forma dos dados difere da normal. A curva contínua é a distribuição do melhor ajuste (seção 12.6). Abaixo de cada painel, a leitura usa estes limites: assimetria entre −0,5 e +0,5 é tratada como simétrica; curtose abaixo de 2,5 é achatada (platicúrtica, típica de oscilação periódica, como a senoide com 1,5), entre 2,5 e 3,5 é próxima da normal (mesocúrtica) e acima de 3,5 indica picos e caudas longas (leptocúrtica, típica de impactos ou picos isolados).</p>
 <h3 id="s12-2">12.2 Força de corte teórica</h3>
 <p>O módulo usa as fórmulas de torneamento da Sandvik Coromant, com o modelo de Kienzle para a força específica de corte:</p>
 <p class="formula">hm = fn · sen κr                          [mm]
@@ -517,6 +518,33 @@ AISI 1045 com WC-6Co sem revestimento:
 <p class="seg seg-nota"><strong>NOTA:</strong> A temperatura de contato não é medida pelo dinamômetro. O artigo mediu a temperatura da superfície 1,5 mm abaixo do contato e obteve a temperatura de contato por simulação. Quando F<sub>N</sub> é nula ou negativa, μ não tem valor: a tela mostra “indefinido (FN ≤ 0)”. Confira γ0 e os canais de Fc e Ff.</p>
 </section>
 
+
+<h3 id="s12-6">12.6 Distribuição dos dados e métrica recomendada</h3>
+<p>Para cada faixa, o módulo identifica a distribuição que melhor descreve cada canal (Fx, Fy, Fz e Fr) e indica a métrica que resume melhor os valores. O módulo calcula todas as métricas para todos os sinais. A tela e a figura mostram só a distribuição escolhida e a métrica recomendada. O arquivo <code>distribuicao.csv</code> tem todas as métricas e todos os ajustes.</p>
+
+<ol class="passos">
+  <li><strong>Candidatas.</strong> O módulo ajusta, por máxima verossimilhança: normal; log-normal, exponencial, gama e Weibull; mistura de 2 normais (dois patamares). As distribuições log-normal, exponencial, gama e Weibull só se aplicam a valores com um só sinal. Se todos os valores são negativos, o módulo ajusta essas distribuições ao módulo dos valores. Se há valores positivos e negativos, só a normal e a mistura se aplicam.</li>
+  <li><strong>Escolha.</strong> A distribuição com o menor AIC = 2k − 2 ln L vence (k: número de parâmetros; L: verossimilhança). O módulo não usa o valor-p dos testes de aderência. Com milhares de amostras seguidas no tempo, os testes rejeitam quase todas as distribuições.</li>
+  <li><strong>Qualidade do ajuste.</strong> A distância de Kolmogorov–Smirnov D é a maior diferença entre a distribuição acumulada dos dados e a do modelo. Com D maior que 0,08, o ajuste é fraco: nenhuma candidata descreve bem os dados.</li>
+  <li><strong>Dois patamares.</strong> A mistura de 2 normais só conta como dois patamares nestas 3 condições: picos separados (D de Ashman maior que 2), vale fundo entre os picos (densidade no vale menor que 25 % da densidade do pico menor) e pelo menos 10 % dos valores no patamar menor. Uma oscilação com ruído também tem 2 picos, mas o vale é raso.</li>
+</ol>
+<div class="tabela-rolar"><table>
+  <thead><tr><th>Forma dos dados</th><th>Métrica recomendada</th><th>Motivo</th></tr></thead>
+  <tbody>
+    <tr><td>Dois patamares</td><td>Média de cada patamar e fração do tempo em cada um</td><td>Uma média só não representa nenhum dos patamares (dente cortando e fora do corte; máquina em vazio e cortando).</td></tr>
+    <tr><td>Forma em U (curtose menor que 1,8)</td><td>Média ± DP</td><td>O sinal é uma oscilação periódica. A média é o centro da oscilação. Numa senoide, a amplitude é DP·√2.</td></tr>
+    <tr><td>Ajuste fraco (D maior que 0,08)</td><td>Mediana e IIQ</td><td>A mediana e o intervalo interquartil não dependem da forma da distribuição.</td></tr>
+    <tr><td>Normal, ou forma simétrica (assimetria entre −0,5 e +0,5 e curtose entre 2 e 4)</td><td>Média ± DP</td><td>A média e o desvio-padrão resumem bem os dados.</td></tr>
+    <tr><td>Exponencial</td><td>Mediana e P95</td><td>Muitos valores baixos e cauda longa. A cauda puxa a média.</td></tr>
+    <tr><td>Log-normal, gama ou Weibull assimétricas</td><td>Mediana e IIQ</td><td>A cauda puxa a média. A mediana é o valor típico. Na log-normal, a mediana é igual à média geométrica.</td></tr>
+  </tbody>
+</table></div>
+<p>A tabela da faixa mostra, para cada sinal, o melhor ajuste, D, a média, a mediana, a moda, a métrica recomendada e o valor recomendado. Para ver o motivo da recomendação, coloque o ponteiro do mouse sobre a coluna <strong>Usar</strong>. A figura <code>_distribuicao.png</code> mostra o histograma, a curva do melhor ajuste (linha contínua), a normal de mesma média e DP (tracejada) e a linha do valor recomendado. A moda é o pico do histograma.</p>
+<p>No fim da rodada, o quadro <strong>Métrica para comparar os ensaios</strong> indica, para cada sinal, a métrica recomendada no maior número de faixas. Em caso de empate, o módulo escolhe a métrica mais robusta. O relatório também mostra essa métrica.</p>
+<p class="seg seg-cui"><strong>CUIDADO:</strong> Para comparar ensaios, por exemplo num planejamento de experimentos, use a mesma métrica em todas as faixas de um sinal. Se as faixas divergem, o quadro mostra um aviso. Confira a coluna <code>MetricaRecomendada</code> do <code>distribuicao.csv</code>.</p>
+<p class="seg seg-nota"><strong>NOTA:</strong> A força média é a grandeza física da força de corte e da potência de corte, qualquer que seja a distribuição. A métrica recomendada descreve o valor típico; use a média para calcular trabalho e potência.</p>
+</section>
+
 <section id="s13">
 <h2>13 Falhas e soluções</h2>
 <div class="tabela-rolar"><table>
@@ -550,6 +578,8 @@ AISI 1045 com WC-6Co sem revestimento:
 <section id="s14">
 <h2>14 Referências</h2>
 <ul class="ref">
+  <li>AKAIKE, H. A new look at the statistical model identification. <em>IEEE Transactions on Automatic Control</em>, v. 19, n. 6, p. 716-723, 1974. DOI: <a href="https://doi.org/10.1109/TAC.1974.1100705" rel="noopener noreferrer">10.1109/TAC.1974.1100705</a>.</li>
+  <li>ASHMAN, K. M.; BIRD, C. M.; ZEPF, S. E. Detecting bimodality in astronomical datasets. <em>The Astronomical Journal</em>, v. 108, n. 6, p. 2348-2361, 1994. DOI: <a href="https://doi.org/10.1086/117248" rel="noopener noreferrer">10.1086/117248</a>.</li>
   <li>AEROSPACE, SECURITY AND DEFENCE INDUSTRIES ASSOCIATION OF EUROPE (ASD). <em>ASD-STE100</em>: Simplified Technical English. Issue 9. Bruxelas: ASD, 2025. Disponível em: <a href="https://www.asd-ste100.org" rel="noopener noreferrer">https://www.asd-ste100.org</a>. Acesso em: 29 out. 2026.</li>
   <li>KISTLER GROUP. <em>Analyzing and optimizing cutting processes</em>: sensors and solutions for cutting force measurements. Catálogo 960-002e-02.26. Winterthur: Kistler, 2026.</li>
   <li>KIENZLE, O. Die Bestimmung von Kräften und Leistungen an spanenden Werkzeugen und Werkzeugmaschinen. <em>VDI-Zeitschrift</em>, Düsseldorf, v. 94, n. 11/12, p. 299-305, 1952.</li>

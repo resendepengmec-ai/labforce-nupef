@@ -374,14 +374,16 @@
 <div class="tabela-rolar"><table>
   <thead><tr><th>Arquivo</th><th>Quando o módulo grava</th><th>Conteúdo</th></tr></thead>
   <tbody>
-    <tr><td><code>relatorio.txt</code></td><td>Sempre</td><td>Calibração, opções, parâmetros, taxa de amostragem, avisos e resultados de cada faixa.</td></tr>
+    <tr><td><code>relatorio.txt</code></td><td>Sempre</td><td>Calibração, opções, parâmetros, taxa de amostragem, avisos e resultados de cada faixa, com a distribuição da potência por ciclo e a métrica para comparar os ensaios.</td></tr>
     <tr><td><code>dados_obtidos.csv</code></td><td>Sempre</td><td>Uma linha por faixa: Pt [W], U [V], Ief [A], t [s], St [VA], FP [-], f1 [Hz], fs [Hz]. Separador: espaço. Decimal: vírgula.</td></tr>
+    <tr><td><code>distribuicao.csv</code></td><td>Sempre</td><td>Uma linha por faixa: n, média, DP, mediana, IIQ, moda, média aparada 10 %, média geométrica, P5, P95, assimetria, curtose, melhor ajuste, D de Kolmogorov–Smirnov, ajuste fraco, métrica recomendada, AIC de cada candidata em relação ao melhor e, com dois patamares, a média e o peso de cada patamar (seção 12.3). Separador: ponto e vírgula. Decimal: vírgula.</td></tr>
     <tr><td><code>ieee519_resumo.csv</code></td><td>IEEE 519 marcada</td><td>Uma linha por faixa: THDv, TDD, THDi [%], IL [A], LD [%] e situação. Separador: ponto e vírgula.</td></tr>
     <tr><td><code>&lt;rótulo&gt;_IEEE519_harmonicos.csv</code></td><td>IEEE 519 marcada</td><td>Uma linha por grupo de ordens harmônicas, com limites e situação.</td></tr>
     <tr><td><code>ieee1459_resumo.csv</code></td><td>IEEE 1459 marcada</td><td>Uma linha por faixa: P, Se, PF, Ve, Ie, In, P1+, Q1+, S1+, PF1+, SU1, LU, desequilíbrios, THDe, SeN, DeI, DeV, SeH, PH, HP.</td></tr>
     <tr><td><code>&lt;ensaio&gt;_faixas.png</code></td><td>Gráficos marcados</td><td>Potência suavizada do ensaio com as faixas marcadas (registro da seleção).</td></tr>
     <tr><td><code>&lt;rótulo&gt;_espectro.png</code></td><td>FFT e gráficos marcados</td><td>Espectro de amplitude das tensões [V] e das correntes [A].</td></tr>
     <tr><td><code>&lt;rótulo&gt;_IEEE519.png</code></td><td>IEEE 519 e gráficos marcados</td><td>Harmônicos de V e I, THDv e TDD por bloco de 3 s, com limites e LD.</td></tr>
+    <tr><td><code>&lt;rótulo&gt;_distribuicao.png</code></td><td>Gráficos marcados</td><td>Histograma da potência ativa por ciclo, com a curva do melhor ajuste, a normal de mesma média e DP, a linha do valor recomendado e, abaixo, a métrica recomendada (seção 12.3). Com os gráficos desmarcados, a figura aparece só na tela.</td></tr>
     <tr><td><code>&lt;rótulo&gt;_IEEE1459.png</code></td><td>IEEE 1459 e gráficos marcados</td><td>Potências, fatores de potência, desequilíbrios e THD efetiva por bloco de 3 s.</td></tr>
   </tbody>
 </table></div>
@@ -414,9 +416,34 @@
   <li><strong>Ponto de medição.</strong> A IEEE 519 se aplica ao PCC. A medição no quadro da máquina é indicativa.</li>
 </ol>
 <p class="seg seg-nota"><strong>NOTA:</strong> Com o motor parado, LU e THDeI não têm significado físico. A corrente é quase só ruído.</p>
+<h3 id="s12-3">12.3 Distribuição dos dados e métrica recomendada</h3>
+<p>Para cada faixa, o módulo identifica a distribuição que melhor descreve a potência ativa trifásica por ciclo da rede e indica a métrica que resume melhor os valores. O módulo calcula todas as métricas para todos os sinais. A tela e a figura mostram só a distribuição escolhida e a métrica recomendada. O arquivo <code>distribuicao.csv</code> tem todas as métricas e todos os ajustes.</p>
+<p>O sinal analisado é a potência ativa trifásica média em cada ciclo da frequência fundamental f1: p = va·ia + vb·ib + vc·ic, média em cada ciclo. Quando o ciclo não tem número inteiro de amostras (exemplo: 5,55 amostras a 333 Hz), as amostras da borda entram com a fração que fica dentro do ciclo. A média dos valores por ciclo é igual a Pt.</p>
+<ol class="passos">
+  <li><strong>Candidatas.</strong> O módulo ajusta, por máxima verossimilhança: normal; log-normal, exponencial, gama e Weibull; mistura de 2 normais (dois patamares). As distribuições log-normal, exponencial, gama e Weibull só se aplicam a valores com um só sinal. Se todos os valores são negativos, o módulo ajusta essas distribuições ao módulo dos valores. Se há valores positivos e negativos, só a normal e a mistura se aplicam.</li>
+  <li><strong>Escolha.</strong> A distribuição com o menor AIC = 2k − 2 ln L vence (k: número de parâmetros; L: verossimilhança). O módulo não usa o valor-p dos testes de aderência. Com milhares de amostras seguidas no tempo, os testes rejeitam quase todas as distribuições.</li>
+  <li><strong>Qualidade do ajuste.</strong> A distância de Kolmogorov–Smirnov D é a maior diferença entre a distribuição acumulada dos dados e a do modelo. Com D maior que 0,08, o ajuste é fraco: nenhuma candidata descreve bem os dados.</li>
+  <li><strong>Dois patamares.</strong> A mistura de 2 normais só conta como dois patamares nestas 3 condições: picos separados (D de Ashman maior que 2), vale fundo entre os picos (densidade no vale menor que 25 % da densidade do pico menor) e pelo menos 10 % dos valores no patamar menor. Uma oscilação com ruído também tem 2 picos, mas o vale é raso.</li>
+</ol>
+<div class="tabela-rolar"><table>
+  <thead><tr><th>Forma dos dados</th><th>Métrica recomendada</th><th>Motivo</th></tr></thead>
+  <tbody>
+    <tr><td>Dois patamares</td><td>Média de cada patamar e fração do tempo em cada um</td><td>Uma média só não representa nenhum dos patamares (dente cortando e fora do corte; máquina em vazio e cortando).</td></tr>
+    <tr><td>Forma em U (curtose menor que 1,8)</td><td>Média ± DP</td><td>O sinal é uma oscilação periódica. A média é o centro da oscilação. Numa senoide, a amplitude é DP·√2.</td></tr>
+    <tr><td>Ajuste fraco (D maior que 0,08)</td><td>Mediana e IIQ</td><td>A mediana e o intervalo interquartil não dependem da forma da distribuição.</td></tr>
+    <tr><td>Normal, ou forma simétrica (assimetria entre −0,5 e +0,5 e curtose entre 2 e 4)</td><td>Média ± DP</td><td>A média e o desvio-padrão resumem bem os dados.</td></tr>
+    <tr><td>Exponencial</td><td>Mediana e P95</td><td>Muitos valores baixos e cauda longa. A cauda puxa a média.</td></tr>
+    <tr><td>Log-normal, gama ou Weibull assimétricas</td><td>Mediana e IIQ</td><td>A cauda puxa a média. A mediana é o valor típico. Na log-normal, a mediana é igual à média geométrica.</td></tr>
+  </tbody>
+</table></div>
+<p>A tabela da faixa mostra, para cada sinal, o melhor ajuste, D, a média, a mediana, a moda, a métrica recomendada e o valor recomendado. Para ver o motivo da recomendação, coloque o ponteiro do mouse sobre a coluna <strong>Usar</strong>. A figura <code>_distribuicao.png</code> mostra o histograma, a curva do melhor ajuste (linha contínua), a normal de mesma média e DP (tracejada) e a linha do valor recomendado. A moda é o pico do histograma.</p>
+<p>No fim da rodada, o quadro <strong>Métrica para comparar os ensaios</strong> indica, para cada sinal, a métrica recomendada no maior número de faixas. Em caso de empate, o módulo escolhe a métrica mais robusta. O relatório também mostra essa métrica.</p>
+<p class="seg seg-cui"><strong>CUIDADO:</strong> Para comparar ensaios, por exemplo num planejamento de experimentos, use a mesma métrica em todas as faixas de um sinal. Se as faixas divergem, o quadro mostra um aviso. Confira a coluna <code>MetricaRecomendada</code> do <code>distribuicao.csv</code>.</p>
+<p class="seg seg-nota"><strong>NOTA:</strong> A potência média é a grandeza física da energia (energia = potência média × tempo), qualquer que seja a distribuição. A métrica recomendada descreve o valor típico; use Pt e a média para calcular a energia.</p>
 </section>
 
 <section id="s13">
+
 <h2>13 Falhas e soluções</h2>
 <div class="tabela-rolar"><table>
   <thead><tr><th>Sintoma</th><th>Causa provável</th><th>Ação</th></tr></thead>
@@ -443,6 +470,8 @@
 <section id="s14">
 <h2>14 Referências</h2>
 <ul class="ref">
+  <li>AKAIKE, H. A new look at the statistical model identification. <em>IEEE Transactions on Automatic Control</em>, v. 19, n. 6, p. 716-723, 1974. DOI: <a href="https://doi.org/10.1109/TAC.1974.1100705" rel="noopener noreferrer">10.1109/TAC.1974.1100705</a>.</li>
+  <li>ASHMAN, K. M.; BIRD, C. M.; ZEPF, S. E. Detecting bimodality in astronomical datasets. <em>The Astronomical Journal</em>, v. 108, n. 6, p. 2348-2361, 1994. DOI: <a href="https://doi.org/10.1086/117248" rel="noopener noreferrer">10.1086/117248</a>.</li>
   <li>AEROSPACE, SECURITY AND DEFENCE INDUSTRIES ASSOCIATION OF EUROPE (ASD). <em>ASD-STE100</em>: Simplified Technical English. Issue 9. Bruxelas: ASD, 2025. Disponível em: <a href="https://www.asd-ste100.org" rel="noopener noreferrer">https://www.asd-ste100.org</a>. Acesso em: 29 out. 2026.</li>
   <li>INSTITUTE OF ELECTRICAL AND ELECTRONICS ENGINEERS (IEEE). <em>IEEE Std 519-2022</em>: IEEE Standard for Harmonic Control in Electric Power Systems. Nova York: IEEE, 2022.</li>
   <li>INSTITUTE OF ELECTRICAL AND ELECTRONICS ENGINEERS (IEEE). <em>IEEE Std 1459-2010</em>: IEEE Standard Definitions for the Measurement of Electric Power Quantities Under Sinusoidal, Nonsinusoidal, Balanced, or Unbalanced Conditions. Nova York: IEEE, 2010.</li>
