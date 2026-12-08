@@ -1,0 +1,13 @@
+{
+  "nota": "Receitas das amostras comparadas com o SciPy (gerar_ref_scipy.py e teste_distribuicao.js geram os mesmos valores). Gerador: s = s*16807 mod 2147483647; r = s/2147483647; z = sqrt(-2 ln r1) cos(2 pi r2).",
+  "n": 4000,
+  "amostras": [
+    { "nome": "normal", "semente": 101, "receita": "normal", "a": 500, "b": 12 },
+    { "nome": "lognormal", "semente": 202, "receita": "lognormal", "a": 4.5, "b": 0.35 },
+    { "nome": "exponencial", "semente": 303, "receita": "exponencial", "a": 60 },
+    { "nome": "gama", "semente": 404, "receita": "gama3", "a": 20 },
+    { "nome": "weibull", "semente": 505, "receita": "weibull", "a": 80, "b": 1.8 },
+    { "nome": "mista", "semente": 606, "receita": "gama3_ruido", "a": 20, "b": 5, "c": 30 },
+    { "nome": "negativa", "semente": 707, "receita": "lognormal_neg", "a": 5, "b": 0.3 }
+  ]
+}
