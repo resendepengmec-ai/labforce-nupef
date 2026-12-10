@@ -4,7 +4,7 @@ Análise de ensaios de usinagem no navegador, do NUPEF, Núcleo de Pesquisa em F
 
 **Acesse o site:** <https://resendepengmec-ai.github.io/labforce-nupef/>
 
-Acesso direto aos módulos: [forças de usinagem](https://resendepengmec-ai.github.io/labforce-nupef/forcas/) · [grandezas elétricas](https://resendepengmec-ai.github.io/labforce-nupef/eletrica/) · [planejamento de experimentos](https://resendepengmec-ai.github.io/labforce-nupef/estatistica/)
+Acesso direto aos módulos: [forças de usinagem](https://resendepengmec-ai.github.io/labforce-nupef/forcas/) · [grandezas elétricas](https://resendepengmec-ai.github.io/labforce-nupef/eletrica/) · [planejamento de experimentos](https://resendepengmec-ai.github.io/labforce-nupef/estatistica/) · [ensaio de tração](https://resendepengmec-ai.github.io/labforce-nupef/tracao/)
 
 | Página | Pasta | Conteúdo |
 |---|---|---|
@@ -12,6 +12,7 @@ Acesso direto aos módulos: [forças de usinagem](https://resendepengmec-ai.gith
 | Análise de forças de usinagem | [`forcas/`](forcas/README.md) | Sinais do dinamômetro (Fx, Fy, Fz): calibração, faixas, estatística, espectro, força de corte teórica (opcional). Manual: `forcas/manual.html` |
 | Análise de grandezas elétricas | [`eletrica/`](eletrica/README.md) | Potências, FFT, IEEE 519-2022 e IEEE 1459-2010 (aquisição ESP32 3F+N; método da rotina Scilab v5.3.3). Manual: `eletrica/manual.html` |
 | Planejamento de experimentos | `estatistica/` | ANOVA (Tukey, premissas), MANOVA, fatorial 2^k (Lenth, curvatura), composto central (RSM) e otimização (desejabilidade, NSGA-II, TOPSIS). Sem IA; validado contra SciPy/statsmodels. Manual: `estatistica/manual.html` |
+| Ensaio de tração | [`tracao/`](tracao/README.md) | Arquivo da máquina de ensaio (Tesc/Emic e outros): faixa útil, curva tensão-deformação, E, Rp, ReH/ReL, Rm, alongamentos, Z, Hollomon (metais) e módulo pela corda (polímeros e compósitos). Manual: `tracao/manual.html` |
 | Partes comuns | `comum/` | FFT, gráficos, seleção de faixas, gravação em pasta/zip, estilos dos módulos e dos manuais |
 
 ## Executar localmente

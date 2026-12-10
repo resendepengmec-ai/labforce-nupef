@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual · Ensaio de tração · LabForce NUPEF</title>
+<meta name="description" content="Manual técnico de uso do módulo de ensaio de tração (ASD-STE100 adaptado ao português).">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<script src="../comum/js/quadro.js"></script>
+<link rel="icon" href="../assets/icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../comum/css/modulo.css">
+<link rel="stylesheet" href="../comum/css/instituicao.css">
+<link rel="stylesheet" href="../comum/css/manual.css">
+</head>
+<body class="mod-tracao">
+<header class="barra">
+  <div class="barra-in">
+    <a class="marca" href="../"><img class="logo-nupef" src="../assets/logo-nupef.webp" alt="" width="40" height="38">LabForce <span>NUPEF</span></a>
+    <span class="modulo">Ensaio de tração</span>
+    <nav aria-label="Navegação do módulo">
+      <a href="./">Análise</a>
+      <a href="manual.html" aria-current="page">Manual</a>
+      <a href="../quem-somos.html">Quem somos</a>
+      <a href="../">Início</a>
+      <a class="bt-repo" href="https://github.com/resendepengmec-ai/labforce-nupef" rel="noopener noreferrer" title="Código-fonte no GitHub"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/><path d="m13.5 4-3 16"/></svg><span>Repositório</span></a>
+    </nav>
+    <a class="marca-ifg" href="https://www.ifg.edu.br/goiania" rel="noopener noreferrer"><img src="../assets/simbolo-ifg.png" alt="" width="27" height="36"><span>Instituto Federal de Goiás<small>Câmpus Goiânia</small></span></a>
+  </div>
+</header>
+
+<div class="manual">
+<nav class="indice" aria-label="Índice do manual">
+  <p>Índice</p>
+  <ol>
+    <li><a href="#s1">1 Escopo e aplicação</a></li>
+    <li><a href="#s2">2 Termos e símbolos</a></li>
+    <li><a href="#s3">3 Advertências e cuidados gerais</a></li>
+    <li><a href="#s4">4 Arquivos de entrada</a></li>
+    <li><a href="#s5">5 Teste de verificação</a></li>
+    <li><a href="#s6">6 Procedimento de uso</a></li>
+    <li><a href="#s7">7 Método de cálculo</a></li>
+    <li><a href="#s8">8 Resultados</a></li>
+    <li><a href="#s9">9 Interpretação e limites</a></li>
+    <li><a href="#s10">10 Falhas e soluções</a></li>
+    <li><a href="#s11">11 Referências</a></li>
+  </ol>
+  <button id="btImprimir" class="sec imprimir" type="button">Imprimir ou salvar em PDF</button>
+</nav>
+
+<article class="doc">
+<header>
+  <h1>Manual técnico de uso: ensaio de tração</h1>
+  <p>Módulo de ensaio de tração do LabForce NUPEF, versão web 1.0.0. Redação conforme a ASD-STE100, adaptada ao português.</p>
+</header>
+
+<section id="s1">
+<h2>1 Escopo e aplicação</h2>
+<p>Este manual dá as instruções de uso do módulo de ensaio de tração.</p>
+<p>O módulo lê o arquivo da máquina de ensaio (<code>.txt</code> ou <code>.csv</code>) com a força e o alongamento. O operador marca a faixa útil do ensaio e informa as medidas do corpo de prova. O módulo calcula a curva tensão-deformação e as propriedades do material. O módulo funciona no navegador. Os arquivos não saem do computador.</p>
+<p>O operador escolhe o tipo de material. Cada tipo usa as grandezas da sua norma:</p>
+<div class="tabela-rolar"><table>
+  <thead><tr><th>Material</th><th>Norma de referência</th><th>Grandezas</th></tr></thead>
+  <tbody>
+    <tr><td>Metais</td><td>ABNT NBR ISO 6892-1</td><td>E, Rp (limite convencional, padrão 0,2 %), ReH e ReL, Rm, Fm, Ag, Agt, A, At, Z, tenacidade, n e K de Hollomon.</td></tr>
+    <tr><td>Polímeros</td><td>ISO 527-1 e ISO 527-2</td><td>Et pela corda (padrão 0,05 a 0,25 %), σy e εy, σm e εm, σb e εb, tenacidade.</td></tr>
+    <tr><td>Compósitos</td><td>ISO 527-4, ISO 527-5 e ASTM D3039</td><td>E pela corda (padrão 0,1 a 0,3 %), resistência à tração σm, εm, deformação na falha, tenacidade.</td></tr>
+  </tbody>
+</table></div>
+<p>O módulo não faz estas tarefas:</p>
+<ul>
+  <li>Não controla a máquina de ensaio. O módulo analisa um arquivo já gravado.</li>
+  <li>Não mede o corpo de prova. O operador digita as medidas.</li>
+  <li>Não calcula a incerteza de medição.</li>
+  <li>Não substitui o relatório da máquina quando o ensaio exige rastreabilidade (ensaio acreditado).</li>
+</ul>
+</section>
+
+<section id="s2">
+<h2>2 Termos e símbolos</h2>
+<p>Este manual usa: arquivo, campo e mensagem em <code>fonte de código</code>; botão e opção da tela em <strong>negrito</strong>; unidade entre colchetes. Os rótulos <strong>ADVERTÊNCIA:</strong> (evita lesão), <strong>CUIDADO:</strong> (evita dano ou perda de dados) e <strong>NOTA:</strong> (informação útil) têm o mesmo significado dos outros manuais do LabForce.</p>
+<div class="tabela-rolar"><table>
+  <thead><tr><th>Termo</th><th>Significado</th></tr></thead>
+  <tbody>
+    <tr><td>CP</td><td>Corpo de prova. Um arquivo por CP.</td></tr>
+    <tr><td>Faixa útil</td><td>O intervalo do registro que entra na análise: do início do carregamento até a ruptura.</td></tr>
+    <tr><td>Rodada</td><td>Uma análise completa, do botão <strong>Iniciar análise</strong> até a mensagem <code>Concluído</code>.</td></tr>
+    <tr><td>S0, Su</td><td>Área da seção inicial e área da seção na fratura [mm²].</td></tr>
+    <tr><td>L0, Lu</td><td>Comprimento de medida inicial e final, entre as marcas [mm].</td></tr>
+    <tr><td>Lb (Le ou Lc)</td><td>Base da deformação: base do extensômetro (Le) ou comprimento paralelo (Lc) quando a deformação vem da travessa [mm]. Vazio: o módulo usa L0.</td></tr>
+    <tr><td>σ, ε</td><td>Tensão de engenharia F/S0 [MPa] e deformação de engenharia ΔL/Lb [-] ou [%].</td></tr>
+    <tr><td>E, Et</td><td>Módulo de elasticidade [GPa] (polímeros: [MPa]).</td></tr>
+    <tr><td>E aparente</td><td>Inclinação do trecho elástico quando a deformação inclui a máquina e as garras.</td></tr>
+    <tr><td>Rp</td><td>Limite convencional de escoamento: tensão na deformação plástica escolhida (padrão 0,2 %) [MPa].</td></tr>
+    <tr><td>ReH, ReL</td><td>Limite superior e inferior de escoamento (escoamento descontínuo) [MPa].</td></tr>
+    <tr><td>Rm, Fm</td><td>Resistência à tração [MPa] e força máxima [kN].</td></tr>
+    <tr><td>Ag, Agt</td><td>Alongamento plástico e total na força máxima [%].</td></tr>
+    <tr><td>A, At</td><td>Alongamento após a ruptura (Lu − L0)/L0 e alongamento total na ruptura pela curva [%].</td></tr>
+    <tr><td>Z</td><td>Estricção (S0 − Su)/S0 [%].</td></tr>
+    <tr><td>Folga</td><td>Trecho inicial curvo (pé da curva), causado pelo assentamento das garras.</td></tr>
+  </tbody>
+</table></div>
+</section>
+
+<section id="s3">
+<h2>3 Advertências e cuidados gerais</h2>
+<p class="seg seg-adv"><strong>ADVERTÊNCIA:</strong> Feche a proteção da máquina antes do ensaio. Na ruptura, partes do corpo de prova podem ser lançadas.</p>
+<p class="seg seg-cui"><strong>CUIDADO:</strong> Confira as unidades das colunas (etapa 2). Uma força em kN lida como N dá tensões 1000 vezes menores, sem aviso.</p>
+<p class="seg seg-cui"><strong>CUIDADO:</strong> Sem extensômetro, não use o E da travessa como módulo do material. O E aparente é muito menor que o E real (seção 9.1).</p>
+<p class="seg seg-cui"><strong>CUIDADO:</strong> Não abra os arquivos CSV da pasta de resultados durante a rodada. O módulo grava os arquivos após cada CP, e a gravação pode falhar.</p>
+<p class="seg seg-cui"><strong>CUIDADO:</strong> Sem gravação direta em pasta (navegadores sem esse recurso), não feche a aba antes do download do <code>.zip</code>.</p>
+</section>
+
+<section id="s4">
+<h2>4 Arquivos de entrada</h2>
+<p>O módulo aceita texto com colunas de números. O módulo detecta:</p>
+<ul>
+  <li>o separador: tabulação, ponto e vírgula, vírgula ou espaço;</li>
+  <li>o decimal: ponto ou vírgula;</li>
+  <li>a codificação: UTF-8 ou Windows-1252 (Tesc, Emic);</li>
+  <li>o cabeçalho e as linhas de texto antes dos dados.</li>
+</ul>
+<p>No modo automático, o módulo escolhe as colunas pelo nome do cabeçalho (força ou carga; deformação, alongamento ou deslocamento; tempo) e a unidade pelo texto entre parênteses ou colchetes, por exemplo <code>Força(N)</code> ou <code>Carga [kN]</code>. Sem cabeçalho, a ordem é tempo, alongamento e força (padrão do Tesc).</p>
+<div class="tabela-rolar"><table>
+  <thead><tr><th>Grandeza</th><th>Unidades aceitas</th></tr></thead>
+  <tbody>
+    <tr><td>Força</td><td>N, kN, daN, kgf, lbf</td></tr>
+    <tr><td>Alongamento</td><td>mm, m, µm, in</td></tr>
+    <tr><td>Deformação (já dividida pela base)</td><td>% ou mm/mm</td></tr>
+  </tbody>
+</table></div>
+<p class="seg seg-nota"><strong>NOTA:</strong> No Tesc, a coluna <code>Deformação(mm)</code> é o deslocamento da travessa em mm, não a deformação. O módulo trata essa coluna como alongamento.</p>
+<p>A pasta <code>samples/</code> do repositório tem um arquivo de exemplo no formato do Tesc: <code>aco_sintetico.txt</code> (aço sintético, d0 = 6 mm, base 30 mm, Rp0,2 = 420 MPa, Rm = 560 MPa, com pré-carga, folga e rigidez da máquina).</p>
+</section>
+
+<section id="s5">
+<h2>5 Teste de verificação</h2>
+<p>Faça este teste no primeiro uso de um computador e após cada atualização do módulo. O teste usa curvas sintéticas com resultado conhecido: metal com e sem folga, escoamento descontínuo, ruptura frágil, polímero, compósito, leitura do formato Tesc e um fluxo completo.</p>
+<ol class="passos">
+  <li>Clique em <strong>Executar a verificação</strong>.</li>
+  <li>Aguarde o fim do teste. O tempo é menor que 5 s.</li>
+  <li>Confirme que a mensagem mostra <code>Ensaio de tração: 44 verificações OK</code>.</li>
+</ol>
+<div class="verif">
+  <button id="btVerificar" class="prim" type="button" data-modulo="js/autoteste.js" data-nome="Ensaio de tração">Executar a verificação</button>
+  <p id="resVerificar" class="res" role="status" aria-live="polite"></p>
+</div>
+<p class="seg seg-cui"><strong>CUIDADO:</strong> Se a mensagem mostrar <code>FALHA</code>, não use o módulo. Pressione <strong>Ctrl+F5</strong> e faça o teste outra vez. Se a falha continuar, informe o responsável pelo módulo.</p>
+</section>
+
+<section id="s6">
+<h2>6 Procedimento de uso</h2>
+<p>Uma rodada tem 5 etapas: material e método, colunas, arquivos, faixa útil e resultados. Uma etapa concluída fica recolhida, com um resumo. Antes de iniciar a análise, <strong>Alterar</strong> reabre a etapa. O navegador lembra as escolhas para a próxima rodada.</p>
+<h3 id="s6-1">6.1 Material e método (etapa 1)</h3>
+<ol class="passos">
+  <li>Escolha o tipo de material: <strong>Metais</strong>, <strong>Polímeros</strong> ou <strong>Compósitos</strong>.</li>
+  <li>Escolha a medição da deformação: <strong>Deslocamento da travessa</strong> ou <strong>Extensômetro</strong>.</li>
+  <li>Deixe marcada a opção <strong>Compensar a folga inicial</strong>, exceto se o registro começar já no trecho linear.</li>
+  <li>Opcional: digite o <strong>E de referência</strong> do material [GPa] para corrigir a rigidez da máquina (seção 7.3).</li>
+  <li>Metais: escolha o trecho do módulo (automático ou entre duas tensões) e a deformação plástica do limite convencional (padrão 0,2 %).</li>
+  <li>Polímeros e compósitos: confira as deformações ε1 e ε2 da corda.</li>
+  <li>Clique em <strong>Continuar</strong>.</li>
+</ol>
+<h3 id="s6-2">6.2 Colunas do arquivo (etapa 2)</h3>
+<ol class="passos">
+  <li>Deixe <strong>Automático</strong> se o arquivo tem cabeçalho com nome e unidade.</li>
+  <li>Se o arquivo não tem unidade no cabeçalho, escolha a unidade da força e do alongamento.</li>
+  <li>Clique em <strong>Continuar</strong>.</li>
+</ol>
+<h3 id="s6-3">6.3 Arquivos e pasta (etapa 3)</h3>
+<ol class="passos">
+  <li>Arraste os arquivos para a área indicada, ou clique para escolher. Use um arquivo por CP.</li>
+  <li>Clique em <strong>Escolher pasta…</strong> e escolha a pasta de resultados (Chrome ou Edge). Nos outros navegadores, os resultados vão para um <code>.zip</code>.</li>
+  <li>Clique em <strong>Iniciar análise</strong>.</li>
+</ol>
+<h3 id="s6-4">6.4 Faixa útil e corpo de prova (etapa 4)</h3>
+<p>O módulo mostra a força no tempo e sugere a faixa útil: do início do registro até logo após a ruptura (queda brusca da força). Os dados depois da ruptura ficam fora da análise.</p>
+<ol class="passos">
+  <li>Digite a identificação do CP. O padrão é o nome do arquivo.</li>
+  <li>Escolha a seção: circular, retangular, tubo ou área informada.</li>
+  <li>Digite as medidas iniciais e L0. O módulo mostra S0.</li>
+  <li>Opcional: digite Lb (base do extensômetro ou comprimento paralelo). Vazio: a base da deformação é L0.</li>
+  <li>Metais, opcional: digite Lu e as medidas da seção na fratura, para A e Z.</li>
+  <li>Confira a faixa no gráfico. Para mudar, clique em <strong>Limpar faixa</strong> e clique no início e no fim, ou digite os tempos na tabela.</li>
+  <li>Clique em <strong>Analisar</strong>. O módulo passa para o próximo arquivo.</li>
+</ol>
+<p class="seg seg-nota"><strong>NOTA:</strong> As medidas do CP anterior ficam nos campos. Confira as medidas de cada CP antes de clicar em <strong>Analisar</strong>.</p>
+<p class="seg seg-nota"><strong>NOTA:</strong> <strong>Pular este ensaio</strong> passa para o próximo arquivo sem análise. O relatório registra o arquivo pulado.</p>
+<h3 id="s6-5">6.5 Resultados (etapa 5)</h3>
+<p>Após cada CP, a tela mostra as grandezas principais, os avisos, a tabela completa e a curva. No fim da rodada, a tela mostra a tabela de todos os CPs com média, desvio padrão e coeficiente de variação, e as curvas sobrepostas.</p>
+</section>
+
+<section id="s7">
+<h2>7 Método de cálculo</h2>
+<h3 id="s7-1">7.1 Tensão, deformação e ruptura</h3>
+<p>σ = F/S0 e ε = (x − x0)/Lb, com x0 o alongamento no início da faixa. Se a coluna já é deformação (% ou mm/mm), o módulo usa a coluna sem dividir.</p>
+<p>A ruptura é o ponto antes da maior queda de força de uma amostra para a seguinte, após Fm, se a queda em até 3 amostras for maior que 10 % de Fm. Sem essa queda, a ruptura é o fim da faixa.</p>
+<h3 id="s7-2">7.2 Trecho elástico e folga</h3>
+<p>Automático: o módulo procura uma janela de 25 % de σm que desliza de 5 % a 75 % de σm, e escolhe a de maior inclinação com R² ≥ 0,995 (regressão linear σ = E·ε + c). Sem nenhuma janela com R² ≥ 0,995, o módulo usa a de maior R². Manual: a regressão usa os pontos entre as duas tensões digitadas.</p>
+<p>Com a folga compensada, a origem da deformação passa para e0 = −c/E (o ponto onde a reta elástica cruza σ = 0). Os pontos da folga, abaixo da reta, são trocados pela reta. A figura mostra a curva medida em cinza.</p>
+<h3 id="s7-3">7.3 Rigidez da máquina</h3>
+<p>Sem extensômetro, a travessa mede o CP, as garras e a máquina. Com o E de referência digitado, o módulo corrige cada ponto: ε_c = ε − σ/E_ap + σ/E_ref, com E_ap a inclinação medida. A correção muda E, Agt e At. A correção não muda Rp, Ag e A, porque a parte plástica não depende da rigidez.</p>
+<h3 id="s7-4">7.4 Metais</h3>
+<ul>
+  <li><strong>Rp:</strong> cruzamento da curva com a reta paralela ao trecho elástico, deslocada da deformação plástica escolhida.</li>
+  <li><strong>ReH e ReL:</strong> o módulo procura um máximo local seguido de queda de pelo menos 1 % antes de Fm. ReH é o máximo. ReL é o menor valor do patamar, sem o efeito transitório inicial.</li>
+  <li><strong>Ag e Agt:</strong> deformação plástica (εm − σm/E) e total na força máxima.</li>
+  <li><strong>At e A pela curva:</strong> deformação total e plástica no último ponto antes da ruptura.</li>
+  <li><strong>A e Z:</strong> pelas medidas finais digitadas (Lu, du, au e bu ou Su).</li>
+  <li><strong>Tenacidade:</strong> área sob a curva até a ruptura [MJ/m³ = MPa].</li>
+  <li><strong>Curva real:</strong> σv = σ·(1 + ε) e εv = ln(1 + ε), até Fm (depois da estricção, a fórmula não vale).</li>
+  <li><strong>Hollomon:</strong> σv = K·εp<sup>n</sup>, por regressão em escala log entre Rp e Fm, na curva real.</li>
+</ul>
+<h3 id="s7-5">7.5 Polímeros e compósitos</h3>
+<ul>
+  <li><strong>Módulo pela corda:</strong> E = (σ2 − σ1)/(ε2 − ε1), com σ1 e σ2 interpolados em ε1 e ε2 (ISO 527-1; compósitos: ISO 527-4/-5 e ASTM D3039).</li>
+  <li><strong>σy e εy (polímeros):</strong> primeiro máximo local antes da ruptura (escoamento com queda de tensão).</li>
+  <li><strong>σm, εm, σb e εb:</strong> tensão máxima, tensão na ruptura e as deformações correspondentes.</li>
+</ul>
+</section>
+
+<section id="s8">
+<h2>8 Resultados</h2>
+<p>Cada rodada cria uma pasta de resultados nova (<code>resultados_AAAAMMDD_hhmmss</code>). O módulo não substitui os resultados de rodadas anteriores.</p>
+<div class="tabela-rolar"><table>
+  <thead><tr><th>Arquivo</th><th>Quando o módulo grava</th><th>Conteúdo</th></tr></thead>
+  <tbody>
+    <tr><td><code>resultados.csv</code></td><td>Sempre</td><td>Uma linha por CP: identificação, arquivo, S0, base da deformação e as grandezas do material. Separador: ponto e vírgula.</td></tr>
+    <tr><td><code>estatistica.csv</code></td><td>2 CPs ou mais</td><td>Uma linha por grandeza: n, média, desvio padrão amostral e CV [%].</td></tr>
+    <tr><td><code>&lt;arquivo&gt;_curva.csv</code></td><td>Sempre</td><td>Curva de engenharia (deformação [mm/mm], tensão [MPa]) e curva real até Fm.</td></tr>
+    <tr><td><code>&lt;arquivo&gt;_curva.png</code></td><td>Gráficos marcados</td><td>Curva tensão-deformação com a reta elástica, a paralela de Rp (metais), a curva real, os pontos Rp, ReH, σy, Rm e ruptura, e o detalhe do trecho elástico.</td></tr>
+    <tr><td><code>&lt;arquivo&gt;_faixa.png</code></td><td>Gráficos marcados</td><td>Força no tempo com a faixa útil marcada (registro da seleção).</td></tr>
+    <tr><td><code>comparacao.png</code></td><td>Gráficos marcados</td><td>Curvas de todos os CPs da rodada.</td></tr>
+    <tr><td><code>relatorio.txt</code></td><td>Sempre</td><td>Método, colunas, unidades, trecho elástico, folga, resultados e avisos de cada CP, e a estatística da rodada.</td></tr>
+  </tbody>
+</table></div>
+</section>
+
+<section id="s9">
+<h2>9 Interpretação e limites</h2>
+<h3 id="s9-1">9.1 Deformação pela travessa</h3>
+<p>Sem extensômetro, o alongamento inclui a deformação da máquina, das garras e das cabeças do CP. O E aparente fica, em geral, entre 5 % e 30 % do E do material. Rm, Rp e os alongamentos plásticos (Ag, A) continuam úteis. Para o E do material, use um extensômetro.</p>
+<p class="seg seg-nota"><strong>NOTA:</strong> Com o E de referência, a curva fica com a inclinação elástica correta. O E de referência vem da literatura ou de outro ensaio, e não é um resultado do ensaio.</p>
+<h3 id="s9-2">9.2 Pré-carga</h3>
+<p>Se o registro começa com força (pré-carga), a curva começa nessa força. Com a folga compensada, a reta elástica leva a origem para o ponto correto. O módulo mostra um aviso com o valor da pré-carga.</p>
+<h3 id="s9-3">9.3 Avisos da análise</h3>
+<div class="tabela-rolar"><table>
+  <thead><tr><th>Aviso</th><th>Significado</th></tr></thead>
+  <tbody>
+    <tr><td><code>queda de força … antes do trecho elástico</code></td><td>Provável escorregamento na garra. A curva antes da queda pode estar errada. Confira o aperto das garras.</td></tr>
+    <tr><td><code>Rp… não atingido</code></td><td>A curva não chega à deformação plástica escolhida antes de Fm (material frágil ou deformação pela travessa).</td></tr>
+    <tr><td><code>trecho linear pouco definido (R² = …)</code></td><td>Nenhuma janela tem R² ≥ 0,99. O módulo usa a de maior R². Use o trecho manual ou confira o arquivo.</td></tr>
+    <tr><td><code>a curva não chega a … de deformação: sem módulo pela corda</code></td><td>Polímeros e compósitos: a ruptura ocorreu antes de ε2. Diminua ε2 ou confira a base da deformação.</td></tr>
+  </tbody>
+</table></div>
+</section>
+
+<section id="s10">
+<h2>10 Falhas e soluções</h2>
+<div class="tabela-rolar"><table>
+  <thead><tr><th>Sintoma</th><th>Causa provável</th><th>Ação</th></tr></thead>
+  <tbody>
+    <tr><td>Tela de uma versão antiga ou verificação com <code>FALHA</code></td><td>O navegador usa arquivos antigos da memória.</td><td>Pressione <strong>Ctrl+F5</strong>. Faça a verificação (seção 5) outra vez.</td></tr>
+    <tr><td><code>colunas de força e de alongamento não encontradas</code></td><td>O cabeçalho não tem nomes reconhecidos.</td><td>Na etapa 2, escolha a coluna da força e a do alongamento.</td></tr>
+    <tr><td>Tensões 1000 vezes menores ou maiores que o esperado</td><td>Unidade da força errada (N e kN).</td><td>Na etapa 2, escolha a unidade correta da força.</td></tr>
+    <tr><td><code>força máxima não positiva</code></td><td>Coluna errada, ou força com sinal negativo.</td><td>Confira a coluna da força. Exporte a força positiva em tração.</td></tr>
+    <tr><td><code>menos de 10 pontos entre o início da faixa e a ruptura</code></td><td>Faixa curta ou ruptura no início da faixa.</td><td>Marque a faixa do início do carregamento até depois da ruptura.</td></tr>
+    <tr><td><code>informe o comprimento de base da deformação</code></td><td>L0 e Lb vazios com alongamento em mm.</td><td>Digite L0 (ou Lb).</td></tr>
+    <tr><td>E muito baixo</td><td>Deformação pela travessa (seção 9.1).</td><td>Use extensômetro ou o E de referência.</td></tr>
+    <tr><td>Aviso “erro na análise” num CP</td><td>Erro durante a análise.</td><td>Os CPs anteriores ficam gravados. Veja a mensagem no <code>relatorio.txt</code>.</td></tr>
+  </tbody>
+</table></div>
+</section>
+
+<section id="s11">
+<h2>11 Referências</h2>
+<ul class="ref">
+  <li>AEROSPACE, SECURITY AND DEFENCE INDUSTRIES ASSOCIATION OF EUROPE (ASD). <em>ASD-STE100</em>: Simplified Technical English. Issue 9. Bruxelas: ASD, 2025.</li>
+  <li>AMERICAN SOCIETY FOR TESTING AND MATERIALS (ASTM). <em>ASTM D3039/D3039M-17</em>: Standard test method for tensile properties of polymer matrix composite materials. West Conshohocken: ASTM, 2017.</li>
+  <li>ASSOCIAÇÃO BRASILEIRA DE NORMAS TÉCNICAS (ABNT). <em>ABNT NBR ISO 6892-1</em>: Materiais metálicos — Ensaio de tração — Parte 1: Método de ensaio à temperatura ambiente. Rio de Janeiro: ABNT.</li>
+  <li>HOLLOMON, J. H. Tensile deformation. <em>Transactions of the American Institute of Mining and Metallurgical Engineers</em>, v. 162, p. 268-290, 1945.</li>
+  <li>INTERNATIONAL ORGANIZATION FOR STANDARDIZATION (ISO). <em>ISO 527-1</em>: Plastics — Determination of tensile properties — Part 1: General principles. Genebra: ISO, 2019.</li>
+  <li>INTERNATIONAL ORGANIZATION FOR STANDARDIZATION (ISO). <em>ISO 527-2</em>: Plastics — Determination of tensile properties — Part 2: Test conditions for moulding and extrusion plastics. Genebra: ISO, 2012.</li>
+  <li>INTERNATIONAL ORGANIZATION FOR STANDARDIZATION (ISO). <em>ISO 527-4</em> e <em>ISO 527-5</em>: Plastics — Determination of tensile properties — Parts 4 and 5: Test conditions for fibre-reinforced plastic composites. Genebra: ISO.</li>
+</ul>
+</section>
+</article>
+</div>
+
+<footer class="rodape">
+  <p>LabForce NUPEF, IFG Câmpus Goiânia. Módulo de ensaio de tração, versão web 1.0.0.</p>
+  <div class="inst">
+    <div class="logos-inst">
+      <a class="logo-ifg" href="https://www.ifg.edu.br/goiania" rel="noopener noreferrer"><img src="../assets/logo-ifg-goiania.png" alt="Instituto Federal de Goiás, Câmpus Goiânia" width="52" height="72" loading="lazy"></a>
+      <a class="logo-nupef-rod" href="../quem-somos.html"><img src="../assets/logo-nupef.webp" alt="NUPEF, Núcleo de Pesquisas em Processos de Fabricação" width="76" height="72" loading="lazy"></a>
+    </div>
+    <address><strong>Instituto Federal de Goiás · Câmpus Goiânia</strong>NUPEF, Núcleo de Pesquisa em Fabricação<br>Rua 75, nº 46, Centro, Goiânia-GO, CEP 74055-110<br>Telefone (62) 3227-2700</address>
+    <nav aria-label="Links institucionais"><a href="../quem-somos.html">Quem somos</a><a href="https://www.ifg.edu.br/goiania" rel="noopener noreferrer">ifg.edu.br/goiania</a><a href="https://ifgproduz.ifg.edu.br/informacoes-grupo/70" rel="noopener noreferrer">NUPEF no IFG Produz</a></nav>
+  </div>
+</footer>
+<script type="module" src="../comum/js/manual.js"></script>
+</body>
+</html>

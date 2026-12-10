@@ -1,0 +1,25 @@
+/* tracao.css - especificos do modulo de tracao (o padrao vem de ../comum/css/modulo.css) */
+/* tipo de material (controle segmentado, como o tipo de ensaio do modulo de forcas) */
+.tipo-ensaio { border: 0; padding: 0; margin: 0 0 16px; }
+.tipo-ensaio legend { font-weight: 600; padding: 0; margin-bottom: 8px; }
+.segmentado { display: inline-flex; flex-wrap: wrap; border: 1.5px solid var(--acento); border-radius: 10px; overflow: hidden; }
+.segmentado label { position: relative; cursor: pointer; }
+.segmentado input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.segmentado span { display: flex; align-items: center; min-height: 46px; padding: 10px 20px; font-weight: 600; color: var(--acento); }
+.segmentado label + label span { border-left: 1.5px solid var(--acento); }
+.segmentado input:checked + span { background: var(--acento); color: var(--acento-t); }
+.segmentado input:focus-visible + span { outline: 3px solid var(--acento); outline-offset: -5px; }
+.grade-2c { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+/* corpo de prova (etapa 4) */
+.cp { margin-bottom: 14px; }
+.cp-linha { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 0 14px; max-width: 760px; }
+.cp-campos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0 14px; }
+.cp-campos .opc { color: var(--cinza); }
+/* quadro de resultados por CP */
+.comparacao { display: flex; flex-wrap: wrap; gap: 8px 26px; margin: 10px 0; padding: 10px 14px; border-left: 3px solid var(--acento); background: color-mix(in srgb, var(--acento) 6%, transparent); }
+.comparacao div { display: flex; flex-direction: column; }
+.comparacao span { color: var(--cinza); font-size: .82rem; }
+.comparacao strong { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.avisos-faixa { margin: 4px 0 10px; padding-left: 20px; color: var(--cinza); font-size: .88rem; }
+#resResumo { margin-bottom: 18px; }
+@media (max-width: 700px) { .cp-linha, .grade-2c { grid-template-columns: minmax(0, 1fr); } }

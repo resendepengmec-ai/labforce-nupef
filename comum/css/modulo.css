@@ -11,11 +11,13 @@
 }
 body.mod-eletrica { --acento: #0b5cad; }
 body.mod-forcas { --acento: #196f64; }
+body.mod-tracao { --acento: #8a4a12; }
 @media (prefers-color-scheme: dark) {
   :root { --papel: #131816; --painel: #1a201d; --tinta: #e4ebe7; --cinza: #9aa7a0; --linha: #2f3934;
     --ok: #5cc27a; --erro: #ff8a7e; --aviso-f: #3a2f12; --aviso-b: #a3802c; --acento-t: #0d1310; color-scheme: dark; }
   body.mod-eletrica { --acento: #5aa5f0; }
   body.mod-forcas { --acento: #4fb3a5; }
+  body.mod-tracao { --acento: #e3a05f; }
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }

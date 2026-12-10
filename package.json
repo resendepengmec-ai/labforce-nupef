@@ -2,8 +2,8 @@
   "name": "labforce-nupef",
   "private": true,
   "type": "module",
-  "description": "LabForce NUPEF - analise de ensaios de usinagem no navegador (forcas e grandezas eletricas)",
+  "description": "LabForce NUPEF - analise de ensaios de usinagem no navegador (forcas, grandezas eletricas e ensaio de tracao)",
   "scripts": {
-    "test": "node eletrica/testes/teste_unidades.js && node eletrica/testes/teste_golden.js && node forcas/testes/teste_forcas.js && node comum/testes/teste_distribuicao.js && node estatistica/testes/teste_estatistica.js"
+    "test": "node eletrica/testes/teste_unidades.js && node eletrica/testes/teste_golden.js && node forcas/testes/teste_forcas.js && node comum/testes/teste_distribuicao.js && node estatistica/testes/teste_estatistica.js && node tracao/testes/teste_tracao.js"
   }
 }

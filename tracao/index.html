@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ensaio de tração · LabForce NUPEF</title>
+<meta name="description" content="Análise de ensaios de tração no navegador: faixa útil, curva tensão-deformação, E, Rp0,2, Rm, alongamentos e estricção para metais, polímeros e compósitos. Os dados não saem do computador.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<script src="../comum/js/quadro.js"></script>
+<link rel="icon" href="../assets/icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../comum/css/modulo.css">
+<link rel="stylesheet" href="../comum/css/instituicao.css">
+<link rel="stylesheet" href="css/tracao.css">
+</head>
+<body class="mod-tracao">
+<header class="barra">
+  <div class="barra-in">
+    <a class="marca" href="../"><img class="logo-nupef" src="../assets/logo-nupef.webp" alt="" width="40" height="38">LabForce <span>NUPEF</span></a>
+    <span class="modulo">Ensaio de tração</span>
+    <nav aria-label="Navegação do módulo">
+      <a href="./" aria-current="page">Análise</a>
+      <a href="manual.html">Manual</a>
+      <a href="../quem-somos.html">Quem somos</a>
+      <a href="../">Início</a>
+      <a class="bt-repo" href="https://github.com/resendepengmec-ai/labforce-nupef" rel="noopener noreferrer" title="Código-fonte no GitHub"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/><path d="m13.5 4-3 16"/></svg><span>Repositório</span></a>
+    </nav>
+    <a class="marca-ifg" href="https://www.ifg.edu.br/goiania" rel="noopener noreferrer"><img src="../assets/simbolo-ifg.png" alt="" width="27" height="36"><span>Instituto Federal de Goiás<small>Câmpus Goiânia</small></span></a>
+  </div>
+</header>
+
+<main id="app">
+  <div class="titulo-pag">
+    <div>
+      <h1>Ensaio de tração: curva tensão-deformação</h1>
+      <p>Arquivo da máquina de ensaio (.txt ou .csv) com força e alongamento. Os arquivos são processados neste navegador; nenhum dado de ensaio é enviado para servidor.</p>
+    </div>
+    <a class="bt-manual" href="manual.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5zM4 21.5A2.5 2.5 0 0 1 6.5 19H20v3H6.5A2.5 2.5 0 0 1 4 21.5zM8 6h8M8 9.5h6"/></svg>Manual técnico</a>
+  </div>
+  <noscript><p class="aviso">Esta página precisa de JavaScript.</p></noscript>
+  <p id="avisoNavegador" class="aviso" hidden></p>
+
+  <ol class="etapas" aria-label="Etapas da análise">
+    <li>Material e método</li><li>Colunas do arquivo</li><li>Arquivos</li><li>Faixa útil</li><li>Resultados</li>
+  </ol>
+
+  <!-- 1. Material e metodo -->
+  <section class="cartao" id="secMetodo" aria-labelledby="h1met">
+    <h2 id="h1met"><span class="num">1</span>Material e método</h2>
+    <fieldset class="tipo-ensaio">
+      <legend>Tipo de material</legend>
+      <div class="segmentado" role="radiogroup" aria-label="Tipo de material">
+        <label><input type="radio" name="material" value="metal" checked><span>Metais</span></label>
+        <label><input type="radio" name="material" value="polimero"><span>Polímeros</span></label>
+        <label><input type="radio" name="material" value="composito"><span>Compósitos</span></label>
+      </div>
+      <p class="nota" id="notaMaterial"></p>
+    </fieldset>
+    <div class="grade3">
+      <fieldset>
+        <legend>Medição da deformação</legend>
+        <label class="chk"><input type="radio" name="fonte" value="travessa" checked> Deslocamento da travessa (sem extensômetro)</label>
+        <label class="chk"><input type="radio" name="fonte" value="extensometro"> Extensômetro</label>
+        <label class="chk"><input type="checkbox" id="folga" checked> Compensar a folga inicial (pé da curva)</label>
+        <p class="nota" id="notaFonte"></p>
+        <label class="lin" id="blocoEref">E de referência para corrigir a rigidez da máquina [GPa] (opcional)<input id="eref" inputmode="decimal" placeholder="vazio: sem correção"><span class="campo-erro" id="e-eref"></span></label>
+      </fieldset>
+      <fieldset>
+        <legend id="legE">Módulo de elasticidade</legend>
+        <div id="blocoMetal">
+          <label class="chk"><input type="radio" name="eMetodo" value="auto" checked> Trecho linear automático (maior inclinação, R² ≥ 0,995)</label>
+          <label class="chk"><input type="radio" name="eMetodo" value="manual"> Trecho escolhido por tensão</label>
+          <div class="grade-2c" id="blocoManual">
+            <label class="lin">σ inferior [MPa]<input id="sInf" inputmode="decimal"><span class="campo-erro" id="e-sInf"></span></label>
+            <label class="lin">σ superior [MPa]<input id="sSup" inputmode="decimal"><span class="campo-erro" id="e-sSup"></span></label>
+          </div>
+          <label class="lin">Deformação plástica do limite convencional (Rp) [%]<input id="offset" inputmode="decimal"><span class="campo-erro" id="e-offset"></span></label>
+        </div>
+        <div id="blocoCorda" hidden>
+          <p class="nota">Módulo pela corda entre duas deformações.</p>
+          <div class="grade-2c">
+            <label class="lin">ε1 [%]<input id="e1" inputmode="decimal"><span class="campo-erro" id="e-e1"></span></label>
+            <label class="lin">ε2 [%]<input id="e2" inputmode="decimal"><span class="campo-erro" id="e-e2"></span></label>
+          </div>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Saídas</legend>
+        <label class="chk"><input type="checkbox" id="opReal" checked> Curva real (σ·(1+ε) e ln(1+ε)) até a força máxima</label>
+        <label class="chk"><input type="checkbox" id="opGraf" checked> Salvar gráficos (PNG)</label>
+      </fieldset>
+    </div>
+    <p id="erroMetodo" class="erro" role="alert"></p>
+    <div class="acoes"><button id="btMetodo" class="prim" type="button">Continuar</button></div>
+  </section>
+
+  <!-- 2. Colunas -->
+  <section class="cartao" id="secConfig" aria-labelledby="h2cfg" hidden>
+    <h2 id="h2cfg"><span class="num">2</span>Colunas do arquivo</h2>
+    <div class="grade3">
+      <fieldset>
+        <legend>Força</legend>
+        <label class="lin">Coluna<select id="colForca"></select></label>
+        <label class="lin">Unidade<select id="unF"></select></label>
+      </fieldset>
+      <fieldset>
+        <legend>Alongamento ou deformação</legend>
+        <label class="lin">Coluna<select id="colAlong"></select></label>
+        <label class="lin">Unidade<select id="unA"></select></label>
+      </fieldset>
+      <fieldset>
+        <legend>Tempo</legend>
+        <label class="lin">Coluna<select id="colTempo"></select></label>
+        <p class="nota">Sem coluna de tempo, o gráfico da faixa usa o número da amostra.</p>
+      </fieldset>
+    </div>
+    <p class="nota">Automático: pelo nome do cabeçalho (força, carga; deformação, alongamento, deslocamento; tempo) e pela unidade entre parênteses ou colchetes. Sem cabeçalho: tempo, alongamento e força, nesta ordem (Tesc, Emic). O módulo detecta o separador (tabulação, ponto e vírgula, vírgula ou espaço), o decimal (ponto ou vírgula) e a codificação (UTF-8 ou Windows-1252).</p>
+    <p id="erroConfig" class="erro" role="alert"></p>
+    <div class="acoes"><button id="btConfig" class="prim" type="button">Continuar</button></div>
+  </section>
+
+  <!-- 3. Arquivos e pasta -->
+  <section class="cartao" id="secArquivos" aria-labelledby="h3arq" hidden>
+    <h2 id="h3arq"><span class="num">3</span>Arquivos do ensaio e pasta de resultados</h2>
+    <div class="grade2">
+      <div>
+        <h3>Arquivos (.txt ou .csv)</h3>
+        <label class="soltar" id="soltar">
+          <input type="file" id="arquivos" accept=".txt,.csv,.dat,text/plain" multiple>
+          <span>Arraste os arquivos aqui ou <u>clique para escolher</u>. Um arquivo por corpo de prova.</span>
+        </label>
+        <ul id="listaArq" class="lista"></ul>
+      </div>
+      <div>
+        <h3>Pasta de resultados</h3>
+        <div id="pastaDireta">
+          <p class="nota">Cada rodada cria <code>resultados_AAAAMMDD_hhmmss</code> dentro desta pasta. O navegador lembra a pasta.</p>
+          <div class="acoes">
+            <button id="btPasta" class="sec" type="button">Escolher pasta…</button>
+            <button id="btPastaLembrada" class="sec" type="button" hidden></button>
+          </div>
+          <p id="pastaAtual" class="ok"></p>
+        </div>
+        <div id="pastaZip" hidden>
+          <p class="nota">Este navegador não grava direto em pasta. Os resultados vão para um <code>.zip</code>, baixado no fim da rodada. Para gravar direto na pasta, use Chrome ou Edge no computador.</p>
+        </div>
+      </div>
+    </div>
+    <p id="erroArq" class="erro" role="alert"></p>
+    <div class="acoes"><button id="btIniciar" class="prim" type="button" disabled>Iniciar análise</button>
+      <span class="nota" id="faltaIniciar"></span></div>
+  </section>
+
+  <!-- 4. Faixa util e corpo de prova -->
+  <section class="cartao" id="secEnsaio" aria-labelledby="tituloEnsaio" hidden>
+    <h2 id="tituloEnsaio">Ensaio</h2>
+    <p id="infoEnsaio" class="info"></p>
+    <div id="avisosEnsaio"></div>
+    <fieldset class="cp">
+      <legend>Corpo de prova</legend>
+      <div class="cp-linha">
+        <label class="lin">Identificação<input id="cpId" maxlength="60" autocomplete="off"></label>
+        <label class="lin">Seção<select id="cpForma">
+          <option value="circular">circular (d0)</option><option value="retangular">retangular (a0 × b0)</option>
+          <option value="tubo">tubo (D0 e espessura a0)</option><option value="area">área S0 informada</option>
+        </select></label>
+      </div>
+      <div class="cp-campos" id="cpCampos"></div>
+      <p class="nota" id="cpArea"></p>
+      <p class="campo-erro" id="e-cp"></p>
+    </fieldset>
+    <p id="instrucao" class="instrucao" aria-live="polite"></p>
+    <div class="selecao">
+      <canvas id="cvSel" tabindex="0" aria-label="Força no tempo. A faixa útil vem sugerida do início do registro até a ruptura. Para mudar, clique em Limpar faixa e marque o início e o fim no gráfico, ou digite os tempos na tabela abaixo."></canvas>
+      <div id="leitura" class="leitura" aria-hidden="true"></div>
+    </div>
+    <div class="tabela-rolar tab-faixas"><table id="tabFaixas" class="tabela"></table></div>
+    <p id="progEnsaio" class="progresso" role="status" hidden></p>
+    <div class="acoes">
+      <button id="btAnalisar" class="prim" type="button" disabled>Analisar</button>
+      <button id="btDesfazer" class="sec" type="button" title="Ctrl+Z">Desfazer</button>
+      <button id="btReiniciar" class="sec" type="button">Limpar faixa</button>
+      <button id="btPular" class="sec" type="button">Pular este ensaio</button>
+    </div>
+  </section>
+
+  <!-- 5. Resultados -->
+  <section class="cartao" id="secResultados" aria-labelledby="h5res" hidden>
+    <h2 id="h5res"><span class="num">5</span>Resultados</h2>
+    <p id="destinoInfo" class="info"></p>
+    <div id="statusGravacao" class="status-grav" role="status" aria-live="polite" hidden></div>
+    <div id="resResumo" hidden>
+      <h3>Corpos de prova da rodada</h3>
+      <div class="tabela-rolar"><table id="tabResumo" class="tabela"></table></div>
+      <div class="figuras" id="figResumo"></div>
+    </div>
+    <div id="resFaixas"></div>
+    <details class="relatorio">
+      <summary>Relatório da rodada (relatorio.txt)</summary>
+      <pre id="log" class="log"></pre>
+    </details>
+    <div class="acoes">
+      <button id="btZip" class="sec" type="button">Baixar tudo em .zip</button>
+      <button id="btNova" class="prim" type="button" hidden>Nova análise</button>
+    </div>
+  </section>
+</main>
+
+<footer class="rodape">
+  <p>NUPEF, IFG Câmpus Goiânia. Sem extensômetro, a deformação inclui a deformação da máquina e das garras: o módulo de elasticidade é aparente.</p>
+  <p id="versao"></p>
+  <div class="inst">
+    <div class="logos-inst">
+      <a class="logo-ifg" href="https://www.ifg.edu.br/goiania" rel="noopener noreferrer"><img src="../assets/logo-ifg-goiania.png" alt="Instituto Federal de Goiás, Câmpus Goiânia" width="52" height="72" loading="lazy"></a>
+      <a class="logo-nupef-rod" href="../quem-somos.html"><img src="../assets/logo-nupef.webp" alt="NUPEF, Núcleo de Pesquisas em Processos de Fabricação" width="76" height="72" loading="lazy"></a>
+    </div>
+    <address><strong>Instituto Federal de Goiás · Câmpus Goiânia</strong>NUPEF, Núcleo de Pesquisa em Fabricação<br>Rua 75, nº 46, Centro, Goiânia-GO, CEP 74055-110<br>Telefone (62) 3227-2700</address>
+    <nav aria-label="Links institucionais"><a href="../quem-somos.html">Quem somos</a><a href="https://www.ifg.edu.br/goiania" rel="noopener noreferrer">ifg.edu.br/goiania</a><a href="https://ifgproduz.ifg.edu.br/informacoes-grupo/70" rel="noopener noreferrer">NUPEF no IFG Produz</a></nav>
+  </div>
+</footer>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

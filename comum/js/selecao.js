@@ -237,6 +237,8 @@ export function criarSelecao(el) {
       atualizar(true);
     },
     get estado() { return S ? { pronto: S.pronto, faixas: S.faixas, i1: S.i1, i2: S.i2 } : null; },
+    // limites sugeridos para a faixa j (tempos), sem zoom: o usuario confere e ajusta (Desfazer apaga)
+    sugerir(j, t0, t1) { if (!S || S.zoom) return; definir(["f" + j, 0], t0); definir(["f" + j, 1], t1); S.hist.push(["f" + j, 1], ["f" + j, 0]); atualizar(true); },
     // limpa a tela: com a leitura no Worker a pagina segue ativa enquanto o proximo arquivo
     // carrega, e a tabela antiga nao pode aceitar tempos de um ensaio que ja acabou
     encerrar() {
