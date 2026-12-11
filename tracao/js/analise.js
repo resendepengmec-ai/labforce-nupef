@@ -4,7 +4,7 @@
 import { lerTabela, adivinharColunas, unidadeForca, unidadeAlong, UN_FORCA, UN_ALONG, analisarCurva, indiceRuptura, areaInicial } from "./nucleo.js";
 import { sprintf, nv } from "../../comum/js/formato.js";
 
-export const VERSAO = "web 1.0.0";
+export const VERSAO = "web 1.1.0";
 export const LE_BYTES = true;
 export const ROT_UN = { n: "N", kn: "kN", kgf: "kgf", lbf: "lbf", dan: "daN", mm: "mm", m: "m", um: "µm", "µm": "µm", in: "in", "%": "%", "mm/mm": "mm/mm", "-": "-" };            // trabalho.js entrega os bytes (Windows-1252 ou UTF-8)
 
@@ -79,7 +79,7 @@ export function prepararEnsaio(conteudo, nome, p, log) {
   if (T.ignoradas) log.push(`  ${T.ignoradas} linha(s) de texto no meio dos dados ignorada(s).`);
   if (F[0] > 0.02 * F[rup.im]) log.push(sprintf("  forca inicial %.1f N (%.1f %% de Fm): pre-carga. A curva comeca nela; a folga compensada leva a origem para a reta elastica.", F[0], 100 * F[0] / F[rup.im]));
   return { nome, N: T.N, t, F, x, def: A.def, semTempo, nomes: T.nomes, colunas: { forca: iF, along: iA, tempo: semTempo ? -1 : iT }, unF: uF, unA: uA,
-    sugestao: [0, rup.brusca ? Math.min(T.N - 1, rup.i + 4) : T.N - 1], ruptura: rup };
+    sugestao: [0, rup.i], ruptura: rup };          // barra final sugerida no ultimo ponto antes da queda
 }
 
 // ---- analise da faixa util ----
@@ -93,12 +93,13 @@ export function analisarFaixa(E, c1, c2, rotulo, p, op, log) {
     Eref: p.Eref > 0 ? p.Eref * 1000 : null, e1: corda[0] / 100, e2: corda[1] / 100 };
   const R = analisarCurva(E.F, E.x, c1, c2, g, q);
   const qq = { ...p, fonte: p.fonte };
-  R.rotulo = rotulo; R.material = material; R.base = base; R.t0 = E.t[c1]; R.t1 = E.t[R.ruptura.i];
+  R.rotulo = rotulo; R.material = material; R.base = base; R.t0 = E.t[c1]; R.t1 = E.t[c2];
   R.tab = grandezas(material, R, qq);
   const f = (v, d) => (Number.isFinite(v) ? sprintf(`%.${d}f`, v) : "-");
   log.push("");
-  log.push(sprintf("%s | %s | faixa util %s a %s (%d pontos ate a ruptura%s) | S0 = %.3f mm2 | base da deformacao %s",
-    rotulo, MATERIAIS[material].nome.normalize("NFD").replace(/[̀-ͯ]/g, ""), f(E.t[c1], 3), f(E.t[c2], 3), R.n, R.ruptura.brusca ? ", ruptura detectada pela queda de forca" : ", sem queda brusca: fim da faixa",
+  const iR = E.ruptura.i, obsR = E.ruptura.brusca ? (c2 === iR ? "; fim na ruptura detectada" : sprintf("; ruptura detectada em %s (%s)", f(E.t[iR], 3), c2 > iR ? "fim da faixa depois dela" : "fim da faixa antes dela")) : "; sem queda brusca no registro";
+  log.push(sprintf("%s | %s | faixa util marcada %s a %s (%d pontos, todos nas contas%s) | S0 = %.3f mm2 | base da deformacao %s",
+    rotulo, MATERIAIS[material].nome.normalize("NFD").replace(/[̀-ͯ]/g, ""), f(E.t[c1], 3), f(E.t[c2], 3), R.n, obsR,
     R.S0, E.def ? "(coluna ja e deformacao)" : sprintf("%.3f mm", base)));
   log.push(sprintf("  trecho elastico: %s, sigma de %.1f a %.1f MPa (%d pontos), R2 = %.5f | inclinacao %.1f GPa%s",
     R.fit.manual ? "escolhido" : "automatico (maior inclinacao)", R.curva.s.length ? R.fit.lo * R.sm : 0, R.fit.hi * R.sm, R.fit.n, R.fit.r2, R.Eap / 1000,

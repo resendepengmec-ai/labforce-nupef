@@ -35,6 +35,8 @@ export async function autoteste() {
   const perto = (a, b, tol, msg) => ok(Math.abs(a - b) <= tol * Math.max(Math.abs(b), 1e-12), `${msg}: ${a} != ${b}`);
   const q0 = { material: "metal", def: false, base: 50, offset: 0.002, folga: true, eMetodo: "auto", e1: 0.0005, e2: 0.0025 };
   const g0 = { forma: "circular", d0: Math.sqrt(4 * 50 / Math.PI), L0: 50 };
+  // barra final na ruptura detectada (como a sugestao da tela): as contas usam a faixa marcada
+  const fim = (F) => indiceRuptura(F, 0, F.length - 1).i;
 
   // leitura: Windows-1252 do Tesc (Emic) com caractere nulo; ; e virgula decimal; colunas pelo nome
   const tesc = "Tempo(s)\tDeformação(mm)\tForça(N)\r\n\u0000 0.016667 \t0.00000 \t1322.1 \r\n0.40000 \t0.00023386 \t1344.6 \r\n" + Array.from({ length: 20 }, (_, i) => `${(0.5 + i * 0.05).toFixed(5)} \t${(0.001 * i).toFixed(5)} \t${1350 + 20 * i} `).join("\r\n");
@@ -59,37 +61,55 @@ export async function autoteste() {
 
   // metal ideal (sem folga, sem maquina): E, Rp0,2, Rm, Ag
   {
-    const c = metalSintetico(), R = analisarCurva(c.F, c.x, 0, c.F.length - 1, g0, q0);
+    const c = metalSintetico(), R = analisarCurva(c.F, c.x, 0, fim(c.F), g0, q0);
     perto(R.E, 200000, 0.002, "metal: E = 200 GPa");
     perto(R.Rp.s, 350, 0.003, "metal: Rp0,2 = 350 MPa");
     perto(R.sm, 480, 1e-9, "metal: Rm = 480 MPa");
     perto(R.Ag, 0.002 * (480 / 350) ** 12, 0.01, "metal: Ag = parcela plastica em Fm");
-    ok(R.ruptura.brusca && R.sf > 0.8 * 480, "metal: ruptura pela queda de forca (ponto antes da queda)");
+    const iR = fim(c.F);
+    ok(R.ruptura.i === iR && R.sf > 0.8 * 480, "metal: faixa ate a ruptura detectada (ponto antes da queda)");
+    ok(R.n === iR + 1, "metal: todos os pontos da faixa nas contas");
     perto(R.Acurva, R.ef - R.sf / R.E, 1e-12, "metal: A pela curva = At - sigma_f/E");
     ok(R.hollomon && R.hollomon.n > 0.03 && R.hollomon.n < 0.15, `metal: n de Hollomon plausivel (${R.hollomon?.n})`);
     ok(!R.avisos.length, "metal ideal: sem avisos");
   }
+  // barras ajustadas pelo operador: as contas usam exatamente a faixa marcada
+  {
+    const c = metalSintetico(), iR = fim(c.F), N = c.F.length;
+    const Rc = analisarCurva(c.F, c.x, 0, iR - 40, g0, q0);              // fim antes da ruptura
+    perto(Rc.sf, c.F[iR - 40] / 50, 1e-12, "barra final antes da ruptura: ultimo ponto = barra final");
+    ok(Rc.n === iR - 39 && !Rc.avisos.some((a) => /depois da queda/.test(a)), "barra final antes da ruptura: sem aviso, n da faixa");
+    const Rt = analisarCurva(c.F, c.x, 0, N - 1, g0, q0);                // fim depois da ruptura
+    perto(Rt.sf, c.F[N - 1] / 50, 1e-12, "barra final depois da ruptura: as contas vao ate a barra");
+    ok(Rt.avisos.some((a) => /1 ponto\(s\) depois da queda brusca/.test(a)), "barra final depois da ruptura: aviso com o numero de pontos");
+    ok(Rt.ruptura.detectada === iR && Rt.ruptura.i === N - 1, "ruptura detectada guardada como referencia");
+    const k0 = c.F.findIndex((v) => v > 100 * 50);                       // inicio em 100 MPa
+    const Ri = analisarCurva(c.F, c.x, k0, iR, g0, q0);
+    ok(Ri.n === iR - k0 + 1, "barra inicial: so os pontos da faixa nas contas");
+    perto(Ri.medida.s[0], c.F[k0] / 50, 1e-12, "barra inicial: a curva medida comeca no primeiro ponto da faixa");
+    perto(Ri.Rp.s, 350, 0.003, "barra inicial em 100 MPa: Rp0,2 igual (origem pela reta elastica)");
+  }
   // folga, pre-carga e flexibilidade da maquina: E aparente; Rp igual; com E de referencia, Agt correto
   {
     const C = 50 / 60000 / 50 - 50 / 200000 / 50;    // E aparente 60 GPa na base de 50 mm (S0 = 50 mm2)
-    const c = metalSintetico({ toe: 0.15, F0: 400, C }), R = analisarCurva(c.F, c.x, 0, c.F.length - 1, g0, q0);
+    const c = metalSintetico({ toe: 0.15, F0: 400, C }), R = analisarCurva(c.F, c.x, 0, fim(c.F), g0, q0);
     perto(R.E, 60000, 0.01, "travessa: E aparente = 60 GPa");
     perto(R.Rp.s, 350, 0.01, "travessa: Rp0,2 nao muda com a flexibilidade da maquina");
     perto(R.e0, 0.15 / 50 - (c.F[0] / 50) / 60000, 0.02, "folga: origem deslocada pela folga e pela pre-carga");
-    const Rr = analisarCurva(c.F, c.x, 0, c.F.length - 1, g0, { ...q0, Eref: 200000 });
+    const Rr = analisarCurva(c.F, c.x, 0, fim(c.F), g0, { ...q0, Eref: 200000 });
     perto(Rr.Agt, 480 / 200000 + 0.002 * (480 / 350) ** 12, 0.02, "E de referencia: Agt corrigido");
     perto(Rr.Rp.s, 350, 0.01, "E de referencia: Rp0,2 igual");
   }
   // escoamento descontinuo: ReH e ReL
   {
-    const c = metalSintetico({ patamar: { ReH: 320, ReL: 290, Ae: 0.02 }, Rm: 450 }), R = analisarCurva(c.F, c.x, 0, c.F.length - 1, g0, q0);
+    const c = metalSintetico({ patamar: { ReH: 320, ReL: 290, Ae: 0.02 }, Rm: 450 }), R = analisarCurva(c.F, c.x, 0, fim(c.F), g0, q0);
     perto(R.ReH, 320, 0.003, "escoamento descontinuo: ReH = 320 MPa");
     ok(Math.abs(R.ReL - 290) < 2, `escoamento descontinuo: ReL ~ 290 MPa (${R.ReL})`);
   }
   // ruptura no trecho elastico: Rp nao atingido, Ag = 0
   {
     const s = Array.from({ length: 200 }, (_, i) => i * 2), F = Float64Array.from([...s.map((v) => v * 50), 10]), x = Float64Array.from([...s.map((v) => v / 200000 * 50), 398 / 200000 * 50]);
-    const R = analisarCurva(F, x, 0, F.length - 1, g0, q0);
+    const R = analisarCurva(F, x, 0, fim(F), g0, q0);
     ok(!R.Rp, "ruptura fragil: Rp nao atingido"); ok(R.Ag < 1e-9, `ruptura fragil: Ag = 0 (${R.Ag})`);
     ok(R.avisos.some((a) => /não atingido/.test(a)), "ruptura fragil: aviso de Rp nao atingido");
   }
@@ -99,7 +119,7 @@ export async function autoteste() {
     for (let v = 0; v <= 0.12; v += 0.0001) { e.push(v); s.push(v <= ey ? Et * v * (1 - v / (2 * ey)) : Et * ey / 2 * (1 - 0.15 * Math.min(1, (v - ey) / 0.01))); }
     s.push(1); e.push(0.1201);
     const F = Float64Array.from(s, (v) => v * 10), x = Float64Array.from(e, (v) => v * 50);
-    const R = analisarCurva(F, x, 0, F.length - 1, { forma: "retangular", a0: 2, b0: 5 }, { ...q0, material: "polimero", folga: false });
+    const R = analisarCurva(F, x, 0, fim(F), { forma: "retangular", a0: 2, b0: 5 }, { ...q0, material: "polimero", folga: false });
     perto(R.Ecorda, Et * (1 - 0.003 / (2 * ey)), 1e-6, "polimero: Et pela corda 0,05-0,25 %");
     perto(R.sy, Et * ey / 2, 1e-6, "polimero: sigma_y no pico"); perto(R.ey, ey, 0.003, "polimero: eps_y");
     perto(R.eb, 0.12, 0.001, "polimero: eps_b na ruptura");
@@ -107,7 +127,7 @@ export async function autoteste() {
   // composito: linear ate a falha
   {
     const s = Array.from({ length: 300 }, (_, i) => i * 2), F = Float64Array.from([...s.map((v) => v * 20), 5]), x = Float64Array.from([...s.map((v) => v / 50000 * 100), 0.0121 * 100]);
-    const R = analisarCurva(F, x, 0, F.length - 1, { forma: "retangular", a0: 2, b0: 10 }, { ...q0, base: 100, material: "composito", e1: 0.001, e2: 0.003 });
+    const R = analisarCurva(F, x, 0, fim(F), { forma: "retangular", a0: 2, b0: 10 }, { ...q0, base: 100, material: "composito", e1: 0.001, e2: 0.003 });
     perto(R.Ecorda, 50000, 1e-9, "composito: E pela corda 0,1-0,3 %"); perto(R.sm, 598, 1e-12, "composito: resistencia");
   }
   // fluxo completo (leitura + faixa), resultados por material e estatistica dos CPs
@@ -116,8 +136,9 @@ export async function autoteste() {
     const txt = "Tempo(s)\tDeformação(mm)\tForça(N)\n" + Array.from(c.F, (f, i) => `${c.t[i].toFixed(3)}\t${c.x[i].toFixed(6)}\t${f.toFixed(2)}`).join("\n") + "\n" + Array.from({ length: 30 }, (_, i) => `${(c.t[c.t.length - 1] + 0.05 * (i + 1)).toFixed(3)}\t${(c.x[c.x.length - 1] + 0.01 * i).toFixed(6)}\t${(5 + i % 3).toFixed(2)}`).join("\n");
     const log = [], p = { ...PADRAO, cp: { forma: "circular", d0: g0.d0, L0: 50, Lu: 60, du: 6 } };
     const E = prepararEnsaio(txt, "SINT", p, log);
-    ok(E.sugestao[1] < E.N - 20 && E.ruptura.brusca, "sugestao de faixa termina logo apos a ruptura");
-    const R = analisarFaixa(E, E.sugestao[0], E.N - 1, "SINT", p, {}, log);
+    ok(E.ruptura.brusca && E.sugestao[1] === E.ruptura.i, "sugestao: barra final no ultimo ponto antes da queda");
+    const R = analisarFaixa(E, E.sugestao[0], E.sugestao[1], "SINT", p, {}, log);
+    ok(R.t1 === E.t[E.sugestao[1]], "fluxo: fim da faixa = barra final");
     perto(R.Rp.s, 350, 0.01, "fluxo: Rp0,2 com folga e pre-carga");
     perto(R.A, 0.2, 1e-12, "A = (Lu - L0)/L0"); perto(R.Z, 1 - 36 / (g0.d0 * g0.d0), 1e-9, "Z = (S0 - Su)/S0");
     ok(R.linha.split(";").length === cabResultados("metal", p).split(";").length, "linha do resultados.csv completa");

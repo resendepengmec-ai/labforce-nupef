@@ -51,7 +51,7 @@
 <article class="doc">
 <header>
   <h1>Manual técnico de uso: ensaio de tração</h1>
-  <p>Módulo de ensaio de tração do LabForce NUPEF, versão web 1.0.0. Redação conforme a ASD-STE100, adaptada ao português.</p>
+  <p>Módulo de ensaio de tração do LabForce NUPEF, versão web 1.1.0. Redação conforme a ASD-STE100, adaptada ao português.</p>
 </header>
 
 <section id="s1">
@@ -139,7 +139,7 @@
 <ol class="passos">
   <li>Clique em <strong>Executar a verificação</strong>.</li>
   <li>Aguarde o fim do teste. O tempo é menor que 5 s.</li>
-  <li>Confirme que a mensagem mostra <code>Ensaio de tração: 44 verificações OK</code>.</li>
+  <li>Confirme que a mensagem mostra <code>Ensaio de tração: 54 verificações OK</code>.</li>
 </ol>
 <div class="verif">
   <button id="btVerificar" class="prim" type="button" data-modulo="js/autoteste.js" data-nome="Ensaio de tração">Executar a verificação</button>
@@ -174,16 +174,19 @@
   <li>Clique em <strong>Iniciar análise</strong>.</li>
 </ol>
 <h3 id="s6-4">6.4 Faixa útil e corpo de prova (etapa 4)</h3>
-<p>O módulo mostra a força no tempo e sugere a faixa útil: do início do registro até logo após a ruptura (queda brusca da força). Os dados depois da ruptura ficam fora da análise.</p>
+<p>O módulo mostra a força no tempo com a faixa útil entre duas barras. A sugestão vai do início do registro até a ruptura detectada (o último ponto antes da queda brusca da força). <strong>Todas as contas usam só os pontos entre as barras.</strong> O ponto da barra inicial é o início da curva, e o ponto da barra final é tratado como a ruptura.</p>
 <ol class="passos">
   <li>Digite a identificação do CP. O padrão é o nome do arquivo.</li>
   <li>Escolha a seção: circular, retangular, tubo ou área informada.</li>
   <li>Digite as medidas iniciais e L0. O módulo mostra S0.</li>
   <li>Opcional: digite Lb (base do extensômetro ou comprimento paralelo). Vazio: a base da deformação é L0.</li>
   <li>Metais, opcional: digite Lu e as medidas da seção na fratura, para A e Z.</li>
-  <li>Confira a faixa no gráfico. Para mudar, clique em <strong>Limpar faixa</strong> e clique no início e no fim, ou digite os tempos na tabela.</li>
+  <li>Confira a faixa no gráfico. Para ajustar, arraste a barra inicial ou a final (perto da barra, o ponteiro muda para ↔). Alternativas: clique no gráfico e use as setas ← e → (Shift: 10 amostras), ou digite os tempos na tabela.</li>
+  <li>Leia a nota abaixo da tabela. A nota mostra quantos pontos entram nas contas e avisa se a barra final está antes da força máxima ou depois da ruptura detectada.</li>
   <li>Clique em <strong>Analisar</strong>. O módulo passa para o próximo arquivo.</li>
 </ol>
+<p class="seg seg-cui"><strong>CUIDADO:</strong> Se a barra final ficar depois da ruptura, os pontos após a queda de força entram nas contas (At, A pela curva, εb e tenacidade ficam errados). O resultado do CP mostra um aviso com o número desses pontos.</p>
+<p class="seg seg-nota"><strong>NOTA:</strong> <strong>Desfazer</strong> (ou <strong>Ctrl+Z</strong>) volta a última mudança das barras, inclusive um arrasto. <strong>Limpar faixa</strong> remove as duas barras: clique no gráfico para marcar o início e o fim outra vez.</p>
 <p class="seg seg-nota"><strong>NOTA:</strong> As medidas do CP anterior ficam nos campos. Confira as medidas de cada CP antes de clicar em <strong>Analisar</strong>.</p>
 <p class="seg seg-nota"><strong>NOTA:</strong> <strong>Pular este ensaio</strong> passa para o próximo arquivo sem análise. O relatório registra o arquivo pulado.</p>
 <h3 id="s6-5">6.5 Resultados (etapa 5)</h3>
@@ -193,8 +196,8 @@
 <section id="s7">
 <h2>7 Método de cálculo</h2>
 <h3 id="s7-1">7.1 Tensão, deformação e ruptura</h3>
-<p>σ = F/S0 e ε = (x − x0)/Lb, com x0 o alongamento no início da faixa. Se a coluna já é deformação (% ou mm/mm), o módulo usa a coluna sem dividir.</p>
-<p>A ruptura é o ponto antes da maior queda de força de uma amostra para a seguinte, após Fm, se a queda em até 3 amostras for maior que 10 % de Fm. Sem essa queda, a ruptura é o fim da faixa.</p>
+<p>As contas usam só os pontos entre a barra inicial e a barra final, inclusive os dois. σ = F/S0 e ε = (x − x0)/Lb, com x0 o alongamento na barra inicial. Se a coluna já é deformação (% ou mm/mm), o módulo usa a coluna sem dividir. Fm é a maior força entre as barras. O ponto da barra final é a ruptura (At, A pela curva, σb, εb e o fim da tenacidade).</p>
+<p>A ruptura detectada só posiciona a barra final sugerida e dá os avisos. É o ponto antes da maior queda de força de uma amostra para a seguinte, após Fm, se a queda em até 3 amostras for maior que 10 % de Fm. Sem essa queda, a sugestão é o fim do registro.</p>
 <h3 id="s7-2">7.2 Trecho elástico e folga</h3>
 <p>Automático: o módulo procura uma janela de 25 % de σm que desliza de 5 % a 75 % de σm, e escolhe a de maior inclinação com R² ≥ 0,995 (regressão linear σ = E·ε + c). Sem nenhuma janela com R² ≥ 0,995, o módulo usa a de maior R². Manual: a regressão usa os pontos entre as duas tensões digitadas.</p>
 <p>Com a folga compensada, a origem da deformação passa para e0 = −c/E (o ponto onde a reta elástica cruza σ = 0). Os pontos da folga, abaixo da reta, são trocados pela reta. A figura mostra a curva medida em cinza.</p>
@@ -249,6 +252,7 @@
   <tbody>
     <tr><td><code>queda de força … antes do trecho elástico</code></td><td>Provável escorregamento na garra. A curva antes da queda pode estar errada. Confira o aperto das garras.</td></tr>
     <tr><td><code>Rp… não atingido</code></td><td>A curva não chega à deformação plástica escolhida antes de Fm (material frágil ou deformação pela travessa).</td></tr>
+    <tr><td><code>a faixa inclui … ponto(s) depois da queda brusca de força</code></td><td>A barra final está depois da ruptura detectada. Esses pontos entram nas contas. Se eles são posteriores à ruptura, mova a barra final para a ruptura e analise outra vez.</td></tr>
     <tr><td><code>trecho linear pouco definido (R² = …)</code></td><td>Nenhuma janela tem R² ≥ 0,99. O módulo usa a de maior R². Use o trecho manual ou confira o arquivo.</td></tr>
     <tr><td><code>a curva não chega a … de deformação: sem módulo pela corda</code></td><td>Polímeros e compósitos: a ruptura ocorreu antes de ε2. Diminua ε2 ou confira a base da deformação.</td></tr>
   </tbody>
@@ -264,7 +268,8 @@
     <tr><td><code>colunas de força e de alongamento não encontradas</code></td><td>O cabeçalho não tem nomes reconhecidos.</td><td>Na etapa 2, escolha a coluna da força e a do alongamento.</td></tr>
     <tr><td>Tensões 1000 vezes menores ou maiores que o esperado</td><td>Unidade da força errada (N e kN).</td><td>Na etapa 2, escolha a unidade correta da força.</td></tr>
     <tr><td><code>força máxima não positiva</code></td><td>Coluna errada, ou força com sinal negativo.</td><td>Confira a coluna da força. Exporte a força positiva em tração.</td></tr>
-    <tr><td><code>menos de 10 pontos entre o início da faixa e a ruptura</code></td><td>Faixa curta ou ruptura no início da faixa.</td><td>Marque a faixa do início do carregamento até depois da ruptura.</td></tr>
+    <tr><td><code>menos de 10 pontos na faixa marcada</code></td><td>As barras estão muito perto.</td><td>Arraste a barra final até a ruptura.</td></tr>
+    <tr><td>Rm ou alongamentos menores que o esperado</td><td>A barra final está antes da força máxima (a nota abaixo da tabela avisa).</td><td>Arraste a barra final até a ruptura.</td></tr>
     <tr><td><code>informe o comprimento de base da deformação</code></td><td>L0 e Lb vazios com alongamento em mm.</td><td>Digite L0 (ou Lb).</td></tr>
     <tr><td>E muito baixo</td><td>Deformação pela travessa (seção 9.1).</td><td>Use extensômetro ou o E de referência.</td></tr>
     <tr><td>Aviso “erro na análise” num CP</td><td>Erro durante a análise.</td><td>Os CPs anteriores ficam gravados. Veja a mensagem no <code>relatorio.txt</code>.</td></tr>
@@ -288,7 +293,7 @@
 </div>
 
 <footer class="rodape">
-  <p>LabForce NUPEF, IFG Câmpus Goiânia. Módulo de ensaio de tração, versão web 1.0.0.</p>
+  <p>LabForce NUPEF, IFG Câmpus Goiânia. Módulo de ensaio de tração, versão web 1.1.0.</p>
   <div class="inst">
     <div class="logos-inst">
       <a class="logo-ifg" href="https://www.ifg.edu.br/goiania" rel="noopener noreferrer"><img src="../assets/logo-ifg-goiania.png" alt="Instituto Federal de Goiás, Câmpus Goiânia" width="52" height="72" loading="lazy"></a>

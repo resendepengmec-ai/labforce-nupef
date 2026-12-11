@@ -133,8 +133,9 @@ export function valorEm(x, y, i0, i1, xv) {
 }
 
 // ------------------------------------------------------------- ruptura -----
-// A ruptura e o ponto antes da maior queda de forca entre duas amostras seguidas depois do maximo,
-// se a queda (somada em ate 3 amostras) passa de 10 % de Fm; sem queda brusca, o fim da faixa.
+// Ruptura detectada: o ponto antes da maior queda de forca entre duas amostras seguidas depois do
+// maximo, se a queda (somada em ate 3 amostras) passa de 10 % de Fm; sem queda brusca, o fim do trecho.
+// Serve para sugerir a barra final e para avisar; as contas usam a faixa que o operador marcou.
 export function indiceRuptura(F, i0, i1) {
   let im = i0; for (let i = i0; i <= i1; i++) if (F[i] > F[im]) im = i;
   let k = -1, dmax = 0;
@@ -145,13 +146,14 @@ export function indiceRuptura(F, i0, i1) {
 }
 
 // --------------------------------------------------------------- analise -----
-// Entrada: F [N], x (alongamento [mm] ou deformacao [mm/mm]) nos indices i0..i1; g: geometria;
+// Entrada: F [N], x (alongamento [mm] ou deformacao [mm/mm]) nos indices i0..i1 (a faixa marcada pelo
+// operador: todas as contas usam exatamente esses pontos; o ultimo ponto e a ruptura); g: geometria;
 // q: {material, def (true: x ja e deformacao), base [mm], offset [-], folga (compensar), eMetodo, sInf, sSup, e1, e2, Eref [MPa]}
 export function analisarCurva(F, x, i0, i1, g, q) {
   const S0 = areaInicial(g), av = [];
   if (!(S0 > 0)) throw new Error("área inicial S0 inválida.");
-  const rup = indiceRuptura(F, i0, i1), iF = rup.i, n = iF - i0 + 1;
-  if (n < 10) throw new Error("menos de 10 pontos entre o início da faixa e a ruptura.");
+  const rup = indiceRuptura(F, i0, i1), n = i1 - i0 + 1;
+  if (n < 10) throw new Error("menos de 10 pontos na faixa marcada: afaste as barras.");
   const s = new Float64Array(n), e = new Float64Array(n);
   for (let j = 0; j < n; j++) { s[j] = F[i0 + j] / S0; e[j] = q.def ? x[i0 + j] : x[i0 + j] / q.base; }
   const e00 = e[0]; for (let j = 0; j < n; j++) e[j] -= e00;          // deformacao a partir do inicio da faixa
@@ -165,6 +167,8 @@ export function analisarCurva(F, x, i0, i1, g, q) {
     fit = { ...regressao(e, s, t[0], t[1]), a: t[0], b: t[1], lo: q.sInf / sm, hi: q.sSup / sm, manual: true };
   } else fit = trechoElastico(e, s, 0, im);
   if (!fit || !(fit.E > 0)) throw new Error("não foi possível achar um trecho linear na subida da curva.");
+  // pontos depois da queda brusca dentro da faixa (barra final alem da ruptura): entram nas contas
+  if (rup.brusca && rup.i < i1) av.push(`a faixa inclui ${i1 - rup.i} ponto(s) depois da queda brusca de força (a força caiu de ${(F[rup.i] / 1000).toFixed(2).replace(".", ",")} kN para ${(F[i1] / 1000).toFixed(2).replace(".", ",")} kN no fim da faixa). As contas usam a faixa marcada: se esses pontos são posteriores à ruptura, mova a barra final para a ruptura.`);
   if (fit.r2 < 0.99) av.push(`trecho linear pouco definido (R² = ${fit.r2.toFixed(4)}): confira E e Rp.`);
   // folga inicial (pe da curva): a origem passa para onde a reta elastica cruza sigma = 0
   const e0 = q.folga ? -fit.c / fit.E : 0;
@@ -204,7 +208,7 @@ export function analisarCurva(F, x, i0, i1, g, q) {
     return null;
   };
   let kEl = 0; while (kEl < m - 1 && CS[kEl] < s[fit.b]) kEl++;
-  const R = { S0, Fm: F[rup.im], sm, n, fit, Eap, E, e0, comRef, ruptura: rup, avisos: av,
+  const R = { S0, Fm: F[rup.im], sm, n, fit, Eap, E, e0, comRef, ruptura: { i: i1, im: rup.im, brusca: rup.brusca, detectada: rup.i }, avisos: av,
     curva: { e: CE, s: CS }, km, ef: CE[m - 1], sf: CS[m - 1],
     medida: { e: Float64Array.from(e, (v, j) => v - e0 + (comRef ? s[j] / q.Eref - s[j] / Eap : 0)), s } };   // sem trocar o pe da curva
   // tenacidade: area sob a curva ate a ruptura [MPa = MJ/m3]

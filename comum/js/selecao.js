@@ -1,7 +1,10 @@
 // selecao.js - selecao de faixas de um ensaio (comum aos modulos).
-// Duas formas equivalentes de marcar cada limite:
+// Formas equivalentes de marcar e ajustar cada limite:
 //   - clique no grafico (o clique preenche o proximo limite vazio);
+//   - arrasto de uma barra ja marcada (perto da barra o ponteiro vira <->);
+//   - setas do teclado com o grafico em foco: movem a ultima barra tocada (Shift: 10 amostras);
 //   - digitacao do tempo [s] na tabela (alternativa por teclado, WCAG 2.5.7).
+// Desfazer (Ctrl+Z) volta cada mudanca ao valor anterior, inclusive os arrastos.
 // Com zoom, os 2 primeiros limites delimitam a regiao de interesse; as faixas
 // ficam limitadas a ela. Com zoom em cada faixa (zoomPorFaixa), cada faixa tem a
 // sua regiao: a tela volta ao sinal completo depois de cada faixa, o usuario
@@ -47,6 +50,8 @@ export function criarSelecao(el) {
   }
   const valor = ([k, p]) => (S.lim[k] ? S.lim[k][p] : null);
   const definir = ([k, p], v) => { if (!S.lim[k]) S.lim[k] = [null, null]; S.lim[k][p] = v; };
+  // muda um limite guardando o valor anterior no historico (Desfazer)
+  const mudar = (ch, v) => { S.hist.push({ ch, v: valor(ch) }); definir(ch, v); S.ativo = ch; };
   // [i1, i2] de uma regiao completa (e com pelo menos 3 amostras), ou null
   function regiao(k) {
     const z = S.lim[k];
@@ -86,7 +91,7 @@ export function criarSelecao(el) {
     if (p && p[0][0] === "z" && S.zoomPorFaixa) m = `Região de interesse da faixa ${Number(p[0].slice(1)) + 1} de ${S.n}: clique no ${p[1] ? "FIM" : "INÍCIO"} da região (ou digite o tempo na tabela).`;
     else if (p && p[0] === "z") m = `Região de interesse: clique no ${p[1] ? "FIM" : "INÍCIO"} da região (ou digite o tempo na tabela).`;
     else if (p) m = `Faixa ${Number(p[0].slice(1)) + 1} de ${S.n}: clique no ${p[1] ? "FIM" : "INÍCIO"} da faixa (ou digite o tempo na tabela).`;
-    else m = S.pronto ? "Faixas prontas. Confira a tabela e clique em “Analisar faixas”."
+    else m = S.pronto ? `${S.n > 1 ? "Faixas prontas" : "Faixa pronta"}. Para ajustar, arraste as barras no gráfico (ou use as setas do teclado com o gráfico em foco, ou digite os tempos na tabela). Depois clique em “${S.botao || "Analisar faixas"}”.`
       : "Nenhuma faixa válida: todas são curtas.";
     const curtas = S.faixas.filter((f) => f.curta);
     if (curtas.length) {
@@ -122,9 +127,9 @@ export function criarSelecao(el) {
         inp.value = lim[p] === null ? "" : virg(lim[p], 2);
         inp.addEventListener("change", () => {
           const v = numero(inp.value);
-          if (inp.value.trim() === "") { definir([k, p], null); S.hist = S.hist.filter((h) => !(h[0] === k && h[1] === p)); }
+          if (inp.value.trim() === "") mudar([k, p], null);
           else if (!Number.isFinite(v) || v < S.t[0] || v > S.t[S.N - 1]) { inp.setAttribute("aria-invalid", "true"); el.instrucao.textContent = `${rot}: digite um tempo entre ${virg(S.t[0], 2)} e ${virg(S.t[S.N - 1], 2)} s.`; return; }
-          else { definir([k, p], v); S.hist.push([k, p]); }
+          else mudar([k, p], v);
           atualizar(true);
         });
         td.appendChild(inp);
@@ -172,6 +177,7 @@ export function criarSelecao(el) {
       series: S.series.map((s) => ({ x: t.subarray(i1, i2 + 1), y: s.y.subarray(i1, i2 + 1), cor: s.cor, largura: 1, rotulo: S.series.length > 1 ? s.rotulo : undefined })),
     });
     desenharFaixas(ctx, S.T, S.faixas, t);
+    for (const ch of limites()) alca(ctx, ch);
     // regiao sendo delimitada (um limite ja marcado): linha cinza
     if (S.prox && S.prox[0][0] === "z" && S.lim[S.prox[0]]) for (const v of S.lim[S.prox[0]]) if (v !== null) linha(v, "rgb(130,130,130)");
     for (let j = 0; j < S.n; j++) {               // faixa com 1 limite so: linha pendente
@@ -181,6 +187,32 @@ export function criarSelecao(el) {
     if (!S.base) S.base = document.createElement("canvas");
     S.base.width = cv.width; S.base.height = cv.height; S.base.getContext("2d").drawImage(cv, 0, 0);
     cursor();
+  }
+
+  // limites das faixas, que o operador pode arrastar (a regiao de interesse muda a vista: so pela tabela)
+  function limites() {
+    const r = [];
+    for (const k of Object.keys(S.lim).filter((k) => k[0] === "f")) for (const p of [0, 1]) if (S.lim[k][p] !== null) r.push([k, p]);
+    return r;
+  }
+  const igual = (a, b) => !!a && !!b && a[0] === b[0] && a[1] === b[1];
+  // alca de arrasto no meio da barra (so na tela); a barra ativa (setas do teclado) fica preenchida
+  function alca(ctx, ch) {
+    const T = S.T, X = T.px(valor(ch)); if (X < T.X0 - 1 || X > T.X1 + 1) return;
+    const Y = (T.Y0 + T.Y1) / 2, ativo = igual(S.ativo, ch);
+    ctx.save(); ctx.fillStyle = ativo ? "rgb(20,20,20)" : "rgb(255,255,255)"; ctx.strokeStyle = "rgb(20,20,20)"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.rect(X - 5, Y - 14, 10, 28); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = ativo ? "rgb(255,255,255)" : "rgb(20,20,20)"; ctx.lineWidth = 1;
+    for (const dy of [-5, 0, 5]) { ctx.beginPath(); ctx.moveTo(X - 2.5, Y + dy); ctx.lineTo(X + 2.5, Y + dy); ctx.stroke(); }
+    ctx.restore();
+  }
+  // barra marcada mais perto do ponteiro (ate 8 px), ou null
+  function barraPerto(e) {
+    if (!S || !S.T) return null;
+    const r = el.canvas.getBoundingClientRect(), X = e.clientX - r.left, T = S.T;
+    let melhor = null, dmin = 8;
+    for (const ch of limites()) { const d = Math.abs(T.px(valor(ch)) - X); if (d <= dmin) { dmin = d; melhor = ch; } }
+    return melhor;
   }
 
   function atualizar(refazTabela) {
@@ -197,27 +229,58 @@ export function criarSelecao(el) {
   }
 
   el.canvas.addEventListener("pointerdown", (e) => {
-    if (!S || !S.prox || e.button !== 0) return;
+    if (!S || e.button !== 0) return;
+    const b = barraPerto(e);
+    if (b) {                                       // arrasto de uma barra ja marcada
+      S.arrasto = { ch: b, v0: valor(b), t0: tempoDoEvento(e), x0: e.clientX, movido: false }; S.ativo = b;
+      try { el.canvas.setPointerCapture(e.pointerId); } catch { /* sem captura */ }
+      el.canvas.classList.add("arrastando"); e.preventDefault(); desenhar();
+      return;
+    }
+    if (!S.prox) return;
     const tt = tempoDoEvento(e); if (tt === null) return;
-    definir(S.prox, tt); S.hist.push(S.prox); atualizar(true);
+    mudar(S.prox, tt); atualizar(true);
   });
+  const soltar = () => {
+    if (!S || !S.arrasto) return;
+    const { ch, v0, t0, movido } = S.arrasto; S.arrasto = null; el.canvas.classList.remove("arrastando");
+    if (valor(ch) !== v0) S.hist.push({ ch, v: v0 });
+    // clique sem arrastar perto de uma barra, com limite ainda vazio: marca o limite (faixas vizinhas)
+    else if (!movido && S.prox && t0 !== null) { definir(ch, v0); mudar(S.prox, t0); }
+    atualizar(true);
+  };
+  el.canvas.addEventListener("pointerup", soltar);
+  el.canvas.addEventListener("pointercancel", soltar);
   el.canvas.addEventListener("pointermove", (e) => {
     if (!S) return;
     const tt = tempoDoEvento(e); S.hover = tt;
+    if (S.arrasto) { if (Math.abs(e.clientX - S.arrasto.x0) >= 3) S.arrasto.movido = true; if (S.arrasto.movido && S.T) {           // fora do grafico, a barra para na borda
+      const r = el.canvas.getBoundingClientRect(), T = S.T, X = Math.min(Math.max(e.clientX - r.left, T.X0), T.X1);
+      definir(S.arrasto.ch, S.t[idx(Math.min(Math.max(T.inv(X), S.t[S.i1]), S.t[S.i2]))]); atualizar(false);
+    } }
+    else el.canvas.classList.toggle("arrastavel", !!barraPerto(e));
     if (tt === null) el.leitura.textContent = "";
     else {
       const i = idx(tt);
       el.leitura.textContent = `t = ${virg(tt, 2)} s · ` + S.series.map((s) => `${s.rotulo || "y"} = ${virg(s.y[i], 1)}`).join(" · ") + (S.unidade ? ` ${S.unidade}` : "");
     }
-    desenhar(true);
+    if (!S.arrasto) desenhar(true);
   });
   el.canvas.addEventListener("pointerleave", () => { if (S) { S.hover = null; el.leitura.textContent = ""; desenhar(true); } });
-  const desfazer = () => { if (S && S.hist.length) { definir(S.hist.pop(), null); atualizar(true); } };
+  const desfazer = () => { if (S && S.hist.length) { const h = S.hist.pop(); definir(h.ch, h.v); S.ativo = h.ch; atualizar(true); } };
   el.btDesfazer.addEventListener("click", desfazer);
   el.btReiniciar.addEventListener("click", () => { if (S) { S.lim = {}; S.hist = []; atualizar(true); } });
   document.addEventListener("keydown", (e) => {
     if (!S || el.canvas.closest("[hidden]")) return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !(e.target instanceof HTMLInputElement)) { e.preventDefault(); desfazer(); }
+  });
+  // setas com o grafico em foco: movem a barra ativa (a ultima tocada) uma amostra; Shift: 10 amostras
+  el.canvas.addEventListener("keydown", (e) => {
+    if (!S || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+    const ch = S.ativo && valor(S.ativo) !== null ? S.ativo : limites().pop(); if (!ch) return;
+    e.preventDefault();
+    const i = Math.min(Math.max(idx(valor(ch)) + (e.key === "ArrowRight" ? 1 : -1) * (e.shiftKey ? 10 : 1), S.i1), S.i2);
+    if (S.t[i] !== valor(ch)) { mudar(ch, S.t[i]); atualizar(true); }
   });
   window.addEventListener("resize", () => { if (S) desenhar(); });
   // faixa minima editavel na tela de faixas: vale para este ensaio e os seguintes da rodada
@@ -230,15 +293,15 @@ export function criarSelecao(el) {
   });
 
   return {
-    // cfg: {t, fs, series:[{y, cor, rotulo}], nome, n, zoom, zoomPorFaixa, durMin, rotY, unidade}
+    // cfg: {t, fs, series:[{y, cor, rotulo}], nome, n, zoom, zoomPorFaixa, durMin, rotY, unidade, botao?}
     iniciar(cfg) {
-      S = { ...cfg, N: cfg.t.length, lim: {}, hist: [], hover: null, T: null };
+      S = { ...cfg, N: cfg.t.length, lim: {}, hist: [], hover: null, T: null, ativo: null, arrasto: null };
       if (el.durMin) { el.durMin.value = seg(cfg.durMin); el.durMin.removeAttribute("aria-invalid"); }
       atualizar(true);
     },
     get estado() { return S ? { pronto: S.pronto, faixas: S.faixas, i1: S.i1, i2: S.i2 } : null; },
     // limites sugeridos para a faixa j (tempos), sem zoom: o usuario confere e ajusta (Desfazer apaga)
-    sugerir(j, t0, t1) { if (!S || S.zoom) return; definir(["f" + j, 0], t0); definir(["f" + j, 1], t1); S.hist.push(["f" + j, 1], ["f" + j, 0]); atualizar(true); },
+    sugerir(j, t0, t1) { if (!S || S.zoom) return; mudar(["f" + j, 0], t0); mudar(["f" + j, 1], t1); atualizar(true); },
     // limpa a tela: com a leitura no Worker a pagina segue ativa enquanto o proximo arquivo
     // carrega, e a tabela antiga nao pode aceitar tempos de um ensaio que ja acabou
     encerrar() {

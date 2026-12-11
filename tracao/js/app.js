@@ -270,11 +270,27 @@ async function proximoEnsaio() {
   $("cpId").value = nome;
   montarCP();
   sel.iniciar({ t: E.t, fs: (E.N - 1) / (dur || 1), nome, n: 1, zoom: false, zoomPorFaixa: false, durMin: 0, rotY: "força [N]", unidade: "N",
-    series: [{ y: E.F, cor: COR_F, rotulo: "F" }] });
+    botao: "Analisar", series: [{ y: E.F, cor: COR_F, rotulo: "F" }] });
+  // sugestao: do inicio do registro ao ultimo ponto antes da queda brusca; o operador ajusta as barras
   sel.sugerir(0, E.t[E.sugestao[0]], E.t[E.sugestao[1]]);
-  $("instrucao").textContent = (E.ruptura.brusca ? "Faixa sugerida: do início do registro até logo após a ruptura (queda brusca da força)." : "Faixa sugerida: o registro inteiro (sem queda brusca de força).")
-    + " Confira o corpo de prova e clique em Analisar, ou ajuste a faixa na tabela ou no gráfico.";
   $("cvSel").focus({ preventScroll: true });
+}
+
+// Nota abaixo da tabela: onde esta a faixa marcada em relacao a Fm e a ruptura detectada.
+// As contas usam so os pontos entre as barras; a nota avisa antes de analisar.
+function notaFaixa() {
+  const el = $("notaFaixa"), st = sel.estado, f = st && st.faixas[0];
+  if (!ensaio || !f) { el.textContent = ""; el.className = "nota"; return; }
+  const E = ensaio.E, r = E.ruptura, t = (i) => virg(E.t[i], 2) + (E.semTempo ? "" : " s");
+  const partes = [`As contas usam os ${(f.c2 - f.c1 + 1).toLocaleString("pt-BR")} pontos entre as barras (${t(f.c1)} a ${t(f.c2)}); o último ponto é tratado como a ruptura.`];
+  let alerta = false;
+  if (f.c2 < r.im) { partes.push(`A barra final está antes da força máxima do registro (${virg(E.F[r.im] / 1000, 3)} kN em ${t(r.im)}): Rm e os alongamentos serão os do trecho marcado.`); alerta = true; }
+  else if (r.brusca && f.c2 > r.i) { partes.push(`A barra final está ${f.c2 - r.i} ponto(s) depois da ruptura detectada (${t(r.i)}, queda brusca da força): esses pontos entram nas contas.`); alerta = true; }
+  else if (r.brusca && f.c2 < r.i) partes.push(`Ruptura detectada em ${t(r.i)}, depois da barra final.`);
+  else if (r.brusca) partes.push("A barra final está na ruptura detectada (último ponto antes da queda brusca da força).");
+  if (f.c1 > r.im) { partes.push("A barra inicial está depois da força máxima."); alerta = true; }
+  el.textContent = partes.join(" ");
+  el.className = alerta ? "aviso" : "nota";
 }
 
 let ocupado = false;
@@ -299,7 +315,7 @@ async function analisarEnsaio() {
     const fig = figuraCurva(r, qf, c.op.real);
     if (c.op.graficos) {
       await D.gravar(`${nome}_curva.png`, await paraPNG(fig));
-      await D.gravar(`${nome}_faixa.png`, await paraPNG(figuraFaixas(E.t, [{ y: E.F, cor: COR_F, rotulo: "F [N]" }], [{ ...f, c2: r.ruptura.i }], `${nome} - faixa util`, "força [N]")));
+      await D.gravar(`${nome}_faixa.png`, await paraPNG(figuraFaixas(E.t, [{ y: E.F, cor: COR_F, rotulo: "F [N]" }], [f], `${nome} - faixa util`, "força [N]")));
     }
     r.id = id;
     R.linhas.push(`${id};${r.linha}`);
@@ -403,7 +419,7 @@ function mostrarCP(r, fig) {
 
 const sel = criarSelecao({
   canvas: $("cvSel"), leitura: $("leitura"), instrucao: $("instrucao"), tabela: $("tabFaixas"),
-  btDesfazer: $("btDesfazer"), btReiniciar: $("btReiniciar"), aoMudar: (pronto) => { $("btAnalisar").disabled = !pronto || ocupado; },
+  btDesfazer: $("btDesfazer"), btReiniciar: $("btReiniciar"), aoMudar: (pronto) => { $("btAnalisar").disabled = !pronto || ocupado; notaFaixa(); },
 });
 
 function iniciar() {
