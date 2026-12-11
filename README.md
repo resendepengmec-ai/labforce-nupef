@@ -1,6 +1,6 @@
 # LabForce NUPEF
 
-Análise de ensaios de usinagem no navegador, do NUPEF, Núcleo de Pesquisa em Fabricação do IFG Câmpus Goiânia. Os arquivos de ensaio são lidos e processados localmente: não há servidor nem envio de dados.
+Análise de ensaios de fabricação no navegador (usinagem, grandezas elétricas, planejamento de experimentos e tração), do NUPEF, Núcleo de Pesquisa em Fabricação do IFG Câmpus Goiânia. Os arquivos de ensaio são lidos e processados localmente: não há servidor nem envio de dados.
 
 **Acesse o site:** <https://resendepengmec-ai.github.io/labforce-nupef/>
 
@@ -8,12 +8,14 @@ Acesso direto aos módulos: [forças de usinagem](https://resendepengmec-ai.gith
 
 | Página | Pasta | Conteúdo |
 |---|---|---|
-| Início | `/` | Escolha entre as análises |
+| Início | `/` | Escolha entre as análises e vídeo de apresentação (2 min, narrado; fonte em [`ferramentas/video/`](ferramentas/video/README.md)) |
 | Análise de forças de usinagem | [`forcas/`](forcas/README.md) | Sinais do dinamômetro (Fx, Fy, Fz): calibração, faixas, estatística, espectro, força de corte teórica (opcional). Manual: `forcas/manual.html` |
 | Análise de grandezas elétricas | [`eletrica/`](eletrica/README.md) | Potências, FFT, IEEE 519-2022 e IEEE 1459-2010 (aquisição ESP32 3F+N; método da rotina Scilab v5.3.3). Manual: `eletrica/manual.html` |
 | Planejamento de experimentos | `estatistica/` | ANOVA (Tukey, premissas), MANOVA, fatorial 2^k (Lenth, curvatura), composto central (RSM) e otimização (desejabilidade, NSGA-II, TOPSIS). Sem IA; validado contra SciPy/statsmodels. Manual: `estatistica/manual.html` |
 | Ensaio de tração | [`tracao/`](tracao/README.md) | Arquivo da máquina de ensaio (Tesc/Emic e outros): faixa útil, curva tensão-deformação, E, Rp, ReH/ReL, Rm, alongamentos, Z, Hollomon (metais) e módulo pela corda (polímeros e compósitos). Manual: `tracao/manual.html` |
-| Partes comuns | `comum/` | FFT, gráficos, seleção de faixas, gravação em pasta/zip, estilos dos módulos e dos manuais |
+| Partes comuns | `comum/` | FFT, gráficos (com ajuste do tamanho do texto: "Texto dos gráficos"), seleção de faixas com barras arrastáveis, gravação em pasta/zip, estilos dos módulos e dos manuais |
+
+No topo de cada módulo há duas opções: **Já tenho o sistema de aquisição e o hardware** (segue para a etapa 1) ou **Quero saber mais sobre como montar meu hardware** (abre <https://trl7.com.br/> em nova aba).
 
 ## Executar localmente
 

@@ -32,6 +32,17 @@ const estatistica = { fatores: csv[0].slice(0, 2), resposta: csv[0][2], X: Xc, y
   b: rc.coefs.map((k) => k.coef),      // b0, T, P, T², P², T·P
   termos: rc.coefs.slice(1).map((k) => ({ rot: k.rotulo, t: Math.abs(k.t), sig: k.signif })), tcrit: qt(0.975, cc.N - cc.p),
   R2: rc.R2, R2aj: rc.R2aj, estac: { tipo: ec.tipo, xs: ec.xs, ys: ec.ys, dentro: ec.dentro } };
+// tracao: aco sintetico do modulo (formato Tesc; d0 = 6 mm, base 30 mm), faixa sugerida pelo programa
+const T = await import(R("tracao/js/analise.js"));
+log = [];
+const pt = { ...T.PADRAO, cp: { ...T.PADRAO.cp, forma: "circular", d0: 6, L0: 30 } };
+const te = T.prepararEnsaio(readFileSync(R("tracao/samples/aco_sintetico.txt")), "aco_sintetico", pt, log);
+const [k1, k2] = te.sugestao, rt = T.analisarFaixa(te, k1, k2, "aco", pt, {}, log), cv = rt.curva;
+const passo = Math.max(1, Math.floor(cv.e.length / 600)), ix = [];
+for (let i = 0; i < cv.e.length; i += passo) ix.push(i);
+const tracao = { N: te.N, Fk: ds(Array.from(te.F, (v) => v / 1000), 900), t0: te.t[0], t1: te.t[te.N - 1], faixa: [te.t[k1], te.t[k2]], nf: k2 - k1 + 1,
+  e: ix.map((i) => +(cv.e[i] * 100).toFixed(4)), s: ix.map((i) => +cv.s[i].toFixed(2)),
+  E: rt.E / 1000, Rp: rt.Rp ? rt.Rp.s : NaN, ep: rt.Rp ? rt.Rp.e * 100 : NaN, Rm: rt.sm, Agt: rt.Agt * 100, At: rt.At * 100, U: rt.U, r2: rt.fit.r2 };
 // ao lado deste script (ignorado no git), qualquer que seja a pasta de onde ele foi rodado
-writeFileSync(new URL("dados.js", import.meta.url), "window.DADOS = " + JSON.stringify({ forcas, eletrica, estatistica }) + ";\n");
-console.log(JSON.stringify({ fz: forcas.est.fz.media, teo: forcas.teo.Fc, dif: forcas.teo.dif, fdom: forcas.est.fz.fdom, Pt: eletrica.Pt, FP: eletrica.FP, st: [eletrica.statusV, eletrica.statusI], TDD: eletrica.TDD, grupos: eletrica.grupos, Se: eletrica.Se, PF: eletrica.PF, In: eletrica.In, ccd: { termos: estatistica.termos, tcrit: estatistica.tcrit, R2: estatistica.R2, estac: estatistica.estac } }));
+writeFileSync(new URL("dados.js", import.meta.url), "window.DADOS = " + JSON.stringify({ forcas, eletrica, estatistica, tracao }) + ";\n");
+console.log(JSON.stringify({ fz: forcas.est.fz.media, teo: forcas.teo.Fc, dif: forcas.teo.dif, fdom: forcas.est.fz.fdom, Pt: eletrica.Pt, FP: eletrica.FP, st: [eletrica.statusV, eletrica.statusI], TDD: eletrica.TDD, grupos: eletrica.grupos, Se: eletrica.Se, PF: eletrica.PF, In: eletrica.In, tracao: { E: tracao.E, Rp: tracao.Rp, ep: tracao.ep, Rm: tracao.Rm, Agt: tracao.Agt, At: tracao.At, n: tracao.e.length, faixa: tracao.faixa }, ccd: { termos: estatistica.termos, tcrit: estatistica.tcrit, R2: estatistica.R2, estac: estatistica.estac } }));

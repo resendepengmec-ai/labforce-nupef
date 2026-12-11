@@ -22,7 +22,7 @@ function montar(el) {
   const mudar = (k) => pintar(definirEscalaFonte(k));
   menos.addEventListener("click", () => mudar(escalaFonte() - PASSO));
   mais.addEventListener("click", () => mudar(escalaFonte() + PASSO));
-  padrao.addEventListener("click", () => mudar(1));
+  padrao.addEventListener("click", () => { mudar(1); mais.focus(); });   // o botao some em 100 %: o foco vai para A+
   el.replaceChildren(rot, menos, valor, mais, padrao);
   el.hidden = false;
   pintar(escalaFonte());

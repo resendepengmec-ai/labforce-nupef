@@ -36,16 +36,26 @@ export function aoMudarFonte(fn) {
 // A figura que saiu da tela (nova rodada) deixa de ser vigiada e libera os dados.
 // inicial: canvas ja desenhado (quem precisa de mais coisas do primeiro desenho, como a tabela).
 export function figuraViva(construir, aoTrocar, inicial) {
-  let cv = inicial || construir();
+  let cv = inicial || construir(), k = kF, visto = false, espera = null;
   const t0 = Date.now();
-  const parar = aoMudarFonte(() => {
-    if (!cv.isConnected) { if (Date.now() - t0 > 2000) parar(); return; }
+  // A figura pode entrar na tela depois do evento (gravacoes antes de mostrar): espera ate 30 s.
+  // Depois de mostrada, sair da tela desliga o vigia.
+  const refazer = () => {
+    espera = null;
+    if (!cv.isConnected) {
+      if (visto || Date.now() - t0 > 30000) parar(); else espera = setTimeout(refazer, 250);
+      return;
+    }
+    visto = true;
+    if (k === kF) return;
+    k = kF;
     const nova = construir();
     for (const a of ["role", "aria-label", "title", "tabindex", "hidden"]) { const v = cv.getAttribute(a); if (v !== null) nova.setAttribute(a, v); }
     nova.classList.add(...cv.classList);
     cv.replaceWith(nova); cv = nova;
     if (aoTrocar) Promise.resolve(aoTrocar(nova)).catch((e) => console.error(e));
-  });
+  };
+  const parar = aoMudarFonte(() => { if (!espera) refazer(); });
   return cv;
 }
 

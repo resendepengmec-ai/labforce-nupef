@@ -45,6 +45,19 @@ main { max-width: 1180px; margin: 0 auto; padding: 22px 20px 32px; }
 .titulo-pag p { margin: 6px 0 0; color: var(--cinza); max-width: 70ch; }
 
 /* ---- etapas (sequencia real do fluxo) ---------------------------------- */
+/* escolha inicial: hardware proprio ou como montar (link externo) */
+.hardware { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; gap: 10px; margin: 0 0 20px; }
+.hw-op { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; border: 1px solid var(--linha); border-left: 4px solid var(--acento); border-radius: 8px;
+  background: var(--painel); color: var(--tinta); text-decoration: none; }
+.hw-op strong { font-weight: 600; }
+.hw-op span { color: var(--cinza); font-size: .88rem; }
+.hw-op:hover, .hw-op:focus-visible { border-color: var(--acento); }
+.hw-op:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.hw-ext { border-left-style: dashed; }
+.hw-ext strong::after { content: " ↗"; color: var(--acento); }
+.hw-ou { align-self: center; color: var(--cinza); font-size: .9rem; }
+@media (max-width: 640px) { .hardware { grid-template-columns: 1fr; } .hw-ou { justify-self: center; } }
+@media print { .hardware { display: none; } }
 .etapas { list-style: none; margin: 0 0 22px; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; counter-reset: etapa; }
 .etapas li { counter-increment: etapa; border-top: 3px solid var(--linha); padding: 8px 2px 0; color: var(--cinza); font-size: .9rem; line-height: 1.25; }
 .etapas li::before { content: counter(etapa) " "; font-weight: 700; }

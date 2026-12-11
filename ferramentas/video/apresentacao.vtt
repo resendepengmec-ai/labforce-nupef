@@ -3,11 +3,11 @@ Language: pt-BR
 
 1
 00:00:00.600 --> 00:00:06.100
-LabForce NUPEF: ensaios de usinagem analisados no navegador.
+LabForce NUPEF: ensaios de fabricação analisados no navegador.
 
 2
 00:00:06.300 --> 00:00:11.100
-Dois sinais, duas análises: forças e grandezas elétricas.
+Quatro módulos: forças, grandezas elétricas, experimentos e tração.
 
 3
 00:00:11.300 --> 00:00:16.600
@@ -58,13 +58,25 @@ A análise mostra quais efeitos são significativos.
 A superfície de resposta indica a melhor condição na região ensaiada.
 
 15
-00:01:25.300 --> 00:01:28.400
-O mesmo fluxo em todos os módulos.
+00:01:25.300 --> 00:01:31.100
+No ensaio de tração, abra o arquivo da máquina e informe o corpo de prova.
 
 16
-00:01:28.600 --> 00:01:33.400
-Os resultados ficam na sua pasta; nada sai do computador.
+00:01:31.300 --> 00:01:37.600
+Ajuste as barras da faixa útil: as contas usam só os pontos entre elas.
 
 17
-00:01:33.600 --> 00:01:39.700
+00:01:37.800 --> 00:01:45.100
+A curva tensão-deformação dá o escoamento, a resistência e os alongamentos.
+
+18
+00:01:45.300 --> 00:01:48.400
+O mesmo fluxo em todos os módulos.
+
+19
+00:01:48.600 --> 00:01:53.400
+Os resultados ficam na sua pasta; nada sai do computador.
+
+20
+00:01:53.600 --> 00:01:59.700
 Outros módulos estão em desenvolvimento.

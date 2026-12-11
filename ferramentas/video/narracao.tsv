@@ -1,6 +1,6 @@
 inicio_s	texto
-0.6	LabForce NUPEF: ensaios de usinagem analisados no navegador.
-6.3	Dois sinais, duas análises: forças e grandezas elétricas.
+0.6	LabForce NUPEF: ensaios de fabricação analisados no navegador.
+6.3	Quatro módulos: forças, grandezas elétricas, experimentos e tração.
 11.3	Confira o dinamômetro: Fz é o corte, Fx o avanço, Fy a passiva.
 16.8	Abra o arquivo. Cada canal tem fator de calibração.
 22.9	Marque o início e o fim do corte estável.
@@ -13,6 +13,9 @@ inicio_s	texto
 65.3	Planejamento de experimentos: abra os dados ou gere a matriz.
 71.3	A análise mostra quais efeitos são significativos.
 77.8	A superfície de resposta indica a melhor condição na região ensaiada.
-85.3	O mesmo fluxo em todos os módulos.
-88.6	Os resultados ficam na sua pasta; nada sai do computador.
-93.6	Outros módulos estão em desenvolvimento.
+85.3	No ensaio de tração, abra o arquivo da máquina e informe o corpo de prova.
+91.3	Ajuste as barras da faixa útil: as contas usam só os pontos entre elas.
+97.8	A curva tensão-deformação dá o escoamento, a resistência e os alongamentos.
+105.3	O mesmo fluxo em todos os módulos.
+108.6	Os resultados ficam na sua pasta; nada sai do computador.
+113.6	Outros módulos estão em desenvolvimento.

@@ -8,11 +8,11 @@ const logoN = new Image(); logoN.src = "../../assets/logo-nupef.webp";   // 200 
 let CUES = [];   // legendas = texto da narracao (narracao.tsv)
 const C = {
   fundo: "#0f1722", fundo2: "#16212f", tinta: "#eef3f6", cinza: "#9fb0bd", linha: "#2a3a4b",
-  forca: "#4fb3a5", elet: "#5aa5f0", estat: "#a993f0", ifg: "#3f9e3c", verm: "#e0453a",
+  forca: "#4fb3a5", elet: "#5aa5f0", estat: "#a993f0", trac: "#e3b341", ifg: "#3f9e3c", verm: "#e0453a",
   s1: "#3b74e0", s2: "#1f9e8a", s3: "#d26a00",       // paleta validada (CVD) para 3 series
 };
 const F = "Inter, 'DejaVu Sans', sans-serif";
-export const DURACAO = 100;
+export const DURACAO = 120;
 
 // ---- utilitarios ------------------------------------------------------
 const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -132,32 +132,35 @@ function cenaAbertura(t) {                // 0 - 6 s
   ctx.stroke(); ctx.restore();
 }
 
-function cenaDois(t) {                    // 6 - 11 s
+function cenaDois(t) {                    // 6 - 11 s: os quatro modulos
   const a = fade(t, 6, 11.2, 0.6); if (a <= 0) return;
   ctx.save(); ctx.globalAlpha = a;
-  texto("Dois sinais, duas análises", W / 2, 190, { tam: 70, peso: 700, al: "center" });
+  texto("Quatro módulos, o mesmo laboratório", W / 2, 190, { tam: 66, peso: 700, al: "center" });
   const lado = (x0, cor, tit, sub, gerar, d) => {
-    const p = prog(t, 6.6 + d, 9 + d);
-    rr(x0, 300, 760, 520, 26); ctx.fillStyle = C.fundo2; ctx.fill(); ctx.strokeStyle = cor; ctx.lineWidth = 3; ctx.stroke();
-    ctx.save(); ctx.beginPath(); ctx.rect(x0 + 50, 330, 660 * p, 300); ctx.clip(); gerar(x0 + 50, 480); ctx.restore();
-    texto(tit, x0 + 50, 700, { tam: 48, peso: 700, cor });
-    texto(sub, x0 + 50, 760, { tam: 32, cor: C.cinza });
+    const p = prog(t, 6.5 + d, 8.6 + d), w = 400;
+    ctx.save(); ctx.globalAlpha *= prog(t, 6.2 + d, 6.8 + d);
+    rr(x0, 290, w, 540, 26); ctx.fillStyle = C.fundo2; ctx.fill(); ctx.strokeStyle = cor; ctx.lineWidth = 3; ctx.stroke();
+    ctx.save(); ctx.beginPath(); ctx.rect(x0 + 30, 320, (w - 60) * p, 300); ctx.clip(); gerar(x0 + 30, 470, w - 60); ctx.restore();
+    texto(tit, x0 + 30, 680, { tam: 34, peso: 700, cor, larg: w - 60 });
+    texto(sub, x0 + 30, 796, { tam: 26, cor: C.cinza, larg: w - 60 });
+    ctx.restore();
   };
-  lado(160, C.forca, "Forças de usinagem", "Dinamômetro: Fx, Fy, Fz", (x, y) => {
-    [[C.s3, 120], [C.s1, 60], [C.s2, 28]].forEach(([cor, amp]) => {
-      ctx.strokeStyle = cor; ctx.lineWidth = 4; ctx.beginPath();
-      for (let i = 0; i <= 660; i += 3) { const u = i / 660, e = u < 0.15 ? 0 : u < 0.22 ? (u - 0.15) / 0.07 : u < 0.85 ? 1 : Math.max(0, 1 - (u - 0.85) / 0.06);
-        const Y = y + 90 - e * (amp + 5 * Math.sin(i * 0.9)); i ? ctx.lineTo(x + i, Y) : ctx.moveTo(x + i, Y); }
-      ctx.stroke();
-    });
+  const linha = (cor, n, fy, x, w) => { ctx.strokeStyle = cor; ctx.lineWidth = 4; ctx.beginPath(); for (let i = 0; i <= n; i++) { const u = i / n, Y = fy(u); i ? ctx.lineTo(x + u * w, Y) : ctx.moveTo(x, Y); } ctx.stroke(); };
+  lado(100, C.forca, "Forças de usinagem", "dinamômetro: Fx, Fy, Fz", (x, y, w) => {
+    [[C.s3, 110], [C.s1, 55], [C.s2, 26]].forEach(([cor, amp]) => linha(cor, 220, (u) => {
+      const e = u < 0.15 ? 0 : u < 0.22 ? (u - 0.15) / 0.07 : u < 0.85 ? 1 : Math.max(0, 1 - (u - 0.85) / 0.06);
+      return y + 90 - e * (amp + 5 * Math.sin(u * 300)); }, x, w));
   }, 0);
-  lado(1000, C.elet, "Grandezas elétricas", "ESP32 trifásico 3F+N", (x, y) => {
-    [C.s1, C.s2, C.s3].forEach((cor, k) => {
-      ctx.strokeStyle = cor; ctx.lineWidth = 4; ctx.beginPath();
-      for (let i = 0; i <= 660; i += 3) { const Y = y - 10 + 100 * Math.sin(i / 660 * Math.PI * 6 - k * 2 * Math.PI / 3); i ? ctx.lineTo(x + i, Y) : ctx.moveTo(x + i, Y); }
-      ctx.stroke();
-    });
-  }, 0.4);
+  lado(530, C.elet, "Grandezas elétricas", "ESP32 trifásico 3F+N", (x, y, w) => {
+    [C.s1, C.s2, C.s3].forEach((cor, k) => linha(cor, 220, (u) => y - 10 + 95 * Math.sin(u * Math.PI * 5 - k * 2 * Math.PI / 3), x, w));
+  }, 0.3);
+  lado(960, C.estat, "Planejamento de experimentos", "ANOVA, fatoriais, superfície", (x, y, w) => {
+    linha(C.estat, 120, (u) => y + 100 - 360 * u * (1 - u), x, w);
+    [0.08, 0.22, 0.35, 0.5, 0.62, 0.78, 0.92].forEach((u, i) => { ctx.beginPath(); ctx.arc(x + u * w, y + 100 - 360 * u * (1 - u) + [14, -18, 10, -12, 16, -10, 12][i], 9, 0, 7); ctx.fillStyle = C.tinta; ctx.fill(); });
+  }, 0.6);
+  lado(1390, C.trac, "Ensaio de tração", "curva tensão-deformação", (x, y, w) => {
+    linha(C.trac, 220, (u) => { const s = u < 0.18 ? u / 0.18 * 0.72 : u < 0.86 ? 0.72 + 0.28 * Math.sin((u - 0.18) / 0.68 * Math.PI / 2) : 1 - (u - 0.86) * 1.6; return y + 120 - 230 * s; }, x, w);
+  }, 0.9);
   ctx.restore();
 }
 
@@ -439,7 +442,96 @@ function cenaEstatistica(t) {             // 65 - 85 s: planejamento de experime
   ctx.restore();
 }
 
-function cenaFluxo(t) {                   // 85 - 100 s
+function cenaTracao(t) {                  // 85 - 105 s: ensaio de tracao (aco sintetico do modulo)
+  const a = fade(t, 85, 105.2, 0.6); if (a <= 0) return;
+  const d = D.tracao, MOD = "ENSAIO DE TRAÇÃO";
+  ctx.save(); ctx.globalAlpha = a;
+  // (1) arquivo e corpo de prova: 85 - 91
+  const m = fade(t, 85, 91.1, 0.5);
+  if (m > 0) {
+    rotulo(MOD, C.trac, "Arquivo da máquina e corpo de prova", m);
+    ctx.save(); ctx.globalAlpha *= m;
+    // corpo de prova cilindrico com cabecas, cotas d0 e L0
+    const cx = 560, cy = 520, p = prog(t, 85.4, 86.6);
+    ctx.fillStyle = "#8696a3";
+    rr(cx - 360, cy - 70, 150, 140, 14); ctx.fill(); rr(cx + 210, cy - 70, 150, 140, 14); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(cx - 210, cy - 70); ctx.quadraticCurveTo(cx - 170, cy - 36, cx - 130, cy - 36); ctx.lineTo(cx + 130, cy - 36);
+    ctx.quadraticCurveTo(cx + 170, cy - 36, cx + 210, cy - 70); ctx.lineTo(cx + 210, cy + 70); ctx.quadraticCurveTo(cx + 170, cy + 36, cx + 130, cy + 36);
+    ctx.lineTo(cx - 130, cy + 36); ctx.quadraticCurveTo(cx - 170, cy + 36, cx - 210, cy + 70); ctx.closePath(); ctx.fill();
+    seta(cx - 375, cy, cx - 470, cy, C.trac, 8, p); seta(cx + 375, cy, cx + 470, cy, C.trac, 8, p);
+    texto("F", cx - 460, cy - 30, { tam: 40, peso: 700, cor: C.trac, alfa: p }); texto("F", cx + 435, cy - 30, { tam: 40, peso: 700, cor: C.trac, alfa: p });
+    const q = prog(t, 86.4, 87.2);
+    ctx.save(); ctx.globalAlpha *= q; ctx.strokeStyle = C.tinta; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx - 120, cy + 90); ctx.lineTo(cx + 120, cy + 90); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx - 120, cy + 76); ctx.lineTo(cx - 120, cy + 104); ctx.moveTo(cx + 120, cy + 76); ctx.lineTo(cx + 120, cy + 104); ctx.stroke(); ctx.restore();
+    texto("L0 = 30 mm", cx, cy + 140, { tam: 30, al: "center", alfa: q });
+    texto("d0 = 6 mm", cx, cy - 80, { tam: 30, al: "center", alfa: q });
+    texto("Abra o arquivo da máquina", 1150, 330, { tam: 40, peso: 600, alfa: prog(t, 86, 86.8) });
+    texto("Tesc (Emic), CSV ou TXT: tempo, alongamento e força", 1150, 384, { tam: 26, cor: C.cinza, alfa: prog(t, 86.4, 87.2) });
+    ["Metais · NBR ISO 6892-1", "Polímeros · ISO 527", "Compósitos · ASTM D3039"].forEach((s, i) => chip(1150, 450 + i * 76, s, i === 0 ? C.trac : C.cinza, prog(t, 87.2 + i * 0.4, 87.8 + i * 0.4)));
+    texto("geometria do CP: circular, retangular ou tubular", 1150, 730, { tam: 28, cor: C.cinza, alfa: prog(t, 88.8, 89.6) });
+    ctx.restore();
+  }
+  // (2) faixa util com barras ajustaveis: 91 - 97.5
+  const s = fade(t, 91, 97.6, 0.5);
+  if (s > 0) {
+    rotulo(MOD, C.trac, "Faixa útil: barras ajustáveis", s);
+    ctx.save(); ctx.globalAlpha *= s;
+    const pa = prog(t, 91.2, 93), arr = prog(t, 93.8, 95.4), b = 40 + (d.faixa[1] - 40) * arr;
+    const fx = t > 93 ? [{ a: d.faixa[0], b, cor: C.trac, rot: "f1" }] : [];
+    const R = { x: 200, y: 260, w: 1300, h: 540 };
+    const { px, py } = grafico(R, [{ y: d.Fk, cor: C.trac }], { xlim: [d.t0, d.t1], ylim: [0, 18], p: pa, faixas: fx, rotY: "força [kN]", ticksY: [0, 5, 10, 15] });
+    if (t > 93) {                    // alca na barra final, arrastada ate o ultimo ponto antes da queda
+      const X = px(b), Y = R.y + R.h / 2;
+      ctx.save(); ctx.globalAlpha *= prog(t, 93, 93.5);
+      rr(X - 14, Y - 34, 28, 68, 8); ctx.fillStyle = C.trac; ctx.fill(); ctx.strokeStyle = C.fundo; ctx.lineWidth = 3; ctx.stroke();
+      if (arr < 1) { seta(X + 30, Y, X + 110, Y, C.tinta, 5, 1); seta(X - 30, Y, X - 110, Y, C.tinta, 5, 1); }
+      ctx.restore();
+    }
+    texto("arraste as barras ou use as setas do teclado", 1540, 320, { tam: 28, cor: C.cinza, alfa: prog(t, 93.4, 94), larg: 330 });
+    const pn = prog(t, 95.6, 96.2);
+    texto(`faixa ${virg(d.faixa[0], 2)} a ${virg(d.faixa[1], 2)} s`, 1540, 520, { tam: 32, peso: 700, alfa: pn });
+    texto(`${d.nf} pontos, todos nas contas`, 1540, 566, { tam: 28, cor: C.cinza, alfa: pn, larg: 340 });
+    texto("aviso se a faixa passar da ruptura", 1540, 660, { tam: 28, cor: C.cinza, alfa: pn, larg: 340 });
+    ctx.restore();
+  }
+  // (3) curva tensao-deformacao e resultados: 97.5 - 105
+  const c = fade(t, 97.5, 105.2, 0.5);
+  if (c > 0) {
+    rotulo(MOD, C.trac, "Curva tensão-deformação", c);
+    ctx.save(); ctx.globalAlpha *= c;
+    const R = { x: 200, y: 260, w: 900, h: 560 }, xm = Math.ceil(Math.max(...d.e) / 2) * 2 + 1, ym = 650;
+    const px = (v) => R.x + v / xm * R.w, py = (v) => R.y + R.h - v / ym * R.h;
+    ctx.strokeStyle = C.linha; ctx.lineWidth = 1.5;
+    for (const v of [0, 200, 400, 600]) { ctx.beginPath(); ctx.moveTo(R.x, py(v)); ctx.lineTo(R.x + R.w, py(v)); ctx.stroke(); texto(String(v), R.x - 16, py(v), { tam: 24, cor: C.cinza, al: "right", base: "middle" }); }
+    ctx.strokeStyle = C.cinza; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(R.x, R.y); ctx.lineTo(R.x, R.y + R.h); ctx.lineTo(R.x + R.w, R.y + R.h); ctx.stroke();
+    texto("tensão [MPa]", R.x, R.y - 22, { tam: 26, cor: C.cinza }); texto("deformação [%]", R.x + R.w, R.y + R.h + 44, { tam: 26, cor: C.cinza, al: "right" });
+    const pc = prog(t, 97.8, 100), n = Math.max(2, Math.round(d.e.length * pc));
+    ctx.strokeStyle = C.trac; ctx.lineWidth = 3.5; ctx.lineJoin = "round"; ctx.beginPath();
+    for (let i = 0; i < n; i++) { const X = px(d.e[i]), Y = py(d.s[i]); i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }
+    ctx.stroke();
+    // paralela a 0,2 % e Rp; linha de Rm
+    const pr = prog(t, 100, 100.8), k = d.E * 10, e2 = 0.2 + (d.ep - 0.2) * 1.12 * pr;
+    ctx.save(); ctx.globalAlpha *= pr; ctx.strokeStyle = C.tinta; ctx.lineWidth = 2; ctx.setLineDash([10, 8]);
+    ctx.beginPath(); ctx.moveTo(px(0.2), py(0)); ctx.lineTo(px(e2), py(k * (e2 - 0.2))); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(R.x, py(d.Rm)); ctx.lineTo(R.x + R.w, py(d.Rm)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(px(d.ep), py(d.Rp), 9, 0, 7); ctx.fillStyle = C.tinta; ctx.fill();
+    texto("Rp0,2", px(d.ep) + 18, py(d.Rp) + 34, { tam: 28, peso: 700 });
+    texto("Rm", R.x + R.w - 10, py(d.Rm) - 14, { tam: 28, peso: 700, al: "right" });
+    ctx.restore();
+    cartao(1230, 260, 280, 190, "Rp0,2", String(Math.round(d.Rp)), "MPa", C.trac, prog(t, 100.6, 101.2));
+    cartao(1530, 260, 280, 190, "Rm", String(Math.round(d.Rm)), "MPa", C.trac, prog(t, 101, 101.6));
+    cartao(1230, 480, 280, 190, "Agt", virg(d.Agt, 1), "%", C.trac, prog(t, 101.4, 102), "total em Fm");
+    cartao(1530, 480, 280, 190, "At", virg(d.At, 1), "%", C.trac, prog(t, 101.8, 102.4), "total na ruptura");
+    texto("também: E, ReH/ReL, A, Z, tenacidade, Hollomon", 1230, 740, { tam: 26, cor: C.cinza, alfa: prog(t, 102.6, 103.2) });
+    texto("e a estatística dos corpos de prova", 1230, 776, { tam: 26, cor: C.cinza, alfa: prog(t, 102.6, 103.2) });
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function cenaFluxo(tv) {                  // 105 - 120 s (tempos abaixo na escala antiga, 85 - 100)
+  const t = tv - 20;
   const a = fade(t, 85, 101, 0.6); if (a <= 0) return;
   ctx.save(); ctx.globalAlpha = a;
   texto("O mesmo fluxo em todos os módulos", W / 2, 190, { tam: 64, peso: 700, al: "center" });
@@ -462,8 +554,8 @@ function cenaFluxo(t) {                   // 85 - 100 s
   const n = prog(t, 93.4, 94.2);
   if (n > 0) {
     ctx.save(); ctx.globalAlpha *= n; ctx.font = `700 30px ${F}`;
-    const mods = [["Forças de usinagem", C.forca], ["Grandezas elétricas", C.elet], ["Planejamento de experimentos", C.estat]];
-    const larg = mods.map(([s]) => ctx.measureText(s).width + 44), tot = larg.reduce((p, q) => p + q, 0) + 24 * 2;
+    const mods = [["Forças de usinagem", C.forca], ["Grandezas elétricas", C.elet], ["Planejamento de experimentos", C.estat], ["Ensaio de tração", C.trac]];
+    const larg = mods.map(([s]) => ctx.measureText(s).width + 44), tot = larg.reduce((p, q) => p + q, 0) + 24 * (mods.length - 1);
     let x = W / 2 - tot / 2;
     mods.forEach(([s, cor], i) => { chip(x, 590, s, cor, a * n * prog(t, 93.4 + i * 0.25, 94 + i * 0.25)); x += larg[i] + 24; });
     const q = prog(t, 94.6, 95.4), txt = "Outros módulos em desenvolvimento", w = (ctx.font = `700 34px ${F}`, ctx.measureText(txt).width + 150);
@@ -490,13 +582,14 @@ export function desenhar(t) {
   ctx.fillStyle = C.fundo; ctx.fillRect(0, 0, W, H);
   // barra de progresso discreta
   ctx.fillStyle = C.linha; ctx.fillRect(0, H - 8, W, 8);
-  ctx.fillStyle = t < 37 ? C.forca : t < 65 ? C.elet : t < 85 ? C.estat : C.forca; ctx.fillRect(0, H - 8, W * t / DURACAO, 8);
+  ctx.fillStyle = t < 37 ? C.forca : t < 65 ? C.elet : t < 85 ? C.estat : t < 105 ? C.trac : C.forca; ctx.fillRect(0, H - 8, W * t / DURACAO, 8);
   if (t < 6.4) cenaAbertura(t);
   if (t > 5.8 && t < 11.4) cenaDois(t);
   if (t > 10.8 && t < 37.4) cenaForcas(t);
   if (t > 36.8 && t < 65.4) cenaEletrica(t);
   if (t > 64.8 && t < 85.4) cenaEstatistica(t);
-  if (t > 84.8) cenaFluxo(t);
+  if (t > 84.8 && t < 105.4) cenaTracao(t);
+  if (t > 104.8) cenaFluxo(t);
   legendaNarracao(t);
 }
 window.desenhar = desenhar; window.DURACAO = DURACAO;
