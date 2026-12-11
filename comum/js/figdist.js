@@ -1,10 +1,9 @@
 // figdist.js - painel de distribuicao (comum aos modulos): histograma da faixa, curva da distribuicao
 // que melhor se ajusta (comum/js/distribuicao.js), normal de referencia, linha da metrica recomendada
 // e quadro com o ajuste, a metrica a usar, assimetria e curtose.
-import { painel } from "./graficos.js";
+import { painel, fonte, escalaFonte } from "./graficos.js";
 import { densidadeOriginal, valorRecomendado } from "./distribuicao.js";
 
-const FONTE = "system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
 
 // Histograma em densidade (area = 1), classes pela regra de Freedman-Diaconis (10 a 60 classes).
 // Devolve {x: centros, d: densidade, w: largura da classe, min, max}.
@@ -59,7 +58,7 @@ export function painelDistribuicao(ctx, Rp, y, d, o) {
     series.push({ x: [v.principal, v.principal], y: [0, ymax], cor: o.cor, largura: 1.8, traco: ":", rotulo: `patamares: ${vnum(v.principal)} e ${vnum(v.disp)} ${o.un}` });
     series.push({ x: [v.disp, v.disp], y: [0, ymax], cor: o.cor, largura: 1.8, traco: ":" });
   } else series.push({ x: [v.principal, v.principal], y: [0, ymax], cor: o.cor, largura: 1.8, rotulo: `${v.rot} = ${vnum(v.principal)} ${o.un}` });
-  const RODAPE = b ? 60 : 24;              // texto do ajuste abaixo do grafico (nao cobre barras nem legenda)
+  const k = escalaFonte(), RODAPE = Math.round(b ? 9 + 51 * k : 7 + 17 * k);   // k = 1: 60 e 24              // texto do ajuste abaixo do grafico (nao cobre barras nem legenda)
   const T = painel(ctx, { ...Rp, h: Rp.h - RODAPE }, {
     titulo: o.titulo || o.rot, xlabel: `${o.rot} [${o.un}]`, ylabel: `densidade [1/${o.un}]`, xlim: [xa, xb], ylim: [0, ymax], legenda: "ne",
     barras: { x: h.x, Y: [h.d], cores: [rgba(o.cor, 0.4)], rotulos: ["dados da faixa"], larg: h.w },
@@ -73,7 +72,7 @@ export function painelDistribuicao(ctx, Rp, y, d, o) {
     : [d.recomendada.porque];
   ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillStyle = "#111";
   const y0 = Rp.y + Rp.h - RODAPE + 8;
-  linhas.forEach((l, j) => { ctx.font = `${j === 0 ? "600 13px" : "12px"} ${FONTE}`; ctx.fillText(l, T.X0, y0 + j * 17, T.X1 - T.X0); });
+  linhas.forEach((l, j) => { ctx.font = j === 0 ? fonte(13, 600) : fonte(12); ctx.fillText(l, T.X0, y0 + j * 17 * k, T.X1 - T.X0); });
   ctx.restore();
   return T;
 }

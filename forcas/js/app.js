@@ -8,7 +8,7 @@ import { CAB_DIST, metricaComum, ascii } from "../../comum/js/distribuicao.js";
 import { tabelaDistribuicao, quadroMetricaComum } from "../../comum/js/figdist.js";
 import { svgModeloAtrito } from "./ilustracao.js";
 import { sprintf } from "../../comum/js/formato.js";
-import { figuraFaixas, paraPNG } from "../../comum/js/graficos.js";
+import { figuraFaixas, paraPNG, figurasVivas, aoMudarFonte } from "../../comum/js/graficos.js";
 import { temPastaDireta, criarDestino, nomeRodada, baixar, painelGravacao } from "../../comum/js/saida.js";
 import { criarSelecao, MAX_FAIXAS, MIN_AMOSTRAS } from "../../comum/js/selecao.js";
 import { criarTarefa } from "../../comum/js/tarefa.js";
@@ -103,6 +103,7 @@ function montarConfig() {
     $("graficoModelo").innerHTML = svgModeloAtrito(q, numero($("aT").value));   // so numeros entram no SVG
   };
   for (const id of ["aMu0", "aT0", "aM", "aTf", "aT"]) $(id).addEventListener("input", desenhaModelo);
+  aoMudarFonte(desenhaModelo);
   desenhaModelo();
   if (s.op) $("opAtr").checked = !!s.op.atrito;
   // o quadro da ferramenta abre quando o atrito ou a forca teorica estao marcados
@@ -363,17 +364,15 @@ async function analisarEnsaio() {
       const rotulo = c.nFaixas > 1 ? `${nome}_f${f.num}` : nome;
       const r = await chamar("analisar", { c1: f.c1, c2: f.c2, rotulo, p: c.p, op: c.op });
       for (const [arq, linhas] of Object.entries(r.arquivos)) await D.gravar(arq, linhas);
-      const figs = [];
-      if (c.op.graficos) {
-        figs.push([`${rotulo}_sinal.png`, figuraSinal(E, r)]);
-        figs.push([`${rotulo}_distribuicao.png`, figuraDistribuicao(E, r)]);
-        if (r.espectro) figs.push([`${rotulo}_espectro.png`, figuraEspectro(E, r)]);
-        for (const [arq, cv] of figs) await D.gravar(arq, await paraPNG(cv));
-      } else {
-        // sem gravar graficos: a distribuicao (e o espectro) aparecem so na tela
-        figs.push([null, figuraDistribuicao(E, r)]);
-        if (r.espectro) figs.push([null, figuraEspectro(E, r)]);
-      }
+      // figuras vivas (texto A− / A+): guardam so os dados da faixa, nao o ensaio inteiro
+      const Ef = { t: E.t.slice(r.c1, r.c2 + 1), F: Object.fromEntries(Object.entries(E.F).map(([k, v]) => [k, v.slice(r.c1, r.c2 + 1)])) };
+      const rf = { ...r, c1: 0, c2: r.c2 - r.c1 }, g = c.op.graficos;
+      // sem gravar graficos: a distribuicao (e o espectro) aparecem so na tela
+      const figs = await figurasVivas([
+        ...(g ? [[`${rotulo}_sinal.png`, () => figuraSinal(Ef, rf)]] : []),
+        [g ? `${rotulo}_distribuicao.png` : null, () => figuraDistribuicao(Ef, rf)],
+        ...(r.espectro ? [[g ? `${rotulo}_espectro.png` : null, () => figuraEspectro(Ef, rf)]] : []),
+      ], D);
       R.resumo.push(...r.linhasResumo);
       R.dist.push(...r.linhasDist);
       for (const { k } of CANAIS) R.rec[k].push(r.dist[k].recomendada.chave);
@@ -381,7 +380,7 @@ async function analisarEnsaio() {
       if (r.linhaComp) R.comp.push(r.linhaComp);
       if (r.linhaAtrito) R.atr.push(r.linhaAtrito);
       R.nomes.push(rotulo);
-      mostrarFaixa(r, figs.map((x) => x[1]));
+      mostrarFaixa(r, figs);
       await gravarResumos();
     }
   } catch (e) {

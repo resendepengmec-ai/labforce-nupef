@@ -4,7 +4,7 @@ import { PADRAO, CALIBRACOES, CAB_DADOS, VERSAO, prepararEnsaio, analisarFaixa }
 import { sprintf } from "../../comum/js/formato.js";
 import { cabecalhoResumoIEEE519 } from "./ieee519.js";
 import { cabecalhoIEEE1459 } from "./ieee1459.js";
-import { figuraFaixas, paraPNG } from "../../comum/js/graficos.js";
+import { figuraFaixas, paraPNG, figurasVivas } from "../../comum/js/graficos.js";
 import { figuraEspectro, figuraIEEE519, figuraIEEE1459, figuraDistribuicao } from "./figuras.js";
 import { CAB_DIST, metricaComum, ascii } from "../../comum/js/distribuicao.js";
 import { tabelaDistribuicao, quadroMetricaComum } from "../../comum/js/figdist.js";
@@ -216,21 +216,22 @@ async function analisarEnsaio() {
       progresso($("progEnsaio"), `Analisando faixa ${k + 1} de ${validas.length}…`); await esperar();
       const rotulo = c.nFaixas > 1 ? `${nome}_f${f.num}` : nome;
       const r = await chamar("analisar", { c1: f.c1, c2: f.c2, rotulo, p: c.p, op: c.op });
-      const figs = [];
       for (const [arq, linhas] of Object.entries(r.arquivos)) await D.gravar(arq, linhas);
+      // figuras vivas (texto A− / A+): redesenham na tela e regravam o PNG
+      const lista = [], fs0 = E.fs, t0 = t[f.c1];
       if (c.op.graficos) {
-        if (c.op.fft) figs.push([`${rotulo}_espectro.png`, figuraEspectro(r, E.fs)]);
-        if (r.q) figs.push([`${rotulo}_IEEE519.png`, figuraIEEE519(r.q, t[f.c1])]);
-        if (r.r59) figs.push([`${rotulo}_IEEE1459.png`, figuraIEEE1459(r.r59, t[f.c1])]);
-        if (r.dist) figs.push([`${rotulo}_distribuicao.png`, figuraDistribuicao(r)]);
-        for (const [arq, cv] of figs) await D.gravar(arq, await paraPNG(cv));
-      } else if (r.dist) figs.push([null, figuraDistribuicao(r)]);   // sem gravar graficos: so na tela
+        if (c.op.fft) lista.push([`${rotulo}_espectro.png`, () => figuraEspectro(r, fs0)]);
+        if (r.q) lista.push([`${rotulo}_IEEE519.png`, () => figuraIEEE519(r.q, t0)]);
+        if (r.r59) lista.push([`${rotulo}_IEEE1459.png`, () => figuraIEEE1459(r.r59, t0)]);
+        if (r.dist) lista.push([`${rotulo}_distribuicao.png`, () => figuraDistribuicao(r)]);
+      } else if (r.dist) lista.push([null, () => figuraDistribuicao(r)]);   // sem gravar graficos: so na tela
+      const figs = await figurasVivas(lista, D);
       R.matPot.push(r.linhaDados);
       if (r.linhaDist) { R.dist.push(r.linhaDist); R.rec.push(r.dist.recomendada.chave); }
       if (r.linha519) R.matQ.push(r.linha519);
       if (r.linha1459) R.mat59.push(r.linha1459);
       R.nomes.push(rotulo); R.linhasTab.push({ r, fs: E.fs });
-      mostrarFaixa(r, figs.map((x) => x[1]));
+      mostrarFaixa(r, figs);
       await gravarResumos();
     }
   } catch (e) {

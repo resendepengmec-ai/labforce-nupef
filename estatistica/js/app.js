@@ -8,7 +8,7 @@ import { ccdMatriz } from "./ccd.js";
 import { desenharFigura } from "./figuras.js";
 import { blocoSuperficie } from "./superficie3d.js";
 import { EXEMPLOS, ARQUIVOS, BIBLIOGRAFIA } from "../exemplos/exemplos.js";
-import { paraPNG } from "../../comum/js/graficos.js";
+import { paraPNG, figuraViva } from "../../comum/js/graficos.js";
 import { temPastaDireta, criarDestino, nomeRodada, baixar, painelGravacao } from "../../comum/js/saida.js";
 import { $, numero, esperar, marcarEtapa, recolher, expandir, mostrar, progresso, ligarArquivos, ligarPasta, chip, tabelaHTML } from "../../comum/js/ui.js";
 
@@ -310,6 +310,7 @@ function mostrarResultados(res) {
       if (f.eixoX) efeitos.push({ spec: f, bloco: b, reg: null });
       if (fig.tabela) b.appendChild(detalhesTabela(fig.tabela));
       const reg = { id: f.id, canvas: fig.canvas };
+      vivo(f, reg);
       if (f.eixoX) efeitos[efeitos.length - 1].reg = reg;
       d.appendChild(b); figuras.push(reg);
     }
@@ -317,6 +318,11 @@ function mostrarResultados(res) {
   }
   $("log").textContent = res.log.join("\n");
   return figuras;
+}
+
+// Figura viva (texto dos graficos A− / A+): redesenha com a mesma spec e regrava o PNG
+function vivo(spec, reg) {
+  figuraViva(() => desenharFigura(spec).canvas, (nova) => { reg.canvas = nova; return regravar([reg]); }, reg.canvas);
 }
 
 function detalhesTabela(tabela) {
@@ -348,7 +354,7 @@ function barraEixoEfeitos(spec, efeitos) {
       for (const e of efeitos) {
         e.spec.eixoX = modo;
         const nova = desenharFigura(e.spec);
-        e.bloco.replaceChild(nova.canvas, e.reg.canvas); e.reg.canvas = nova.canvas;
+        e.bloco.replaceChild(nova.canvas, e.reg.canvas); e.reg.canvas = nova.canvas; vivo(e.spec, e.reg);
         if (destino) { try { await destino.gravar(`${e.reg.id}.png`, await paraPNG(nova.canvas)); } catch (err) { console.error(err); } }
       }
       painelGrav?.concluir();

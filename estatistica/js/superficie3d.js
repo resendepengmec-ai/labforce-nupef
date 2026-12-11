@@ -6,7 +6,7 @@
 //  - com 2 fatores, os valores observados aparecem ligados a superficie por uma haste.
 // blocoSuperficie(spec, op) monta o bloco da tela: botoes 3D / curvas de nivel, giro por
 // arrasto, botoes ou setas do teclado, vista padrao e escolha do par de fatores.
-import { ticksLineares, fmtTick } from "../../comum/js/graficos.js";
+import { ticksLineares, fmtTick, aoMudarFonte } from "../../comum/js/graficos.js";
 import { num } from "./conclusoes.js";
 import { figura, valorEixo, fatia, grade, isolinha, rampa, coresFaixas, escalaCores, desenharFigura, ligarDica, texto, PALETA, TINTA, NIV } from "./figuras.js";
 
@@ -232,5 +232,7 @@ export function blocoSuperficie(spec, op = {}) {
   el.append(barra, nota, c3, fig2.canvas);
   if (op.detalhes && fig2.tabela) { det = op.detalhes(fig2.tabela); el.appendChild(det); }
   pintar(); mostrarModo("3d");
+  // texto dos graficos (A− / A+): redesenha as duas figuras e regrava; para quando o bloco sai da tela
+  const parar = aoMudarFonte(() => { if (!el.isConnected) { parar(); return; } refazer(); });
   return { el, regs: [reg3, reg2] };
 }

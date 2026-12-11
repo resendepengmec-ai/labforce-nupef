@@ -1,5 +1,5 @@
 // figuras.js - figuras do modulo de forcas: sinal da faixa, distribuicao (melhor ajuste) e espectro
-import { painel, novaFigura, serie, maxF } from "../../comum/js/graficos.js";
+import { painel, novaFigura, serie, maxF, fonte, escalaFonte } from "../../comum/js/graficos.js";
 import { painelDistribuicao, histograma, leituraForma } from "../../comum/js/figdist.js";
 
 export { histograma, leituraForma };
@@ -43,10 +43,11 @@ export function figuraEspectro(E, R) {
 // referencia, linha da metrica recomendada e quadro com o ajuste, assimetria e curtose
 export function figuraDistribuicao(E, R) {
   const W = 1200, H = 900, { c, ctx } = novaFigura(W, H);
-  ctx.fillStyle = "#111"; ctx.font = "600 15px system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.fillText(`${R.rotulo} - distribuição das forças na faixa: melhor ajuste e métrica recomendada`, W / 2, 16);
+  const topo = Math.round(30 * escalaFonte());
+  ctx.fillStyle = "#111"; ctx.font = fonte(15, 600); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(`${R.rotulo} - distribuição das forças na faixa: melhor ajuste e métrica recomendada`, W / 2, topo / 2 + 1);
   [["fx", "Fx"], ["fy", "Fy"], ["fz", "Fz"], ["fr", "Fr"]].forEach(([k, rot], i) => {
-    const Rp = { x: (i % 2) * (W / 2), y: 30 + Math.floor(i / 2) * ((H - 30) / 2), w: W / 2, h: (H - 30) / 2 };
+    const Rp = { x: (i % 2) * (W / 2), y: topo + Math.floor(i / 2) * ((H - topo) / 2), w: W / 2, h: (H - topo) / 2 };
     painelDistribuicao(ctx, Rp, E.F[k].subarray(R.c1, R.c2 + 1), R.dist[k], { rot, un: "N", cor: CORES[k] });
   });
   return c;

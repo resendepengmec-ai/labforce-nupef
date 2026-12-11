@@ -156,6 +156,14 @@ pre.log { font-family: var(--mono); font-size: .78rem; background: var(--papel);
   color: var(--acento); background: var(--painel); text-decoration: none; font-weight: 600; white-space: nowrap; }
 .bt-manual svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
 .bt-manual:hover { background: var(--acento); color: var(--acento-t); }
+/* ferramenta "Texto dos graficos" (A- / A+), comum/js/fonte.js */
+.titulo-acoes { display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; }
+.fonte-graf { display: inline-flex; align-items: center; gap: 6px; }
+.fonte-graf .fg-rot { color: var(--cinza); font-size: .9rem; margin-right: 2px; }
+.fonte-graf button { min-height: 40px; min-width: 44px; padding: 6px 10px; font-weight: 600; }
+.fonte-graf output { min-width: 4.2em; text-align: center; font-variant-numeric: tabular-nums; }
+.fonte-graf .fg-padrao { min-width: 0; font-weight: 500; }
+@media print { .fonte-graf { display: none; } }
 
 /* status da gravacao direta na pasta (forcas e eletrico) */
 .status-grav { border: 1px solid var(--linha); border-left: 4px solid var(--cinza); border-radius: 8px; padding: 10px 14px; margin: 0 0 12px; background: var(--painel); }

@@ -15,7 +15,7 @@
 // qualquer faixa maior que dt. Com el.durMin (campo da tela), o usuario
 // muda a faixa minima ali mesmo, sem voltar a configuracao; el.aoDurMin(v) guarda o valor.
 // Ensaios com impactos curtos (furacao, entrada da ferramenta) tem trechos de 0,05 s a 0,3 s.
-import { painel, desenharFaixas } from "./graficos.js";
+import { painel, desenharFaixas, aoMudarFonte } from "./graficos.js";
 import { virg, numero } from "./ui.js";
 
 export const MIN_AMOSTRAS = 3;         // duracao > dt: pelo menos 2 intervalos de amostragem
@@ -283,6 +283,7 @@ export function criarSelecao(el) {
     if (S.t[i] !== valor(ch)) { mudar(ch, S.t[i]); atualizar(true); }
   });
   window.addEventListener("resize", () => { if (S) desenhar(); });
+  aoMudarFonte(() => { if (S) desenhar(); });             // texto dos graficos (A− / A+)
   // faixa minima editavel na tela de faixas: vale para este ensaio e os seguintes da rodada
   if (el.durMin) el.durMin.addEventListener("change", () => {
     const v = numero(el.durMin.value);

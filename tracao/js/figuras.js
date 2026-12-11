@@ -30,7 +30,7 @@ export function figuraCurva(R, q, real = true) {
   const sReal = real && R.real.e.length > 1 ? [{ x: pct(R.real.e), y: R.real.s, cor: "rgb(230,120,0)", largura: 1.5, traco: "--", rotulo: "curva real (até Fm)" }] : [];
   painel(ctx, { x: 0, y: 0, w: W * 0.6, h: H }, {
     titulo: `${R.rotulo} - curva tensão-deformação`, xlabel: "ε: deformação [%]", ylabel: "σ: tensão [MPa]",
-    xlim: [Math.min(0, ...(med.length ? [Math.min(...med[0].x)] : [0])), emax * 1.05 || 1], ylim: [0, smax * 1.15 || 1], legenda: "nw",
+    xlim: [Math.min(0, ...(med.length ? [Math.min(...med[0].x)] : [0])), emax * 1.05 || 1], ylim: [0, smax * 1.15 || 1], legenda: "se",
     series: [...seriesComuns, ...sReal, ...marcas],
   });
   // detalhe: trecho elastico (pontos usados na regressao em destaque) e o limite de escoamento
@@ -64,7 +64,7 @@ export function figuraComparacao(lista, titulo) {
   let emax = 0, smax = 0;
   for (const R of lista) { emax = Math.max(emax, 100 * R.curva.e[R.curva.e.length - 1]); smax = Math.max(smax, R.sm); }
   painel(ctx, { x: 0, y: 0, w: 1100, h: 600 }, {
-    titulo, xlabel: "ε: deformação [%]", ylabel: "σ: tensão [MPa]", xlim: [0, emax * 1.05 || 1], ylim: [0, smax * 1.15 || 1], legenda: "nw",
+    titulo, xlabel: "ε: deformação [%]", ylabel: "σ: tensão [MPa]", xlim: [0, emax * 1.05 || 1], ylim: [0, smax * 1.15 || 1], legenda: "se",
     series: lista.map((R, i) => { const st = ESTILOS[i % ESTILOS.length]; return { x: pct(R.curva.e), y: R.curva.s, cor: st.cor, marca: st.marca, tam: st.tam, nMarc: 12, largura: 1.6, rotulo: R.rotulo }; }),
   });
   return c;

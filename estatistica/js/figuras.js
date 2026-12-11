@@ -8,7 +8,7 @@
 //  - linhas de 2 px, marcadores de 8 px, texto na cor da tinta; um eixo y por grafico;
 //  - dica ao passar o mouse com o valor exato e tabela com os mesmos numeros (acessibilidade).
 // desenharFigura(spec) -> {canvas, tabela: {cab, linhas de celulas}}.
-import { painel, novaFigura, ticksLineares, fmtTick } from "../../comum/js/graficos.js";
+import { painel, novaFigura, ticksLineares, fmtTick, fpx } from "../../comum/js/graficos.js";
 import { num } from "./conclusoes.js";
 
 export const PALETA = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"];
@@ -47,6 +47,7 @@ export function ligarDica(c, alvos) {
   c.addEventListener("pointerleave", () => { if (dica) dica.hidden = true; });
 }
 export function texto(ctx, t, x, y, { alinha = "left", base = "middle", tam = 13, peso = 400, cor = TINTA, fundo = false } = {}) {
+  tam = fpx(tam);                    // ferramenta A− / A+ (comum/js/graficos.js)
   ctx.save(); ctx.font = `${peso} ${tam}px ${FONTE}`; ctx.textAlign = alinha; ctx.textBaseline = base;
   if (fundo) {                       // rotulo direto sobre dados: caixa branca para nao se misturar aos pontos
     const w = ctx.measureText(t).width, x0 = alinha === "center" ? x - w / 2 : alinha === "right" ? x - w : x;
@@ -289,7 +290,7 @@ function figContorno(spec) {
     ctx.fillStyle = PALETA[1]; ctx.strokeStyle = "#fff"; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(x, y - 10); ctx.lineTo(x + 10, y); ctx.lineTo(x, y + 10); ctx.lineTo(x - 10, y); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.restore(); ctx.save();
-    const rot = `ponto estacionário (${F.ponto.rotulo})`; ctx.font = `600 13px ${FONTE}`;
+    const rot = `ponto estacionário (${F.ponto.rotulo})`; ctx.font = `600 ${fpx(13)}px ${FONTE}`;
     const lx = Math.min(x + 14, T.X1 - ctx.measureText(rot).width - 6);
     ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.fillRect(lx - 4, y - 24, ctx.measureText(rot).width + 8, 18);
     texto(ctx, rot, lx, y - 15, { peso: 600 });

@@ -4,7 +4,7 @@
 import { VERSAO, PADRAO, MATERIAIS, ROT_UN, cabResultados, prepararEnsaio, analisarFaixa, estatisticaCPs, areaInicial, ascii } from "./analise.js";
 import { figuraCurva, figuraComparacao } from "./figuras.js";
 import { sprintf } from "../../comum/js/formato.js";
-import { figuraFaixas, paraPNG } from "../../comum/js/graficos.js";
+import { figuraFaixas, paraPNG, figurasVivas, figuraViva } from "../../comum/js/graficos.js";
 import { temPastaDireta, criarDestino, nomeRodada, baixar, painelGravacao } from "../../comum/js/saida.js";
 import { criarSelecao } from "../../comum/js/selecao.js";
 import { criarTarefa } from "../../comum/js/tarefa.js";
@@ -312,9 +312,8 @@ async function analisarEnsaio() {
     R.log.push(`  CP: ${ascii(id)} | secao ${g.forma}`);
     for (const [arq, linhas] of Object.entries(r.arquivos)) await D.gravar(arq, linhas);
     const qf = { offset: c.p.offset, corda: c.p.corda, fonte: c.p.fonte, folga: c.p.folga };
-    const fig = figuraCurva(r, qf, c.op.real);
+    const [fig] = await figurasVivas([[c.op.graficos ? `${nome}_curva.png` : null, () => figuraCurva(r, qf, c.op.real)]], D);
     if (c.op.graficos) {
-      await D.gravar(`${nome}_curva.png`, await paraPNG(fig));
       await D.gravar(`${nome}_faixa.png`, await paraPNG(figuraFaixas(E.t, [{ y: E.F, cor: COR_F, rotulo: "F [N]" }], [f], `${nome} - faixa util`, "força [N]")));
     }
     r.id = id;
@@ -358,7 +357,8 @@ async function finalizarRodada() {
       for (const x of st) if (x.n) R.log.push(sprintf("  %-34s %12s %s | DP %s | CV %s %% (n = %d)", ascii(x.rot), virg(x.media, x.d).replace(",", "."), ascii(x.un), Number.isFinite(x.dp) ? x.dp.toFixed(x.d) : "-", Number.isFinite(x.cv) ? x.cv.toFixed(1) : "-", x.n));
     }
     mostrarResumo(st);
-    const cv = figuraComparacao(R.lista, `Curvas tensão-deformação da rodada (${R.lista.length} CP)`);
+    const lista = R.lista, titulo = `Curvas tensão-deformação da rodada (${lista.length} CP)`, D = R.destino, grava = cfg.op.graficos;
+    const cv = figuraViva(() => figuraComparacao(lista, titulo), grava ? async (nova) => D.gravar("comparacao.png", await paraPNG(nova)) : null);
     cv.setAttribute("role", "img"); cv.setAttribute("aria-label", "Curvas tensão-deformação de todos os corpos de prova da rodada");
     $("figResumo").replaceChildren(cv);
     if (cfg.op.graficos) { try { await R.destino.gravar("comparacao.png", await paraPNG(cv)); } catch (e) { R.log.push(`ERRO comparacao.png: ${e.message}`); } }
