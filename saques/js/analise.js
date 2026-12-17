@@ -1,6 +1,7 @@
 // analise.js - leitura do ensaio e analise da faixa util do modulo SAQUES. Roda no Web Worker
 // (comum/js/trabalho.js?m=saques) ou na propria pagina. Sem DOM.
 import { FS, CANAIS, lerAQI, lerAQM, decodificar, alinhamento, lerCNF, CAL_PADRAO, mediasJanela, cordoes, histogramas, estatistica, linhasTXT, PALAVRAS } from "./nucleo.js";
+import { PARAMETROS, classificarEnsaio, csvJanelas, nomeModo } from "./transferencia.js";
 import { sprintf } from "../../comum/js/formato.js";
 
 // Mesma versão do aplicativo Windows (repositório SAQUES, saques/__init__.py): ver saques/CLAUDE.md.
@@ -8,7 +9,8 @@ export const VERSAO = "1.0.0-rc2";
 export const RELEASE = `https://github.com/resendepengmec-ai/SAQUES/releases/download/v${VERSAO}/`;
 export const NOTAS = `https://github.com/resendepengmec-ai/SAQUES/releases/tag/v${VERSAO}`;
 export const LE_BYTES = true;             // o Worker entrega os bytes do arquivo
-export const PADRAO = { iArco: 20, dt: 1, dArame: 1.2, densidade: 8.88, vSold: null, uLim: null, iLim: null };
+// proc1/proc2: "mig" (classificar a transferência) ou "outro" (plasma, TIG...: não classificar); xDp: limiar X sem padrão
+export const PADRAO = { iArco: 20, dt: 1, dArame: 1.2, densidade: 8.88, vSold: null, uLim: null, iLim: null, proc1: "mig", proc2: "mig", xDp: null };
 
 const TROCA = { "≥": ">=", "≤": "<=", "×": "x", "·": ".", "µ": "u", "³": "3", "²": "2", "−": "-", "–": "-", "—": "-" };
 export const ascii = (s) => String(s).replace(/[≥≤×·µ³²−–—]/g, (c) => TROCA[c]).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x20-\x7e]/g, "?");
@@ -82,7 +84,13 @@ function analisarFonte(E, f, c1, c2, p) {
   for (const k of ["T", "Ta", "Tc", "Ip", "Up", "Ds", "Dd"]) hist[k] = h[k];
   const m = mediasJanela(s, f, p.dt, p.iArco, { densidade: p.densidade }, c1, c2);
   for (let j = 0; j < m.t.length; j++) m.t[j] += E.t[c1];          // tempo do registro
-  return { f, res, hist, medias: m, cord: cordoes(m, p.iArco) };
+  // caracterização da transferência (janelas de 1 s); Vm e Dm só valem em curto-circuito
+  let transf = null;
+  if ((p["proc" + f] ?? "mig") !== "outro") {
+    transf = classificarEnsaio(u.subarray(c1, c2 + 1), i.subarray(c1, c2 + 1), { ...PARAMETROS, x_dp: p.xDp ?? null }, E.t[c1]);
+    if (transf.predominante !== "curto_circuito") { res.Vm = NaN; res.Dm = NaN; }
+  }
+  return { f, res, hist, medias: m, cord: cordoes(m, p.iArco), transf };
 }
 
 // Quadro de resultados: [chave, rotulo, unidade, casas]
@@ -95,7 +103,7 @@ export const GRANDEZAS = [
 ];
 const CSV_RES = GRANDEZAS.map(([k, , un]) => `${ascii(k)}[${ascii(un)}]`);
 
-export const cabResultados = () => ["arquivo", "fonte", "t0[s]", "t1[s]", ...CSV_RES, "T_n", "T[ms]", "T_DP[ms]", "Tc[ms]", "Ta[ms]", "Ip[A]", "Up[V]", "limiar_U[V]", "limiar_I[A]"].join(";");
+export const cabResultados = () => ["arquivo", "fonte", "t0[s]", "t1[s]", ...CSV_RES, "T_n", "T[ms]", "T_DP[ms]", "Tc[ms]", "Ta[ms]", "Ip[A]", "Up[V]", "limiar_U[V]", "limiar_I[A]", "transferencia"].join(";");
 
 export function analisarFaixa(E, c1, c2, rotulo, p, op, log) {
   if (!(c2 > c1)) throw new Error("faixa vazia.");
@@ -125,6 +133,11 @@ export function analisarFaixa(E, c1, c2, rotulo, p, op, log) {
         x.uLim, x.uAlto, x.iLim, h.T.n, fx(h.T.media, 2), fx(h.T.dp, 2), fx(h.Tc.media, 2), fx(h.Ip.media, 1)));
       arquivos[`fonte${F.f}_histogramas.csv`] = ["grandeza;unidade;n;media;DP;CV[%];largura_classe", ...Object.entries(h).map(([k, v]) => `${k};${ascii(v.un)};${v.n};${fx(v.media, 4)};${fx(v.dp, 4)};${fx(v.cv, 2)};${v.larg}`)];
       arquivos[`fonte${F.f}_eventos.csv`] = linhasEventos(h);
+      if (r.transf) {
+        const T = r.transf, pct = T.percentual[T.predominante];
+        arquivos[`fonte${F.f}_transferencia.csv`] = csvJanelas(T.janelas, F.f).map(ascii);
+        log.push(ascii(`    transferencia: ${nomeModo(T.predominante)}${pct !== undefined ? ` (${fx(pct, 0)}% de ${T.com_arco} janelas com arco)` : ""}`));
+      } else log.push("    transferencia: nao classificada (outro processo)");
     }
   }
   for (const r of fontes) {
@@ -138,7 +151,8 @@ export function analisarFaixa(E, c1, c2, rotulo, p, op, log) {
   const linhas = fontes.map((r) => {
     const x = r.res, h = r.hist;
     return [ascii(rotulo), r.f, fx(t0, 4), fx(t1, 4), ...GRANDEZAS.map(([k, , , d]) => fx(x[k], d + 1)),
-      h ? h.T.n : "", fx(h?.T.media, 3), fx(h?.T.dp, 3), fx(h?.Tc.media, 3), fx(h?.Ta.media, 3), fx(h?.Ip.media, 2), fx(h?.Up.media, 2), fx(x.uLim, 3), fx(x.iLim, 2)].join(";");
+      h ? h.T.n : "", fx(h?.T.media, 3), fx(h?.T.dp, 3), fx(h?.Tc.media, 3), fx(h?.Ta.media, 3), fx(h?.Ip.media, 2), fx(h?.Up.media, 2), fx(x.uLim, 3), fx(x.iLim, 2),
+      r.transf ? r.transf.predominante : ""].join(";");
   });
   return { tipo: E.tipo, t0, t1, n: c2 - c1 + 1, fontes, arquivos, linhas };
 }

@@ -6,6 +6,7 @@ import { FS, lerCNF, CAL_PADRAO, gravarAQI, tensaoBateria } from "./nucleo.js";
 import { temCaptura, ehSaques, abrirEntrada, liberar, criarCaptura } from "./aquisicao.js";
 import { figuraInstantaneos, figuraForma, figuraUxI, figuraHistogramas, figuraMedias, desenharAoVivo, COR_FONTE } from "./figuras.js";
 import { figuraFaixas, paraPNG, figurasVivas } from "../../comum/js/graficos.js";
+import { NOMES as NOMES_MODO, LIMITES as LIMITES_TRANSF, nomeModo } from "./transferencia.js";
 import { criarDestino, nomeRodada, baixar } from "../../comum/js/saida.js";
 import { criarSelecao } from "../../comum/js/selecao.js";
 import { criarTarefa } from "../../comum/js/tarefa.js";
@@ -61,6 +62,7 @@ function montarParam() {
   document.querySelector(`input[name="limiar"][value="${manual ? "manual" : "auto"}"]`).checked = true;
   $("uLim").value = txt(s.uLim); $("iLim").value = txt(s.iLim);
   $("opGraf").checked = s.graficos !== false; $("opTxt").checked = !!s.txt;
+  $("proc1").value = s.proc1 === "outro" ? "outro" : "mig"; $("proc2").value = s.proc2 === "outro" ? "outro" : "mig"; $("xDp").value = txt(s.xDp);
   const sinc = () => { $("blocoLimiar").hidden = radio("limiar") !== "manual"; };
   document.querySelectorAll('input[name="limiar"]').forEach((r) => r.addEventListener("change", sinc)); sinc();
 }
@@ -77,9 +79,11 @@ function validarParam() {
     erros.push(...marcar("uLim", uLim === null || uLim > 0 ? "" : "Digite a tensão em V ou deixe vazio (automático)."));
     erros.push(...marcar("iLim", iLim === null || iLim > 0 ? "" : "Digite a corrente em A ou deixe vazio (automático)."));
   } else { marcar("uLim", ""); marcar("iLim", ""); }
+  const xDp = vz("xDp") ? null : n("xDp");
+  erros.push(...marcar("xDp", xDp === null || (xDp > 0 && xDp < 1000) ? "" : "Digite X em % (ex.: 10) ou deixe vazio (não calibrado)."));
   $("erroParam").textContent = erros.length ? `Corrija ${erros.length} campo(s) marcado(s) em vermelho.` : "";
   if (erros.length) { document.querySelector("#secParam [aria-invalid]")?.focus(); return null; }
-  const p = { dArame, densidade, iArco, vSold, dt: Number($("dt").value), uLim, iLim };
+  const p = { dArame, densidade, iArco, vSold, dt: Number($("dt").value), uLim, iLim, proc1: $("proc1").value, proc2: $("proc2").value, xDp };
   const op = { graficos: $("opGraf").checked, txt: $("opTxt").checked };
   salvar({ ...p, ...op });
   return { p, op };
@@ -88,6 +92,8 @@ function resumoParam(c) {
   const p = c.p, partes = [`arame ${txt(p.dArame)} mm, ${txt(p.densidade)} g/m`, `arco ≥ ${txt(p.iArco)} A`, `médias de ${txt(p.dt)} s`];
   if (p.vSold) partes.push(`${txt(p.vSold)} cm/min`);
   partes.push(p.uLim !== null || p.iLim !== null ? "limiares informados" : "limiares automáticos");
+  partes.push(p.xDp ? `X = ${txt(p.xDp)} %` : "X não calibrado");
+  for (const f of [1, 2]) if (p["proc" + f] === "outro") partes.push(`fonte ${f} sem classificação de transferência`);
   return partes.join("; ");
 }
 
@@ -233,6 +239,7 @@ async function mostrarResultados(r) {
       s.textContent = `${rot} [${un}]`; b.textContent = virg(F.res[k], dec); c.append(s, b); box.appendChild(c);
     }
     d.appendChild(box);
+    d.appendChild(blocoTransferencia(F));
     const duas = document.createElement("div"); duas.className = "duas";
     const t1 = document.createElement("table"); t1.className = "tabela";
     tabelaHTML(t1, ["Grandeza", "Valor", "Unidade"], GRANDEZAS.filter(([k]) => Number.isFinite(F.res[k])).map(([k, rot, un, dec]) => [rot, virg(F.res[k], dec), un]));
@@ -242,7 +249,11 @@ async function mostrarResultados(r) {
       tabelaHTML(t2, ["Transferência", "n", "Média", "DP", "CV [%]"], Object.entries(F.hist).map(([, v]) => [`${v.nome} [${v.un}]`, v.n, virg(v.media, 2), virg(v.dp, 2), virg(v.cv, 1)]));
       const w = envolver(t2), nota = document.createElement("p"); nota.className = "nota";
       nota.textContent = `Limiares: U = ${virg(F.res.uLim, 2)} V (curto × arco), ${virg(F.res.uAlto, 2)} V (picos); I = ${virg(F.res.iLim, 1)} A.`;
-      w.appendChild(nota); duas.appendChild(w);
+      w.appendChild(nota);
+      if (F.transf && ["pulsado", "ca", "sem_curto"].includes(F.transf.predominante)) {
+        aviso(w, `Atenção: em ${nomeModo(F.transf.predominante).toLowerCase()}, T, Tc e Ta não representam transferências de metal (o limiar de tensão cruza a forma de onda da fonte).`);
+      }
+      duas.appendChild(w);
     }
     d.appendChild(duas);
     if (F.cord.length) {
@@ -264,6 +275,46 @@ async function mostrarResultados(r) {
   }
   $("btAqi").hidden = $("btRaw").hidden = !aquisicao;
   marcarEtapa(4); mostrar($("secResultados"));
+}
+// modo de transferência de uma fonte: rótulo, motivo, linha do tempo, tabela por janela e limites
+function blocoTransferencia(F) {
+  const sec = document.createElement("section"); sec.className = "transf";
+  const h = document.createElement("h4"); h.textContent = "Modo de transferência (caracterização automática)"; sec.appendChild(h);
+  const T = F.transf;
+  if (!T) {
+    aviso(sec, T === undefined ? "Arquivo de médias (.aqm): sem sinais instantâneos, não há classificação." : "Fonte marcada como outro processo: não classificada (o classificador só vale para MIG/MAG).", "nota");
+    return sec;
+  }
+  const rot = document.createElement("p"); rot.className = "transf-rotulo";
+  const pct = T.percentual[T.predominante];
+  rot.textContent = T.janelas.length ? `${nomeModo(T.predominante)}${pct !== undefined ? ` — ${virg(pct, 0)}% das ${T.com_arco} janelas com arco` : ""}` : "Faixa menor que uma janela de 1 s: não classificada";
+  sec.appendChild(rot);
+  if (!T.janelas.length) return sec;
+  const ex = T.janelas.find((j) => j.modo === T.predominante) || T.janelas[0];
+  const mot = document.createElement("p"); mot.textContent = `Exemplo (janela de ${virg(ex.t0, 1)} s): ${ex.motivo}`; sec.appendChild(mot);
+  // linha do tempo: janelas iguais seguidas viram um trecho
+  const lt = document.createElement("ul"); lt.className = "transf-linha"; lt.setAttribute("aria-label", "Linha do tempo dos modos");
+  let ini = 0;
+  T.janelas.forEach((j, k) => {
+    const prox = T.janelas[k + 1];
+    if (prox && prox.modo === j.modo) return;
+    const li = document.createElement("li"), n = k - ini + 1;
+    li.textContent = `${virg(T.janelas[ini].t0, 1)}–${virg(j.t1, 1)} s: ${NOMES_MODO[j.modo]} (${n} ${n === 1 ? "janela" : "janelas"})`;
+    lt.appendChild(li); ini = k + 1;
+  });
+  sec.appendChild(lt);
+  const det = document.createElement("details"), sm = document.createElement("summary");
+  sm.textContent = `Medidas por janela (${T.janelas.length})`; det.appendChild(sm);
+  const t = document.createElement("table"); t.className = "tabela";
+  const pc = (x) => (Number.isFinite(x) ? `${virg(100 * x, 0)}%` : "—"), v = (x, d = 1) => (Number.isFinite(x) ? virg(x, d) : "—");
+  tabelaHTML(t, ["Início [s]", "Modo", "Fcc [%]", "Curtos/s", "DP I [%]", "P95/P10", "Pulsos/s", "Var. período [%]", "Ligados a curto", "IVcc"],
+    T.janelas.map((j) => { const m = j.medidas; return [virg(j.t0, 1), NOMES_MODO[j.modo], v(m.fcc), v(m.f_curto), v(m.dp_i), v(m.razao_i, 2), v(m.f_pulso), v(m.reg_pulso), pc(m.assoc), v(m.ivcc, 2)]; }));
+  det.appendChild(envolver(t)); sec.appendChild(det);
+  if (T.predominante !== "curto_circuito") aviso(sec, "Volume e diâmetro da gota (Vm, Dm): não aplicável — só valem em curto-circuito.", "nota");
+  const lim = document.createElement("ul"); lim.className = "nota transf-lim";
+  for (const l of LIMITES_TRANSF) { const li = document.createElement("li"); li.textContent = l; lim.appendChild(li); }
+  sec.appendChild(lim);
+  return sec;
 }
 function envolver(t) { const w = document.createElement("div"); w.className = "tabela-rolar"; w.appendChild(t); return w; }
 

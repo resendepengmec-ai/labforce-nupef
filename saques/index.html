@@ -109,6 +109,13 @@
         <label class="chk"><input type="checkbox" id="opGraf" checked> Salvar gráficos (PNG)</label>
         <label class="chk"><input type="checkbox" id="opTxt"> Exportar os sinais da faixa em TXT (formato do SAP V4)</label>
       </fieldset>
+      <fieldset>
+        <legend>Modo de transferência</legend>
+        <label class="lin">Processo da fonte 1<select id="proc1"><option value="mig">MIG/MAG (classificar)</option><option value="outro">Outro processo (não classificar)</option></select></label>
+        <label class="lin">Processo da fonte 2<select id="proc2"><option value="mig">MIG/MAG (classificar)</option><option value="outro">Outro processo (não classificar)</option></select></label>
+        <label class="lin">Limiar X do DP da corrente [%] (opcional)<input id="xDp" inputmode="decimal" placeholder="vazio: não calibrado"><span class="campo-erro" id="e-xDp"></span></label>
+        <p class="nota">X separa globular de goticular e depende de arame, gás e fonte (Resende, 2007). Não há valor padrão: sem X, esses dois modos saem como “sem curto-circuito”.</p>
+      </fieldset>
     </div>
     <p id="erroParam" class="erro" role="alert"></p>
     <div class="acoes"><button id="btParam" class="prim" type="button">Continuar</button></div>

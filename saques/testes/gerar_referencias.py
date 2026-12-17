@@ -16,12 +16,13 @@ from saques.analysis import transfer_histograms, window_stats, beads  # noqa: E4
 from saques.calibration import Calibration  # noqa: E402
 from saques.files import read_aqi, read_aqm, header_info  # noqa: E402
 from saques.protocol import decode, encode, find_alignment  # noqa: E402
+from saques.transferencia import Parametros, classificar_ensaio, faixa_arco  # noqa: E402
 
 AQUI = Path(__file__).resolve().parent
 EX = AQUI.parent / "exemplos"
 f = lambda v: None if not np.isfinite(v) else float(v)  # noqa: E731
 
-ref = {"aqi": {}, "aqm": {}}
+ref = {"aqi": {}, "aqm": {}, "transferencia": {}}
 for p in sorted(EX.glob("*.aqi")):
     sig, hdr = read_aqi(p)
     info = header_info(hdr)
@@ -42,6 +43,19 @@ for p in sorted(EX.glob("*.aqi")):
             "cordoes": [{k: f(v) for k, v in c.items()} for c in beads(ws, 20.0)][:3],
         }
     ref["aqi"][p.name] = r
+    # caracterização da transferência (js/transferencia.js): trecho com arco, janelas de 1 s
+    for src in (1, 2):
+        u, i = sig[f"U{src}"], sig[f"I{src}"]
+        a, b = faixa_arco(i)
+        if b <= a:
+            continue
+        for px, chave in ((Parametros(), ""), (Parametros(x_dp=60.0), "_x60")):
+            ce = classificar_ensaio(u[a:b], i[a:b], px)
+            ref["transferencia"][f"{p.name}|{src}{chave}"] = {
+                "faixa": [a, b], "x": px.x_dp, "predominante": ce["predominante"],
+                "percentual": {k: f(v) for k, v in ce["percentual"].items()},
+                "janelas": [{"modo": j.modo, "motivo": j.motivo, "m": {k: f(v) for k, v in j.medidas.items()}}
+                            for j in ce["janelas"]]}
 for p in sorted(EX.glob("*.aqm")):
     m, dt, info = read_aqm(p)
     ref["aqm"][p.name] = {"N": len(m[1]["Um"]), "dt": dt,

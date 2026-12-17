@@ -191,8 +191,23 @@
   <li>Um trecho só termina depois de mais de 5 amostras (1 ms) do outro lado do limiar. Assim, ruído curto não parte um curto-circuito em dois.</li>
   <li>T é o tempo entre os inícios de dois curtos seguidos; Tc é a duração do curto; Ta é o tempo de arco entre dois curtos. Os trechos cortados nas pontas da faixa ficam fora.</li>
   <li>Classes: 1 ms (T, Ta), 0,2 ms (Tc), 5 A (Ip), 1 V (Up), 5 A/ms (Ds, Dd).</li>
-  <li>Volume médio da gota: área do arame × Va × T. Diâmetro médio: diâmetro da esfera de mesmo volume.</li>
+  <li>Volume médio da gota: área do arame × Va × T. Diâmetro médio: diâmetro da esfera de mesmo volume. O módulo mostra Vm e Dm só quando o modo predominante é curto-circuito (7.5).</li>
 </ul>
+<h3>7.5 Modo de transferência (caracterização automática)</h3>
+<p>O módulo classifica cada janela de 1 s da faixa útil, por fonte, com uma regra fixa e explicável. Cada janela recebe um modo, a frase com os números que decidiram e as medidas. A fonte recebe o modo predominante: o modo de mais de 70 % das janelas com arco. Sem esse modo, o resultado é “sem predominância”. A última janela incompleta fica fora.</p>
+<p>Medidas por janela: Fcc (% do tempo em curto; curto = |U| &lt; 10 V por 2 amostras ou mais), curtos por segundo, desvio-padrão relativo da corrente (DP), fração de amostras com I &lt; −20 A e com I &gt; +20 A, P95/P10 de |I|, pulsos por segundo (subidas de |I| com histerese em 35 % e 65 % entre P10 e P95), variação local do período dos pulsos (mediana de |T<sub>k+1</sub> − T<sub>k</sub>| / T<sub>k</sub>), fração dos pulsos com curto entre 3 ms antes e 1 ms depois e IVcc = CV(Tc) + CV(Ta).</p>
+<p>A primeira regra que vale decide. Uma medida indefinida não satisfaz nenhuma regra.</p>
+<ol>
+  <li>Média de |U| &lt; 5 V ou média de |I| &lt; 20 A: <strong>sem arco</strong>.</li>
+  <li>As duas polaridades em mais de 5 % das amostras: <strong>corrente alternada</strong>.</li>
+  <li>P95/P10 ≥ 2, 20 pulsos/s ou mais, menos de 50 % dos pulsos ligados a curto e variação local do período &lt; 10 %: <strong>pulsado</strong>.</li>
+  <li>Fcc &gt; 3 % e 50 % ou mais dos pulsos ligados a curto: <strong>curto-circuito</strong> (com IVcc quando há 10 curtos ou mais).</li>
+  <li>1 curto/s ou mais: <strong>misto</strong>.</li>
+  <li>P95/P10 ≥ 2: <strong>indeterminado</strong>.</li>
+  <li>Sem limiar X: <strong>sem curto-circuito</strong> (“globular ou goticular: exige calibração”).</li>
+  <li>Com X: DP &gt; X é <strong>globular</strong>; senão, <strong>goticular</strong>.</li>
+</ol>
+<p>O Fcc de 3 % e a lógica do limiar X vêm de Resende (2007). X depende de arame, gás e fonte e não tem valor padrão: informe-o na etapa 1. Os demais limiares são escolha de protótipo, ajustados nos 11 ensaios de exemplo. O aplicativo Windows usa a mesma regra; os modos, as frases e as medidas são iguais nas duas versões.</p>
 </section>
 
 <section id="s8">
@@ -203,6 +218,7 @@
     <tr><td><code>resultados.csv</code></td><td>Uma linha por fonte: grandezas da seção 7, estatística de T, Tc, Ta, Ip e Up e limiares.</td></tr>
     <tr><td><code>fonteN_histogramas.csv</code></td><td>n, média, desvio-padrão e CV de T, Ta, Tc, Ip, Up, Ds e Dd.</td></tr>
     <tr><td><code>fonteN_eventos.csv</code></td><td>Cada transferência: T, Tc, Ta e Ip.</td></tr>
+    <tr><td><code>fonteN_transferencia.csv</code></td><td>Uma linha por janela de 1 s: modo, medidas da seção 7.5 e motivo (separador ponto e vírgula, vírgula decimal).</td></tr>
     <tr><td><code>fonteN_medias.csv</code>, <code>fonteN_cordoes.csv</code></td><td>Médias por janela e cordões.</td></tr>
     <tr><td><code>fonteN_*.png</code>, <code>faixa.png</code></td><td>Sinais, forma de onda, histogramas, U × I, médias e faixa marcada.</td></tr>
     <tr><td><code>instantaneos.txt</code></td><td>Opcional: sinais da faixa no formato de exportação do SAP V4.</td></tr>
@@ -210,7 +226,7 @@
     <tr><td><code>relatorio.txt</code></td><td>Parâmetros, origem dos dados, avisos e resumo por fonte.</td></tr>
   </tbody>
 </table></div>
-<p>Os arquivos CSV usam ponto e vírgula como separador e ponto como decimal.</p>
+<p>Os arquivos CSV usam ponto e vírgula como separador e ponto como decimal, exceto <code>fonteN_transferencia.csv</code> (vírgula decimal, igual ao aplicativo Windows). O <code>resultados.csv</code> tem a coluna <code>transferencia</code> com o modo predominante.</p>
 </section>
 
 <section id="s9">
@@ -218,7 +234,10 @@
 <ul>
   <li>A taxa de 5000 quadros por segundo vem dos ensaios gravados (ondulação de 360 Hz da rede retificada). O eixo do tempo usa 5000 Hz. Na aquisição, o módulo avisa se a taxa medida difere mais de 5 %.</li>
   <li>A aquisição pela USB no navegador depende do navegador e do sistema. A primeira aquisição de cada computador precisa da conferência do painel ao vivo (integridade 100 %, bateria plausível, taxa perto de 5000 quadros/s).</li>
-  <li>Em processos sem curto-circuito (pulsado, arco spray, corrente alternada), os histogramas de T, Tc e Ta descrevem as passagens pelos limiares, não curtos-circuitos. Use os limiares informados.</li>
+  <li>Em processos sem curto-circuito (pulsado, arco spray, corrente alternada), os histogramas de T, Tc e Ta descrevem as passagens pelos limiares, não curtos-circuitos. Use os limiares informados. Quando o modo predominante é pulsado, corrente alternada ou sem curto-circuito, o módulo mostra este aviso nos resultados.</li>
+  <li>Modo de transferência: em pulsado e corrente alternada o rótulo descreve a forma de onda imposta pela fonte, não “uma gota por pulso”. O sinal elétrico não mede diâmetro de gota nem distingue submodos: a confirmação exige filmagem de alta velocidade.</li>
+  <li>O classificador só vale para MIG/MAG. Para plasma, TIG e outros processos, escolha “outro processo” na etapa 1: a fonte 2 do exemplo <code>plasma_mig3ok</code> é plasma e sem essa escolha sai “sem curto-circuito”.</li>
+  <li><strong>Globular, goticular e misto não têm ensaio real entre os exemplos.</strong> Esses modos só foram testados com sinais sintéticos e não estão validados. Curto-circuito, pulsado e corrente alternada foram conferidos nos exemplos, com limiares ajustados nesses mesmos ensaios.</li>
   <li>O <code>.aqm</code> antigo (19 vetores) não tem os valores eficazes: o módulo usa |média| no lugar.</li>
 </ul>
 </section>
@@ -243,6 +262,8 @@
 <h2>11 Referências</h2>
 <ul class="ref">
   <li>IMC SOLDAGEM. <em>SAP – V4 + V4Ti + V4CTi: manual do sistema</em>. 4. ed. [S. l.]: IMC Soldagem, 2014. Documento do pacote de instalação do SAP V4 (itens 2.2 e 6.8). Disponível em: www.imc-soldagem.com.br.</li>
+  <li>RESENDE, A. <em>Mapeamento paramétrico da soldagem GMAW com arames de aço inoxidável ferrítico e austenítico</em>. 2007. Dissertação (Mestrado) – Universidade Federal de Minas Gerais, Belo Horizonte, 2007. Fcc, DP da corrente e limiar X. Link não conferido.</li>
+  <li>REZENDE, G. M. C. <em>et al</em>. Avaliação de uma metodologia para seleção de parâmetros em soldagem MIG/MAG por curto-circuito. <em>In</em>: CONGRESSO NACIONAL DE ENGENHARIA MECÂNICA, 6., 2010, Campina Grande. <em>Anais</em> [...]. 2010. Índice IVcc. Link não conferido.</li>
   <li>W3C. <em>Media Capture and Streams</em>. W3C Candidate Recommendation. Disponível em: https://www.w3.org/TR/mediacapture-streams/.</li>
   <li>W3C. <em>Web Audio API</em>. W3C Recommendation. Disponível em: https://www.w3.org/TR/webaudio/.</li>
   <li>NUPEF/IFG. <em>SAQUES: Sistema de Aquisição de Energia de Soldagem</em> (aplicação de mesa e relatório de engenharia reversa). Disponível em: https://github.com/resendepengmec-ai/SAQUES.</li>

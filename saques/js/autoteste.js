@@ -4,6 +4,7 @@
 // confere os histogramas com as referencias do aplicativo Windows (testes/referencias.json).
 import { FS, CANAIS, lerCNF, codificar, decodificar, alinhamento, lerAQI, gravarAQI, mediasJanela, histogramas, trechos, classes, estatistica, tensaoBateria, CAL_PADRAO } from "./nucleo.js";
 import { prepararEnsaio, analisarFaixa, PADRAO } from "./analise.js";
+import { PARAMETROS, classificar, classificarEnsaio, faixaArco, medidas } from "./transferencia.js";
 
 const CNF = "[Calibracao]\r\nAngularU1=0,00301\r\nLinearU1=0,53245\r\nAngularI1=0,01846\r\nLinearI1=1,19509\r\nAngularVaP2=,01733832\r\nAngularVz1=5,59517E-4\r\nLinearVz1=13,07361\r\nOffSet = 99944\r\n[Minimos]\r\nU1min = 2,0\r\nI1min = 5,0\r\nIarcoMin = 20,0\r\n";
 
@@ -45,6 +46,22 @@ async function todosExemplos(ok, perto, aoProgresso) {
       const r = analisarFaixa(E, E.sugestao[0], E.sugestao[1], nome, { ...PADRAO, fontes: ativas }, { graficos: false }, []);
       ok(r.fontes.length === ativas.length && ativas.every((f) => r.arquivos[`fonte${f}_medias.csv`]), `${nome}: analise da faixa e arquivos de saida`);
       if (E.tipo !== "aqi") continue;
+      // caracterizacao da transferencia: mesmos modos, frases e medidas (1e-9) do aplicativo Windows
+      for (const [chave, T] of Object.entries(R.transferencia || {})) {
+        if (!chave.startsWith(nome + "|")) continue;
+        const f = chave.split("|")[1][0], u = E.sig["U" + f], i = E.sig["I" + f], [a, b] = faixaArco(i);
+        ok(a === T.faixa[0] && b === T.faixa[1], `${chave}: trecho com arco`);
+        const c = classificarEnsaio(u.subarray(a, b), i.subarray(a, b), { ...PARAMETROS, x_dp: T.x });
+        ok(c.predominante === T.predominante && c.janelas.length === T.janelas.length, `${chave}: modo predominante ${c.predominante} != ${T.predominante}`);
+        T.janelas.forEach((j, q) => {
+          const m = c.janelas[q]; if (!m) return;
+          ok(m.modo === j.modo && m.motivo === j.motivo, `${chave} janela ${q}: ${m.modo} != ${j.modo}`);
+          for (const [k, v] of Object.entries(j.m)) {
+            if (v === null) ok(!Number.isFinite(m.medidas[k]), `${chave} janela ${q}: ${k} deveria ser indefinida`);
+            else perto(m.medidas[k], v, 1e-9, `${chave} janela ${q}: ${k}`);
+          }
+        });
+      }
       for (const [f, F] of Object.entries(ref.fontes)) {
         const h = histogramas(E.sig["U" + f], E.sig["I" + f]);
         for (const [k, v] of Object.entries(F.hist)) {
@@ -54,6 +71,35 @@ async function todosExemplos(ok, perto, aoProgresso) {
       }
     } catch (e) { ok(false, `${nome}: ${e.message}`); }
   }
+}
+
+// sinais sinteticos deterministicos para o classificador da transferencia (5000 Hz)
+function onda(seg, fn) {
+  const n = Math.round(seg * FS), u = new Float64Array(n), i = new Float64Array(n);
+  let x = 12345;                                            // gerador congruente: ruido reprodutivel em [-1, 1)
+  const rnd = () => { x = (1103515245 * x + 12345) % 2147483648; return 2 * x / 2147483648 - 1; };
+  for (let q = 0; q < n; q++) [u[q], i[q]] = fn(q, rnd);
+  return [u, i];
+}
+function testeTransferencia(ok) {
+  const modo = (s, p = PARAMETROS) => classificarEnsaio(s[0], s[1], p).predominante;
+  ok(modo(onda(3, (q) => ((q % 50) >= 40 ? [3, 250] : [22, 150]))) === "curto_circuito", "transferencia: curto-circuito sintetico");
+  ok(modo(onda(3, (q) => ((q % 50) < 10 ? [32, 350] : [22, 60]))) === "pulsado", "transferencia: pulsado sintetico");
+  ok(modo(onda(3, (q) => ((q % 84) < 42 ? [20, 150] : [-20, -150]))) === "ca", "transferencia: corrente alternada sintetica");
+  ok(modo(onda(3, (q) => ((q % 1000) >= 100 && (q % 1000) < 110 ? [3, 250] : [30, 250]))) === "misto", "transferencia: misto sintetico");
+  const glob = onda(3, (q, r) => [30, 200 * (1 + 0.2 * r())]), got = onda(3, (q, r) => [30, 250 * (1 + 0.05 * r())]);
+  ok(modo(glob) === "sem_curto" && modo(got) === "sem_curto", "transferencia: sem X, globular e goticular saem sem_curto");
+  const px = { ...PARAMETROS, x_dp: 8 };
+  ok(modo(glob, px) === "globular" && modo(got, px) === "goticular", "transferencia: com X, globular e goticular");
+  ok(classificar(new Float64Array(0), new Float64Array(0)).modo === "indeterminado" && classificarEnsaio(new Float64Array(0), new Float64Array(0)).predominante === "indeterminado", "transferencia: sinal vazio");
+  ok(classificar(...onda(0.1, () => [22, 150])).motivo.includes("janela curta"), "transferencia: janela curta");
+  const nan = onda(1, (q) => ((q % 50) >= 40 ? [3, 250] : [22, 150])); nan[1][100] = NaN;
+  ok(classificar(...nan).modo === "indeterminado", "transferencia: NaN");
+  ok(classificar(...onda(1, () => [2, 300])).modo === "sem_arco", "transferencia: curto continuo = sem arco");
+  ok(classificar(...onda(1, (q) => ((q % 50) >= 40 ? [-3, -250] : [-22, -150]))).modo === "curto_circuito", "transferencia: polaridade invertida");
+  const dip = (w) => medidas(...onda(1, (q) => [(q % 1000) >= 500 && (q % 1000) < 500 + w ? 2 : 25, 200])).n_curtos;
+  ok(dip(1) === 0 && dip(2) === 5, "transferencia: curto de 1 amostra nao conta, de 2 conta");
+  ok(classificarEnsaio(...onda(2.6, (q) => ((q % 50) >= 40 ? [3, 250] : [22, 150]))).janelas.length === 2, "transferencia: ultima janela incompleta descartada");
 }
 
 export async function autoteste({ exemplos = true, aoProgresso = null } = {}) {
@@ -126,6 +172,7 @@ export async function autoteste({ exemplos = true, aoProgresso = null } = {}) {
   ok(r.arquivos["instantaneos.txt"][0] === "0,0000E+00\t2,2000E+01\t1,5000E+02\t6,0000E+00\t1,5000E+01\t0,0000E+00\t0,0000E+00\t0,0000E+00\t0,0000E+00", "TXT no formato do SAP V4");
   const r2 = analisarFaixa(E, 0, E.N - 1, "sintetico", { ...PADRAO, fontes: [1], vSold: 30 }, { graficos: false }, []);
   perto(r2.fontes[0].res.Hl, p * 60 / 300, 1e-9, "energia por comprimento [kJ/mm]");
+  testeTransferencia(ok);
   if (exemplos) await todosExemplos(ok, perto, aoProgresso);
   return { nOK, falhas };
 }
