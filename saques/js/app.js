@@ -1,7 +1,7 @@
 // app.js - interface do modulo SAQUES: parametros, dados (exemplos, arquivo ou aquisicao pela
 // USB com a autorizacao do usuario), faixa util e resultados por fonte. Mesmo padrao dos outros
 // modulos (Web Worker, selecao de faixa, figuras vivas, resultados em .zip).
-import { VERSAO, PADRAO, GRANDEZAS, cabResultados, prepararEnsaio, analisarFaixa, ascii } from "./analise.js";
+import { VERSAO, RELEASE, NOTAS, PADRAO, GRANDEZAS, cabResultados, prepararEnsaio, analisarFaixa, ascii } from "./analise.js";
 import { FS, lerCNF, CAL_PADRAO, gravarAQI, tensaoBateria } from "./nucleo.js";
 import { temCaptura, ehSaques, abrirEntrada, liberar, criarCaptura } from "./aquisicao.js";
 import { figuraInstantaneos, figuraForma, figuraUxI, figuraHistogramas, figuraMedias, desenharAoVivo, COR_FONTE } from "./figuras.js";
@@ -371,6 +371,10 @@ async function finalizarCaptura(motivo) {
 // ------------------------------------------------------------ inicio -----
 function iniciar() {
   $("versao").textContent = `Versão ${VERSAO}.`;
+  $("lnkSetup").href = RELEASE + "SAQUES-Setup-win64.exe";
+  $("lnkPortatil").href = RELEASE + "SAQUES-portatil-win64.zip";
+  $("lnkNotas").href = NOTAS;
+  $("lnkSetup").textContent = `Baixar instalador ${VERSAO} (.exe)`;
   marcarEtapa(1); montarParam(); montarAbas(); montarCalibracao();
   if (!temCaptura) {
     $("semUsb").textContent = globalThis.isSecureContext === false

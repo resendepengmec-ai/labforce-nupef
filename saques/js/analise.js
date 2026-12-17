@@ -3,7 +3,10 @@
 import { FS, CANAIS, lerAQI, lerAQM, decodificar, alinhamento, lerCNF, CAL_PADRAO, mediasJanela, cordoes, histogramas, estatistica, linhasTXT, PALAVRAS } from "./nucleo.js";
 import { sprintf } from "../../comum/js/formato.js";
 
-export const VERSAO = "1.0.0";
+// Mesma versão do aplicativo Windows (repositório SAQUES, saques/__init__.py): ver saques/CLAUDE.md.
+export const VERSAO = "1.0.0-rc1";
+export const RELEASE = `https://github.com/resendepengmec-ai/SAQUES/releases/download/v${VERSAO}/`;
+export const NOTAS = `https://github.com/resendepengmec-ai/SAQUES/releases/tag/v${VERSAO}`;
 export const LE_BYTES = true;             // o Worker entrega os bytes do arquivo
 export const PADRAO = { iArco: 20, dt: 1, dArame: 1.2, densidade: 8.88, vSold: null, uLim: null, iLim: null };
 
