@@ -10,7 +10,7 @@ if (bt && res) {
     const t0 = performance.now();
     try {
       const { autoteste } = await import(new URL(bt.dataset.modulo, document.baseURI).href);
-      const r = await autoteste();
+      const r = await autoteste({ aoProgresso: (m) => { res.textContent = `Executando a verificação… ${m}`; } });
       const s = ((performance.now() - t0) / 1000).toFixed(1).replace(".", ",");
       if (r.falhas.length) { res.className = "res falha"; res.textContent = `FALHA: ${r.falhas.length} verificação(ões) com erro (${r.nOK} OK, ${s} s):\n- ${r.falhas.join("\n- ")}`; }
       else { res.className = "res ok"; res.textContent = `${bt.dataset.nome}: ${r.nOK} verificações OK (${s} s).`; }

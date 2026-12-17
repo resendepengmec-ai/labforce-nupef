@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Manual · SAQUES · LabForce NUPEF</title>
 <meta name="description" content="Manual técnico de uso do módulo SAQUES, Sistema de Aquisição de Energia de Soldagem (ASD-STE100 adaptado ao português).">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <script src="../comum/js/quadro.js"></script>
 <link rel="icon" href="../assets/icone.svg" type="image/svg+xml">
@@ -51,7 +51,7 @@
 <article class="doc">
 <header>
   <h1>Manual técnico de uso: SAQUES</h1>
-  <p>Módulo SAQUES (Sistema de Aquisição de Energia de Soldagem) do LabForce NUPEF, versão 1.0.0-rc1 (web e Windows). Redação conforme a ASD-STE100, adaptada ao português.</p>
+  <p>Módulo SAQUES (Sistema de Aquisição de Energia de Soldagem) do LabForce NUPEF, versão 1.0.0-rc2 (web e Windows). Redação conforme a ASD-STE100, adaptada ao português.</p>
 </header>
 
 <section id="s1">
@@ -122,10 +122,15 @@
 
 <section id="s5">
 <h2>5 Teste de verificação</h2>
-<p>Faça este teste no primeiro uso de um computador e após cada atualização do módulo. O teste usa sinais sintéticos com resultado conhecido: calibração, codificação e decodificação dos quadros, alinhamento nos 8 deslocamentos, leitura e gravação do <code>.aqi</code>, histogramas da transferência, médias e um fluxo completo.</p>
+<p>Faça este teste no primeiro uso de um computador e após cada atualização do módulo. O teste tem duas partes:</p>
+<ul>
+  <li><strong>Sinais sintéticos</strong> com resultado conhecido: calibração, codificação e decodificação dos quadros, alinhamento nos 8 deslocamentos, leitura e gravação do <code>.aqi</code>, histogramas da transferência, médias e um fluxo completo.</li>
+  <li><strong>Todos os 11 ensaios de exemplo</strong>: cada ensaio passa pelo fluxo completo da página (leitura, fontes em uso, faixa sugerida, análise e arquivos de saída). Os histogramas do ensaio inteiro são comparados com os do aplicativo Windows.</li>
+</ul>
+<p>O aplicativo Windows faz o mesmo teste com o comando <code>SAQUES.exe --autoteste</code>. O resultado fica no arquivo <code>saques_autoteste.txt</code>.</p>
 <ol class="passos">
   <li>Clique em <strong>Executar a verificação</strong>.</li>
-  <li>Aguarde o fim do teste. O tempo é menor que 5 s.</li>
+  <li>Aguarde o fim do teste. A mensagem mostra o ensaio em execução. O teste baixa os ensaios de exemplo (cerca de 24 MB) e leva menos de 1 min.</li>
   <li>Confirme que a mensagem mostra <code>SAQUES: … verificações OK</code>, sem <code>FALHA</code>.</li>
 </ol>
 <div class="verif">
@@ -247,7 +252,7 @@
 </div>
 
 <footer class="rodape">
-  <p>LabForce NUPEF, IFG Câmpus Goiânia. Módulo SAQUES (Sistema de Aquisição de Energia de Soldagem), versão 1.0.0-rc1 (web e Windows).</p>
+  <p>LabForce NUPEF, IFG Câmpus Goiânia. Módulo SAQUES (Sistema de Aquisição de Energia de Soldagem), versão 1.0.0-rc2 (web e Windows).</p>
   <div class="inst">
     <div class="logos-inst">
       <a class="logo-ifg" href="https://www.ifg.edu.br/goiania" rel="noopener noreferrer"><img src="../assets/logo-ifg-goiania.png" alt="Instituto Federal de Goiás, Câmpus Goiânia" width="52" height="72" loading="lazy"></a>

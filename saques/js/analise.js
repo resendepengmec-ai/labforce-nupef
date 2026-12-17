@@ -4,7 +4,7 @@ import { FS, CANAIS, lerAQI, lerAQM, decodificar, alinhamento, lerCNF, CAL_PADRA
 import { sprintf } from "../../comum/js/formato.js";
 
 // Mesma versão do aplicativo Windows (repositório SAQUES, saques/__init__.py): ver saques/CLAUDE.md.
-export const VERSAO = "1.0.0-rc1";
+export const VERSAO = "1.0.0-rc2";
 export const RELEASE = `https://github.com/resendepengmec-ai/SAQUES/releases/download/v${VERSAO}/`;
 export const NOTAS = `https://github.com/resendepengmec-ai/SAQUES/releases/tag/v${VERSAO}`;
 export const LE_BYTES = true;             // o Worker entrega os bytes do arquivo

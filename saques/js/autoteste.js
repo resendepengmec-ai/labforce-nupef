@@ -1,5 +1,7 @@
 // autoteste.js - verificacao do modulo SAQUES com sinais sinteticos de resposta conhecida.
 // Roda no navegador (manual, secao 5) e no Node (testes/teste_saques.js).
+// Depois dos sinteticos, roda TODOS os ensaios da pasta exemplos/ pelo fluxo completo da pagina e
+// confere os histogramas com as referencias do aplicativo Windows (testes/referencias.json).
 import { FS, CANAIS, lerCNF, codificar, decodificar, alinhamento, lerAQI, gravarAQI, mediasJanela, histogramas, trechos, classes, estatistica, tensaoBateria, CAL_PADRAO } from "./nucleo.js";
 import { prepararEnsaio, analisarFaixa, PADRAO } from "./analise.js";
 
@@ -17,7 +19,44 @@ export function curtoSintetico(seg = 2) {
   return s;
 }
 
-export async function autoteste() {
+// Le um arquivo do modulo: fetch no navegador, fs no Node (URL file:).
+async function lerArquivo(rel) {
+  const u = new URL(rel, import.meta.url);
+  if (u.protocol === "file:") { const { readFile } = await import("node:fs/promises"); return new Uint8Array(await readFile(u)); }
+  const r = await fetch(u, { cache: "no-cache" });
+  if (!r.ok) throw new Error(`${rel}: HTTP ${r.status}`);
+  return new Uint8Array(await r.arrayBuffer());
+}
+
+// Todos os ensaios de exemplo: leitura, fontes em uso, analise da faixa sugerida (como na pagina)
+// e histogramas do ensaio inteiro iguais aos do aplicativo Windows.
+async function todosExemplos(ok, perto, aoProgresso) {
+  const R = JSON.parse(new TextDecoder().decode(await lerArquivo("../testes/referencias.json")));
+  const nomes = [...Object.keys(R.aqi), ...Object.keys(R.aqm)].sort();
+  ok(nomes.length === 11, `11 ensaios de exemplo nas referencias (${nomes.length})`);
+  for (const [j, nome] of nomes.entries()) {
+    aoProgresso?.(`Ensaio ${j + 1} de ${nomes.length}: ${nome}`);
+    try {
+      const E = prepararEnsaio(await lerArquivo(`../exemplos/${nome}`), nome, { ...PADRAO }, []);
+      const ref = R.aqi[nome] || R.aqm[nome];
+      ok(E.N === ref.N, `${nome}: numero de amostras (${E.N} != ${ref.N})`);
+      const ativas = E.fontes.filter((f) => f.ativa).map((f) => f.f);
+      ok(ativas.length > 0, `${nome}: nenhuma fonte em uso`);
+      const r = analisarFaixa(E, E.sugestao[0], E.sugestao[1], nome, { ...PADRAO, fontes: ativas }, { graficos: false }, []);
+      ok(r.fontes.length === ativas.length && ativas.every((f) => r.arquivos[`fonte${f}_medias.csv`]), `${nome}: analise da faixa e arquivos de saida`);
+      if (E.tipo !== "aqi") continue;
+      for (const [f, F] of Object.entries(ref.fontes)) {
+        const h = histogramas(E.sig["U" + f], E.sig["I" + f]);
+        for (const [k, v] of Object.entries(F.hist)) {
+          ok(h[k].n === v.n, `${nome} fonte ${f}: n de ${k} (${h[k].n} != ${v.n})`);
+          if (v.media !== null) perto(h[k].media, v.media, 1e-9, `${nome} fonte ${f}: media de ${k}`);
+        }
+      }
+    } catch (e) { ok(false, `${nome}: ${e.message}`); }
+  }
+}
+
+export async function autoteste({ exemplos = true, aoProgresso = null } = {}) {
   let nOK = 0;
   const falhas = [], ok = (c, msg) => { if (c) nOK++; else falhas.push(msg); };
   const perto = (a, b, tol, msg) => ok(Math.abs(a - b) <= tol * Math.max(Math.abs(b), 1e-12), `${msg}: ${a} != ${b}`);
@@ -87,5 +126,6 @@ export async function autoteste() {
   ok(r.arquivos["instantaneos.txt"][0] === "0,0000E+00\t2,2000E+01\t1,5000E+02\t6,0000E+00\t1,5000E+01\t0,0000E+00\t0,0000E+00\t0,0000E+00\t0,0000E+00", "TXT no formato do SAP V4");
   const r2 = analisarFaixa(E, 0, E.N - 1, "sintetico", { ...PADRAO, fontes: [1], vSold: 30 }, { graficos: false }, []);
   perto(r2.fontes[0].res.Hl, p * 60 / 300, 1e-9, "energia por comprimento [kJ/mm]");
+  if (exemplos) await todosExemplos(ok, perto, aoProgresso);
   return { nOK, falhas };
 }
