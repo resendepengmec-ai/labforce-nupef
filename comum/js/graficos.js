@@ -145,7 +145,7 @@ export function painel(ctx, R, cfg) {
         const xl = px(xc - larg / 2), xr = px(xc + larg / 2), yv = py(Math.max(v, 0)), y0 = py(0);
         ctx.fillRect(xl, Math.min(yv, y0), Math.max(xr - xl - 1, 1), Math.abs(y0 - yv));
       });
-      leg.push({ rotulo: B.rotulos[s], cor: B.cores[s], barra: true });
+      if (B.rotulos[s]) leg.push({ rotulo: B.rotulos[s], cor: B.cores[s], barra: true });
     });
   }
   for (const S of cfg.series || []) {

@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual · SAQUES · LabForce NUPEF</title>
+<meta name="description" content="Manual técnico de uso do módulo SAQUES, Sistema de Aquisição de Energia de Soldagem (ASD-STE100 adaptado ao português).">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<script src="../comum/js/quadro.js"></script>
+<link rel="icon" href="../assets/icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../comum/css/modulo.css">
+<link rel="stylesheet" href="../comum/css/instituicao.css">
+<link rel="stylesheet" href="../comum/css/manual.css">
+</head>
+<body class="mod-saques">
+<header class="barra">
+  <div class="barra-in">
+    <a class="marca" href="../"><img class="logo-nupef" src="../assets/logo-nupef.webp" alt="" width="40" height="38">LabForce <span>NUPEF</span></a>
+    <span class="modulo">SAQUES: energia de soldagem</span>
+    <nav aria-label="Navegação do módulo">
+      <a href="./">Análise</a>
+      <a href="manual.html" aria-current="page">Manual</a>
+      <a href="../quem-somos.html">Quem somos</a>
+      <a href="../">Início</a>
+      <a class="bt-repo" href="https://github.com/resendepengmec-ai/labforce-nupef" rel="noopener noreferrer" title="Código-fonte no GitHub"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/><path d="m13.5 4-3 16"/></svg><span>Repositório</span></a>
+    </nav>
+    <a class="marca-ifg" href="https://www.ifg.edu.br/goiania" rel="noopener noreferrer"><img src="../assets/simbolo-ifg.png" alt="" width="27" height="36"><span>Instituto Federal de Goiás<small>Câmpus Goiânia</small></span></a>
+  </div>
+</header>
+
+<div class="manual">
+<nav class="indice" aria-label="Índice do manual">
+  <p>Índice</p>
+  <ol>
+    <li><a href="#s1">1 Escopo e aplicação</a></li>
+    <li><a href="#s2">2 Termos e símbolos</a></li>
+    <li><a href="#s3">3 Advertências e cuidados gerais</a></li>
+    <li><a href="#s4">4 Hardware e acesso à porta USB</a></li>
+    <li><a href="#s5">5 Teste de verificação</a></li>
+    <li><a href="#s6">6 Procedimento de uso</a></li>
+    <li><a href="#s7">7 Método de cálculo</a></li>
+    <li><a href="#s8">8 Resultados e arquivos</a></li>
+    <li><a href="#s9">9 Interpretação e limites</a></li>
+    <li><a href="#s10">10 Falhas e soluções</a></li>
+    <li><a href="#s11">11 Referências</a></li>
+  </ol>
+  <button id="btImprimir" class="sec imprimir" type="button">Imprimir ou salvar em PDF</button>
+</nav>
+
+<article class="doc">
+<header>
+  <h1>Manual técnico de uso: SAQUES</h1>
+  <p>Módulo SAQUES (Sistema de Aquisição de Energia de Soldagem) do LabForce NUPEF, versão web 1.0.0. Redação conforme a ASD-STE100, adaptada ao português.</p>
+</header>
+
+<section id="s1">
+<h2>1 Escopo e aplicação</h2>
+<p>Este manual dá as instruções de uso do módulo SAQUES.</p>
+<p>O módulo analisa os sinais de até duas fontes de soldagem: tensão (U), corrente (I), velocidade do arame (Va) e vazão de gás (Vz). Os dados vêm de três origens:</p>
+<ul>
+  <li><strong>Exemplos</strong>: 11 ensaios gravados com o SAP V4 (antecessor do SAQUES), carregados com o módulo na pasta <code>saques/exemplos/</code>.</li>
+  <li><strong>Arquivo</strong>: <code>.aqi</code> (sinais a 5000 amostras por segundo), <code>.aqm</code> (médias de 1 s ou 0,1 s) ou <code>.saqraw</code> (fluxo bruto da USB).</li>
+  <li><strong>Aquisição pela USB</strong>: o hardware SAQUES ligado ao computador, com a autorização do usuário para o acesso à porta.</li>
+</ul>
+<p>O módulo calcula as médias e os valores eficazes, a potência, a energia do arco, o tempo sob arco, o consumo de arame, os cordões e os histogramas da transferência metálica. O módulo funciona no navegador. Os dados não saem do computador.</p>
+<p>O módulo não faz estas tarefas:</p>
+<ul>
+  <li>Não controla a fonte de soldagem.</li>
+  <li>Não calcula o aporte térmico: a energia por comprimento não inclui o rendimento térmico do processo.</li>
+  <li>Não calcula a incerteza de medição.</li>
+</ul>
+</section>
+
+<section id="s2">
+<h2>2 Termos e símbolos</h2>
+<div class="tabela-rolar"><table>
+  <thead><tr><th>Símbolo</th><th>Termo</th><th>Unidade</th></tr></thead>
+  <tbody>
+    <tr><td>Um, Im</td><td>Tensão média e corrente média</td><td>V, A</td></tr>
+    <tr><td>Ue, Ie</td><td>Tensão eficaz e corrente eficaz (RMS)</td><td>V, A</td></tr>
+    <tr><td>P</td><td>Potência média: média de u·i amostra a amostra</td><td>kW</td></tr>
+    <tr><td>E</td><td>Energia do arco na faixa: P × duração</td><td>kJ</td></tr>
+    <tr><td>tsa</td><td>Tempo sob arco: tempo com |I| ≥ corrente mínima de arco</td><td>s</td></tr>
+    <tr><td>Va, Vz</td><td>Velocidade do arame e vazão de gás</td><td>m/min, l/min</td></tr>
+    <tr><td>T, Tc, Ta</td><td>Período de transferência, tempo de curto-circuito e tempo de arco</td><td>ms</td></tr>
+    <tr><td>Ip, Up</td><td>Picos de corrente e de tensão</td><td>A, V</td></tr>
+    <tr><td>Ds, Dd</td><td>Maiores derivadas de subida e de descida da corrente em cada pico</td><td>A/ms</td></tr>
+    <tr><td>Faixa útil</td><td>Trecho do registro usado nas contas, entre duas barras</td><td>s</td></tr>
+  </tbody>
+</table></div>
+</section>
+
+<section id="s3">
+<h2>3 Advertências e cuidados gerais</h2>
+<p class="seg seg-adv"><strong>ADVERTÊNCIA:</strong> Ligue e desligue os cabos de medição com a fonte de soldagem desligada. A tensão em vazio da fonte pode causar choque elétrico.</p>
+<p class="seg seg-cui"><strong>CUIDADO:</strong> Use o <code>SAPV4.CNF</code> da maleta que fez a aquisição. Uma calibração de outra maleta dá valores errados de tensão, corrente, arame e gás.</p>
+<p class="seg seg-cui"><strong>CUIDADO:</strong> Não use outro programa com o hardware durante a aquisição no navegador. Dois programas na mesma entrada USB interrompem o fluxo.</p>
+<p class="seg seg-nota"><strong>NOTA:</strong> Os resultados vão para um arquivo <code>.zip</code>. Baixe o <code>.zip</code> antes de fechar a aba. Na aquisição pela USB, baixe também o <code>.aqi</code>: é o registro original do ensaio.</p>
+</section>
+
+<section id="s4">
+<h2>4 Hardware e acesso à porta USB</h2>
+<p>O hardware SAQUES aparece no sistema operacional como uma entrada de áudio USB com o nome <code>IMC ENG. SAPV4.</code>. O fluxo não é som: cada quadro tem 8 palavras de 16 bits (U1, I1, Vz1, Va1 e Va2, U2, I2, Vz2 e a palavra de estado com a tensão da bateria). O hardware envia 5000 quadros por segundo.</p>
+<p>O navegador só lê a entrada depois da autorização do usuário. Este é o mesmo pedido de permissão do microfone. A autorização vale para este site. Para retirar a autorização, clique no cadeado da barra de endereço.</p>
+<ol class="passos">
+  <li>Ligue o hardware SAQUES na porta USB do computador.</li>
+  <li>Abra o módulo no Chrome ou no Edge, no computador. A página tem de abrir em <code>https</code> ou em <code>localhost</code>.</li>
+  <li>Na etapa 2, clique em <strong>Aquisição pela USB</strong>.</li>
+  <li>Em <strong>Calibração do hardware</strong>, clique em <strong>Carregar SAPV4.CNF…</strong> e escolha o arquivo da maleta. Sem arquivo, o módulo usa a calibração da maleta do NUPEF.</li>
+  <li>Clique em <strong>Autorizar o acesso ao SAQUES (USB)</strong>. No aviso do navegador, clique em <strong>Permitir</strong>.</li>
+  <li>Confirme que o dispositivo da lista tem a marca ★ e o nome <code>IMC ENG. SAPV4.</code>. Se não tiver, escolha o dispositivo correto na lista.</li>
+</ol>
+<p class="seg seg-nota"><strong>NOTA:</strong> O módulo desliga o cancelamento de eco, a supressão de ruído e o controle de ganho, e abre a entrada na taxa do dispositivo. Qualquer ganho, mistura ou reamostragem destrói os quadros. O painel ao vivo mostra a <strong>integridade dos quadros</strong>: o valor correto é 100 %.</p>
+<p class="seg seg-nota"><strong>NOTA:</strong> WebUSB não serve para este hardware: o navegador bloqueia o acesso direto às interfaces de áudio USB. Por isso o módulo usa a entrada de áudio com a autorização do usuário.</p>
+</section>
+
+<section id="s5">
+<h2>5 Teste de verificação</h2>
+<p>Faça este teste no primeiro uso de um computador e após cada atualização do módulo. O teste usa sinais sintéticos com resultado conhecido: calibração, codificação e decodificação dos quadros, alinhamento nos 8 deslocamentos, leitura e gravação do <code>.aqi</code>, histogramas da transferência, médias e um fluxo completo.</p>
+<ol class="passos">
+  <li>Clique em <strong>Executar a verificação</strong>.</li>
+  <li>Aguarde o fim do teste. O tempo é menor que 5 s.</li>
+  <li>Confirme que a mensagem mostra <code>SAQUES: … verificações OK</code>, sem <code>FALHA</code>.</li>
+</ol>
+<div class="verif">
+  <button id="btVerificar" class="prim" type="button" data-modulo="js/autoteste.js" data-nome="SAQUES">Executar a verificação</button>
+  <p id="resVerificar" class="res" role="status" aria-live="polite"></p>
+</div>
+<p class="seg seg-cui"><strong>CUIDADO:</strong> Se a mensagem mostrar <code>FALHA</code>, não use o módulo. Pressione <strong>Ctrl+F5</strong> e faça o teste outra vez. Se a falha continuar, informe o responsável pelo módulo.</p>
+<p class="seg seg-nota"><strong>NOTA:</strong> No repositório, <code>npm test</code> também compara o módulo com a aplicação de mesa SAQUES (Python) nos 11 ensaios de exemplo.</p>
+</section>
+
+<section id="s6">
+<h2>6 Procedimento de uso</h2>
+<h3>6.1 Etapa 1: parâmetros</h3>
+<ol class="passos">
+  <li>Digite o diâmetro do arame [mm] e a massa linear do arame [g/m]. Para arame de aço de 1,2 mm, a massa linear é 8,88 g/m.</li>
+  <li>Opcional: digite a velocidade de soldagem [cm/min] para obter a energia por comprimento.</li>
+  <li>Confirme a corrente mínima de arco (padrão 20 A) e o intervalo das médias (1 s ou 0,1 s).</li>
+  <li>Escolha os limiares dos histogramas: automáticos (padrão) ou informados.</li>
+  <li>Clique em <strong>Continuar</strong>.</li>
+</ol>
+<h3>6.2 Etapa 2: dados do ensaio</h3>
+<p>Escolha uma das três abas:</p>
+<ul>
+  <li><strong>Exemplos</strong>: clique num ensaio da lista.</li>
+  <li><strong>Arquivo</strong>: arraste o arquivo para a área tracejada ou clique nela.</li>
+  <li><strong>Aquisição pela USB</strong>: faça os passos da seção 4. Escolha a duração máxima e clique em <strong>Iniciar aquisição</strong>. Solde. Clique em <strong>Finalizar</strong>. A aquisição também para na duração máxima.</li>
+</ul>
+<p>Durante a aquisição, o painel ao vivo mostra a tensão e a corrente dos últimos 200 ms, a taxa medida (esperado: 5000 quadros/s), o alinhamento, a integridade dos quadros, a bateria e os valores médios.</p>
+<h3>6.3 Etapa 3: faixa útil</h3>
+<ol class="passos">
+  <li>Marque as fontes que vão para a análise. O módulo marca as fontes com arco.</li>
+  <li>Confira a faixa sugerida: do início ao fim do arco, sem 0,5 s em cada ponta (abertura e extinção do arco).</li>
+  <li>Para ajustar, arraste as barras, use as setas do teclado com o gráfico em foco (Shift: 10 amostras) ou digite os tempos na tabela. <strong>Registro inteiro</strong> põe as barras no início e no fim do registro.</li>
+  <li>Clique em <strong>Analisar</strong>.</li>
+</ol>
+<h3>6.4 Etapa 4: resultados</h3>
+<ol class="passos">
+  <li>Leia os resultados de cada fonte: quadro principal, tabela completa, histogramas, cordões e figuras.</li>
+  <li>Clique em <strong>Baixar resultados (.zip)</strong>.</li>
+  <li>Na aquisição pela USB, clique em <strong>Baixar a aquisição (.aqi)</strong>. O <code>.saqraw</code> (fluxo bruto) serve para o diagnóstico de falhas.</li>
+  <li>Para analisar outro trecho, clique em <strong>Outra faixa</strong>. Para outro ensaio, clique em <strong>Novo ensaio</strong>.</li>
+</ol>
+</section>
+
+<section id="s7">
+<h2>7 Método de cálculo</h2>
+<h3>7.1 Conversão dos valores brutos</h3>
+<p>Cada canal usa a reta da calibração: valor = bruto × Angular + Linear (chaves do <code>SAPV4.CNF</code>). Os valores abaixo dos mínimos do arquivo (<code>U1min</code>, <code>I1min</code>…) ficam iguais a zero. A vazão de gás usa um polinômio de 4.º grau quando <code>TipoSensorVazao</code> é diferente de zero.</p>
+<h3>7.2 Alinhamento dos quadros</h3>
+<p>O módulo procura a palavra de estado entre as 8 posições possíveis: os 6 bits baixos não têm uso, a bateria quase não varia e a tensão da bateria fica entre 9 V e 15 V. O módulo confere o alinhamento a cada 250 ms. Uma palavra perdida muda o alinhamento; o módulo registra um <strong>realinhamento</strong> e decodifica cada trecho com o seu alinhamento.</p>
+<h3>7.3 Médias, eficazes e energia</h3>
+<p>Na faixa útil com N amostras: Um = Σu/N, Ue = √(Σu²/N), P = Σ(u·i)/N, E = P × N/5000. O tempo sob arco conta as amostras com |I| ≥ corrente mínima de arco. O arame consumido soma Va nas amostras com arco. A massa de arame é o comprimento × a massa linear. A energia por comprimento é P × 60 / v, com v em mm/min, sem rendimento térmico.</p>
+<p>As médias ao longo do tempo usam janelas de 1 s ou 0,1 s. Um cordão começa na primeira janela com corrente média ≥ corrente mínima de arco e termina na primeira janela sem corrente.</p>
+<h3>7.4 Histogramas da transferência metálica</h3>
+<p>O método é o mesmo do SAP V4:</p>
+<ul>
+  <li>Limiar de tensão para curto × arco: média de |U| − 5 V. Limiar para os picos de tensão: média de |U| + 3 V. Limiar de corrente: média de |I|. Um limiar informado substitui o automático.</li>
+  <li>Um trecho só termina depois de mais de 5 amostras (1 ms) do outro lado do limiar. Assim, ruído curto não parte um curto-circuito em dois.</li>
+  <li>T é o tempo entre os inícios de dois curtos seguidos; Tc é a duração do curto; Ta é o tempo de arco entre dois curtos. Os trechos cortados nas pontas da faixa ficam fora.</li>
+  <li>Classes: 1 ms (T, Ta), 0,2 ms (Tc), 5 A (Ip), 1 V (Up), 5 A/ms (Ds, Dd).</li>
+  <li>Volume médio da gota: área do arame × Va × T. Diâmetro médio: diâmetro da esfera de mesmo volume.</li>
+</ul>
+</section>
+
+<section id="s8">
+<h2>8 Resultados e arquivos</h2>
+<div class="tabela-rolar"><table>
+  <thead><tr><th>Arquivo</th><th>Conteúdo</th></tr></thead>
+  <tbody>
+    <tr><td><code>resultados.csv</code></td><td>Uma linha por fonte: grandezas da seção 7, estatística de T, Tc, Ta, Ip e Up e limiares.</td></tr>
+    <tr><td><code>fonteN_histogramas.csv</code></td><td>n, média, desvio-padrão e CV de T, Ta, Tc, Ip, Up, Ds e Dd.</td></tr>
+    <tr><td><code>fonteN_eventos.csv</code></td><td>Cada transferência: T, Tc, Ta e Ip.</td></tr>
+    <tr><td><code>fonteN_medias.csv</code>, <code>fonteN_cordoes.csv</code></td><td>Médias por janela e cordões.</td></tr>
+    <tr><td><code>fonteN_*.png</code>, <code>faixa.png</code></td><td>Sinais, forma de onda, histogramas, U × I, médias e faixa marcada.</td></tr>
+    <tr><td><code>instantaneos.txt</code></td><td>Opcional: sinais da faixa no formato de exportação do SAP V4.</td></tr>
+    <tr><td><code>saques_AAAAMMDD_hhmmss.aqi</code></td><td>Aquisição pela USB, no formato <code>.aqi</code> do SAP V4.</td></tr>
+    <tr><td><code>relatorio.txt</code></td><td>Parâmetros, origem dos dados, avisos e resumo por fonte.</td></tr>
+  </tbody>
+</table></div>
+<p>Os arquivos CSV usam ponto e vírgula como separador e ponto como decimal.</p>
+</section>
+
+<section id="s9">
+<h2>9 Interpretação e limites</h2>
+<ul>
+  <li>A taxa de 5000 quadros por segundo vem dos ensaios gravados (ondulação de 360 Hz da rede retificada). O eixo do tempo usa 5000 Hz. Na aquisição, o módulo avisa se a taxa medida difere mais de 5 %.</li>
+  <li>A aquisição pela USB no navegador depende do navegador e do sistema. A primeira aquisição de cada computador precisa da conferência do painel ao vivo (integridade 100 %, bateria plausível, taxa perto de 5000 quadros/s).</li>
+  <li>Em processos sem curto-circuito (pulsado, arco spray, corrente alternada), os histogramas de T, Tc e Ta descrevem as passagens pelos limiares, não curtos-circuitos. Use os limiares informados.</li>
+  <li>O <code>.aqm</code> antigo (19 vetores) não tem os valores eficazes: o módulo usa |média| no lugar.</li>
+</ul>
+</section>
+
+<section id="s10">
+<h2>10 Falhas e soluções</h2>
+<div class="tabela-rolar"><table>
+  <thead><tr><th>Falha</th><th>Causa provável</th><th>Solução</th></tr></thead>
+  <tbody>
+    <tr><td>“Acesso negado”</td><td>A permissão foi recusada.</td><td>Clique no cadeado da barra de endereço, permita o microfone para o site e tente de novo.</td></tr>
+    <tr><td>“Nenhuma entrada USB de áudio encontrada”</td><td>Hardware desligado ou cabo solto.</td><td>Ligue o hardware, troque a porta USB e tente de novo.</td></tr>
+    <tr><td>“O dispositivo está em uso”</td><td>Outro programa usa a entrada.</td><td>Feche o outro programa (por exemplo, o SAQUES de mesa).</td></tr>
+    <tr><td>Dispositivo sem ★</td><td>A entrada aberta não é o SAQUES.</td><td>Escolha <code>IMC ENG. SAPV4.</code> na lista.</td></tr>
+    <tr><td>Integridade abaixo de 100 %, bateria fora de 9 a 15 V, alinhamento sem confiança</td><td>O sistema ou o navegador altera o fluxo (ganho, efeitos, reamostragem).</td><td>No Windows: Som ▸ Gravação ▸ SAQUES ▸ Propriedades: desligue os aprimoramentos e confirme o nível em 100 %. Use o Chrome ou o Edge atualizado. Envie o <code>.saqraw</code> ao responsável.</td></tr>
+    <tr><td>Aviso de reamostragem</td><td>O navegador abriu a entrada em outra taxa.</td><td>Use o Chrome ou o Edge atualizado. Feche outros programas que usam áudio.</td></tr>
+    <tr><td>Bateria abaixo do mínimo</td><td>Bateria da maleta descarregada.</td><td>Carregue a bateria e repita a aquisição.</td></tr>
+  </tbody>
+</table></div>
+</section>
+
+<section id="s11">
+<h2>11 Referências</h2>
+<ul class="ref">
+  <li>IMC SOLDAGEM. <em>SAP – V4 + V4Ti + V4CTi: manual do sistema</em>. 4. ed. [S. l.]: IMC Soldagem, 2014. Documento do pacote de instalação do SAP V4 (itens 2.2 e 6.8). Disponível em: www.imc-soldagem.com.br.</li>
+  <li>W3C. <em>Media Capture and Streams</em>. W3C Candidate Recommendation. Disponível em: https://www.w3.org/TR/mediacapture-streams/.</li>
+  <li>W3C. <em>Web Audio API</em>. W3C Recommendation. Disponível em: https://www.w3.org/TR/webaudio/.</li>
+  <li>NUPEF/IFG. <em>SAQUES: Sistema de Aquisição de Energia de Soldagem</em> (aplicação de mesa e relatório de engenharia reversa). Disponível em: https://github.com/resendepengmec-ai/SAQUES.</li>
+</ul>
+</section>
+</article>
+</div>
+
+<footer class="rodape">
+  <p>LabForce NUPEF, IFG Câmpus Goiânia. Módulo SAQUES (Sistema de Aquisição de Energia de Soldagem), versão web 1.0.0.</p>
+  <div class="inst">
+    <div class="logos-inst">
+      <a class="logo-ifg" href="https://www.ifg.edu.br/goiania" rel="noopener noreferrer"><img src="../assets/logo-ifg-goiania.png" alt="Instituto Federal de Goiás, Câmpus Goiânia" width="52" height="72" loading="lazy"></a>
+      <a class="logo-nupef-rod" href="../quem-somos.html"><img src="../assets/logo-nupef.webp" alt="NUPEF, Núcleo de Pesquisas em Processos de Fabricação" width="76" height="72" loading="lazy"></a>
+    </div>
+    <address><strong>Instituto Federal de Goiás · Câmpus Goiânia</strong>NUPEF, Núcleo de Pesquisa em Fabricação<br>Rua 75, nº 46, Centro, Goiânia-GO, CEP 74055-110<br>Telefone (62) 3227-2700</address>
+    <nav aria-label="Links institucionais"><a href="../quem-somos.html">Quem somos</a><a href="https://www.ifg.edu.br/goiania" rel="noopener noreferrer">ifg.edu.br/goiania</a><a href="https://ifgproduz.ifg.edu.br/informacoes-grupo/70" rel="noopener noreferrer">NUPEF no IFG Produz</a></nav>
+  </div>
+</footer>
+<script type="module" src="../comum/js/manual.js"></script>
+</body>
+</html>

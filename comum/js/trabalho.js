@@ -1,8 +1,9 @@
 // trabalho.js - Web Worker comum aos modulos: le o arquivo e analisa as faixas fora
-// da pagina, para a interface nao travar. Uso: trabalho.js?m=forcas | ?m=eletrica | ?m=tracao.
+// da pagina, para a interface nao travar. Uso: trabalho.js?m=forcas | ?m=eletrica | ?m=tracao | ?m=saques.
 // Guarda o ensaio atual (preparar) para as faixas seguintes (analisar).
 const m = new URL(self.location.href).searchParams.get("m");
-const carregando = import(m === "forcas" ? "../../forcas/js/analise.js" : m === "tracao" ? "../../tracao/js/analise.js" : "../../eletrica/js/analise.js");
+const MODULOS = { forcas: "../../forcas/js/analise.js", tracao: "../../tracao/js/analise.js", saques: "../../saques/js/analise.js" };
+const carregando = import(MODULOS[m] || "../../eletrica/js/analise.js");
 let E = null;
 
 // registrado ja, antes do import terminar: mensagens que chegam antes nao se perdem

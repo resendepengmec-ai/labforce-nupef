@@ -1,0 +1,42 @@
+/* saques.css - especificos do modulo SAQUES (o padrao vem de ../comum/css/modulo.css) */
+.mod-saques .etapas { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.grade-2c { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+/* origem dos dados: abas (controle segmentado) */
+.segmentado { display: inline-flex; flex-wrap: wrap; border: 1.5px solid var(--acento); border-radius: 10px; overflow: hidden; margin-bottom: 14px; }
+.segmentado button { border: 0; border-radius: 0; background: transparent; color: var(--acento); font-weight: 600; padding: 10px 20px; min-height: 46px; }
+.segmentado button + button { border-left: 1.5px solid var(--acento); }
+.segmentado button[aria-selected="true"] { background: var(--acento); color: var(--acento-t); }
+.segmentado button:focus-visible { outline: 3px solid var(--acento); outline-offset: -5px; }
+/* exemplos */
+.exemplos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+.exemplos button { width: 100%; height: 100%; text-align: left; display: flex; flex-direction: column; gap: 3px; background: var(--painel);
+  border: 1px solid var(--linha); border-left: 4px solid var(--acento); border-radius: 8px; padding: 10px 14px; color: var(--tinta); }
+.exemplos button:hover:not(:disabled) { border-color: var(--acento); }
+.exemplos strong { font-weight: 600; }
+.exemplos span { color: var(--cinza); font-size: .86rem; }
+.exemplos code { font-size: .82rem; color: var(--cinza); }
+/* calibracao: botao que abre o seletor de arquivo */
+label.bt-arq { position: relative; display: inline-flex; align-items: center; border: 1px solid var(--linha); border-radius: 7px; padding: 10px 18px; min-height: 44px; cursor: pointer; }
+label.bt-arq:hover { border-color: var(--acento); color: var(--acento); }
+label.bt-arq input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+label.bt-arq:focus-within { outline: 2px solid var(--acento); outline-offset: 2px; }
+/* aquisicao ao vivo */
+.captura-acoes { align-items: flex-end; }
+.lin-curta { margin: 0 !important; }
+.ao-vivo { display: grid; grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr); gap: 14px; margin-top: 12px; }
+.ao-vivo canvas { width: 100%; height: auto; border: 1px solid var(--linha); border-radius: 8px; background: #fff; }
+.painel-vivo { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; align-content: start; font-variant-numeric: tabular-nums; }
+.painel-vivo dt { color: var(--cinza); font-size: .88rem; }
+.painel-vivo dd { margin: 0; font-weight: 600; text-align: right; }
+.painel-vivo dd.ruim { color: var(--erro); }
+.painel-vivo dd.bom { color: var(--ok); }
+/* fontes analisadas */
+.fontes-sel { margin-bottom: 12px; }
+.fontes-sel #selFontes { display: flex; flex-wrap: wrap; gap: 4px 22px; }
+/* quadro de resultados por fonte */
+.destaque { display: flex; flex-wrap: wrap; gap: 8px 26px; margin: 10px 0; padding: 10px 14px; border-left: 3px solid var(--acento); background: color-mix(in srgb, var(--acento) 6%, transparent); }
+.destaque div { display: flex; flex-direction: column; }
+.destaque span { color: var(--cinza); font-size: .82rem; }
+.destaque strong { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.duas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 860px) { .ao-vivo, .duas, .grade-2c { grid-template-columns: minmax(0, 1fr); } .mod-saques .etapas { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
