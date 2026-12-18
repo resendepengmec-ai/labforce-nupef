@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desgaste de flanco · LabForce NUPEF</title>
+<meta name="description" content="Medição do desgaste de flanco (VB) e da geometria da ferramenta de corte por imagem, com referência dimensional conhecida. A imagem não sai do computador.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<script src="../comum/js/quadro.js"></script>
+<link rel="icon" href="../assets/icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../comum/css/modulo.css">
+<link rel="stylesheet" href="../comum/css/instituicao.css">
+<link rel="stylesheet" href="css/desgaste.css">
+</head>
+<body class="mod-desgaste">
+<header class="barra">
+  <div class="barra-in">
+    <a class="marca" href="../"><img class="logo-nupef" src="../assets/logo-nupef.webp" alt="" width="40" height="38">LabForce <span>NUPEF</span></a>
+    <span class="modulo">Desgaste de flanco</span>
+    <nav aria-label="Navegação do módulo">
+      <a href="./" aria-current="page">Medição</a>
+      <a href="docs/PLANO.md">Plano</a>
+      <a href="../">Início</a>
+    </nav>
+  </div>
+</header>
+
+<main id="app">
+  <div class="titulo-pag">
+    <div>
+      <h1>Desgaste de flanco (VB) e geometria da ferramenta por imagem</h1>
+      <p>Foto ou micrografia da ferramenta com uma referência de medida conhecida (papel milimetrado, barra de escala do microscópio). A imagem é processada neste navegador; nada é enviado para servidor.</p>
+    </div>
+  </div>
+  <p class="aviso previa"><strong>Prévia da interface.</strong> As medições funcionam, mas o registro por ensaio, a gravação na pasta e o manual ainda não existem. Os critérios e as zonas da norma estão marcados para conferência.</p>
+
+  <!-- 1. Ferramenta e critério -->
+  <section class="cartao" aria-labelledby="hFer">
+    <h2 id="hFer"><span class="num">1</span>Ferramenta e critério de fim de vida</h2>
+    <div class="config-ferr">
+      <fieldset class="tipo-ferr">
+        <legend>Tipo de ferramenta</legend>
+        <div class="segmentado" role="radiogroup" aria-label="Tipo de ferramenta">
+          <label><input type="radio" name="tipo" value="mono" checked><span>Monocortante<small>torneamento · ISO 3685</small></span></label>
+          <label><input type="radio" name="tipo" value="multi"><span>Multicortante<small>fresamento · ISO 8688 · furação</small></span></label>
+        </div>
+      </fieldset>
+      <label class="lin" id="rotAresta" hidden>Aresta ou dente medido<input id="nAresta" inputmode="numeric" value="1"></label>
+      <label class="lin"><span>Critério VB<sub>B</sub> [mm]</span><input id="critVBB" inputmode="decimal"></label>
+      <label class="lin"><span>Critério VB<sub>Bmax</sub> [mm]</span><input id="critVBBmax" inputmode="decimal"></label>
+    </div>
+    <p class="nota" id="notaNorma"></p>
+  </section>
+
+  <!-- 2. Medição -->
+  <section class="cartao area-trabalho" aria-labelledby="hMed">
+    <h2 id="hMed"><span class="num">2</span>Imagem, escala e medição</h2>
+    <p id="instrucao" class="instrucao" aria-live="polite"></p>
+    <div class="trabalho">
+      <div class="ferramentas" role="toolbar" aria-label="Ferramentas de medição" aria-orientation="vertical">
+        <p class="grupo-rot">Referência</p>
+        <button type="button" class="ferr" data-ferr="escala"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17h18M3 13v8M21 13v8M8 17v-3M13 17v-3M18 17v-3"/></svg>Escala</button>
+        <button type="button" class="ferr" data-ferr="aresta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18"/><path d="M5 7v12h14V7" opacity=".45"/></svg>Aresta de corte</button>
+        <p class="grupo-rot">Desgaste</p>
+        <button type="button" class="ferr" data-ferr="vb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18"/><path d="M3 5v5q4 2 9 1t9 1V5"/><path d="M12 5v6"/></svg>VB (pontos)</button>
+        <p class="grupo-rot">Geometria</p>
+        <button type="button" class="ferr" data-ferr="linear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20L20 4M4 15v5h5M15 4h5v5"/></svg>Linear</button>
+        <button type="button" class="ferr" data-ferr="angulo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20L20 20M4 20L16 6"/><path d="M11 20a7 7 0 0 0-2-5"/></svg>Ângulo</button>
+        <button type="button" class="ferr" data-ferr="raio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V12a8 8 0 0 1 8-8h8"/><path d="M12 12L6 6" stroke-dasharray="2 2"/></svg>Raio</button>
+        <p class="grupo-rot">Vista</p>
+        <button type="button" class="ferr" data-ferr="mover"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>Mover / ajustar ponto</button>
+        <div class="zoom-bt">
+          <button type="button" id="btZoomMais" aria-label="Aproximar" title="Aproximar (+)">+</button>
+          <button type="button" id="btZoomMenos" aria-label="Afastar" title="Afastar (−)">−</button>
+          <button type="button" id="btAjustar" title="Imagem inteira (0)">Ajustar</button>
+        </div>
+        <button type="button" id="btDesfazer" class="sec" title="Ctrl+Z">Desfazer</button>
+      </div>
+
+      <div class="vista">
+        <div class="soltar-img" id="soltarImg">
+          <canvas id="cv" tabindex="0" aria-label="Imagem da ferramenta. Clique para marcar pontos com a ferramenta escolhida. Setas movem o ponto selecionado; com Shift, 10 pixels."></canvas>
+          <div class="vazio" id="vazio">
+            <p><strong>Arraste a imagem aqui</strong> ou use <em>Abrir imagem</em>.</p>
+            <p class="nota">JPG, PNG ou WebP. Fotografe com a referência no mesmo plano do flanco e a câmera perpendicular a ele.</p>
+          </div>
+        </div>
+        <p class="estado" id="estado" aria-live="off"></p>
+      </div>
+
+      <aside class="painel" aria-label="Escala e resultados">
+        <div class="bloco">
+          <h3>Imagem</h3>
+          <div class="acoes">
+            <label class="bt-arq sec">Abrir imagem<input type="file" id="arqImg" accept="image/png,image/jpeg,image/webp" hidden></label>
+            <button type="button" id="btExemplo" class="lnk">Carregar exemplo</button>
+          </div>
+          <p class="nota" id="infoImg">Nenhuma imagem.</p>
+        </div>
+        <div class="bloco">
+          <h3>Escala</h3>
+          <label class="lin">Distância entre os 2 pontos da escala [mm]<input id="escMm" inputmode="decimal" value="1"></label>
+          <p class="info" id="infoEsc">Sem escala: as medidas ficam em pixels.</p>
+          <p class="nota" id="infoRes"></p>
+        </div>
+        <div class="bloco">
+          <h3>Desgaste de flanco</h3>
+          <div class="zonas" role="radiogroup" aria-label="Zona do próximo ponto de VB">
+            <span>Zona do próximo ponto:</span>
+            <label><input type="radio" name="zona" value="C"> C</label>
+            <label><input type="radio" name="zona" value="B" checked> B</label>
+            <label><input type="radio" name="zona" value="N"> N</label>
+          </div>
+          <table class="tabela res-vb" id="tabVB"></table>
+          <div id="situacao"></div>
+        </div>
+        <div class="bloco">
+          <h3>Geometria</h3>
+          <ul class="lista-med" id="listaMed"></ul>
+          <button type="button" id="btConcluirRaio" class="sec" hidden>Concluir raio</button>
+        </div>
+        <div class="acoes">
+          <button type="button" id="btCSV" class="sec">Baixar CSV</button>
+          <button type="button" id="btPNG" class="sec">Baixar imagem medida</button>
+        </div>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<footer class="rodape">
+  <p>NUPEF, IFG Câmpus Goiânia. Prévia do módulo de desgaste de flanco. A medida por imagem depende da referência estar no mesmo plano do flanco: veja o plano de ação.</p>
+  <p id="versao"></p>
+</footer>
+<script type="module" src="js/previa.js"></script>
+</body>
+</html>
