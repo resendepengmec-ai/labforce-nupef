@@ -60,7 +60,8 @@ Mesmo padrão dos outros módulos: HTML + JavaScript sem bundler, núcleo sem DO
 ```
 desgaste/
   index.html            tela (prévia)
-  manual.html           manual técnico ASD-STE100 (fase 3)
+  manual.html           manual técnico ASD-STE100
+  js/verificacao.js     verificação do manual (geometria + ensaio)
   css/desgaste.css
   js/geometria.js       núcleo: escala, distância, ângulo, círculo, VB, critérios, incerteza (sem DOM)
   js/autoteste.js       verificação (Node e navegador)
@@ -106,7 +107,7 @@ Interação (WCAG 2.2): tudo por **clique simples**, sem arrasto obrigatório; p
 | 0 (esta) | Plano, núcleo de geometria com testes, prévia funcional, exemplo sintético | `npm test` passa; a prévia mede o exemplo e reproduz os valores verdadeiros (VB<sub>C</sub> 0,350; VB<sub>Bmax</sub> 0,300; VB<sub>N</sub> 0,500; r<sub>ε</sub> 0,800 mm) |
 | 1 | **Feito:** plano da referência com correção pinhole; escala direta (µm/px); redução de imagens acima de 40 MP; SHA-256 da imagem; multicortante pela ISO 8688-2 (classes VB1/VB2/VB3, registro por dente, critérios entre dentes); 17 verificações novas. **Pendente (depende de material):** zonas e critérios na ISO 3685 completa; ISO 8688-1; validação com foto real medida também no microscópio | Textos e valores sem [A CONFIRMAR]; teste com uma foto real medida também no microscópio |
 | 2 | **Feito:** registro do ensaio (seção 5, item 7): paradas com tempo, comprimento ou volume; JSON na pasta com .bak, PNG por parada, curva CSV e PNG; cópia no navegador contra arquivo antigo; Firefox por download/abertura com aviso ao fechar; fim de vida interpolado; 20 verificações novas e teste no navegador (Chromium com pasta simulada e modo sem gravação direta). **Pendente:** leitura pelo módulo de vida (não existe ainda) | Retomar um ensaio após fechar o navegador (feito); arquivo lido pelo módulo de vida |
-| 3 | Manual técnico (montagem da foto, referência no plano, procedimento, limites); entrada na página inicial e no vídeo | Manual revisado pelo NUPEF |
+| 3 | **Feito:** manual técnico `desgaste/manual.html` (montagem da foto, referência no plano, resolução, procedimento, ensaio, método de cálculo, falhas) com a verificação no navegador; entrada na página inicial. **Pendente:** revisão pelo NUPEF; trecho no vídeo de apresentação | Manual revisado pelo NUPEF |
 | 4 | Retificação de perspectiva pelo papel milimetrado; ajuda opcional para achar a borda (gradiente) sem substituir o clique | Erro da retificação abaixo de 1 % num quadriculado de teste fotografado inclinado |
 
 ## 7. Validação

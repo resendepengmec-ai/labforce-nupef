@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual · Desgaste de flanco · LabForce NUPEF</title>
+<meta name="description" content="Manual técnico de uso do módulo de desgaste de flanco por imagem (ASD-STE100 adaptado ao português).">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<script src="../comum/js/quadro.js"></script>
+<link rel="icon" href="../assets/icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../comum/css/modulo.css">
+<link rel="stylesheet" href="../comum/css/instituicao.css">
+<link rel="stylesheet" href="../comum/css/manual.css">
+</head>
+<body class="mod-desgaste">
+<header class="barra">
+  <div class="barra-in">
+    <a class="marca" href="../"><img class="logo-nupef" src="../assets/logo-nupef.webp" alt="" width="40" height="38">LabForce <span>NUPEF</span></a>
+    <span class="modulo">Desgaste de flanco</span>
+    <nav aria-label="Navegação do módulo">
+      <a href="./">Medição</a>
+      <a href="manual.html" aria-current="page">Manual</a>
+      <a href="../quem-somos.html">Quem somos</a>
+      <a href="../">Início</a>
+      <a class="bt-repo" href="https://github.com/resendepengmec-ai/labforce-nupef" rel="noopener noreferrer" title="Código-fonte no GitHub"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/><path d="m13.5 4-3 16"/></svg><span>Repositório</span></a>
+    </nav>
+    <a class="marca-ifg" href="https://www.ifg.edu.br/goiania" rel="noopener noreferrer"><img src="../assets/simbolo-ifg.png" alt="" width="27" height="36"><span>Instituto Federal de Goiás<small>Câmpus Goiânia</small></span></a>
+  </div>
+</header>
+
+<div class="manual">
+<nav class="indice" aria-label="Índice do manual">
+  <p>Índice</p>
+  <ol>
+    <li><a href="#s1">1 Escopo e aplicação</a></li>
+    <li><a href="#s2">2 Termos e símbolos</a></li>
+    <li><a href="#s3">3 Advertências e cuidados gerais</a></li>
+    <li><a href="#s4">4 Imagem de entrada</a></li>
+    <li><a href="#s5">5 Teste de verificação</a></li>
+    <li><a href="#s6">6 Procedimento de uso</a></li>
+    <li><a href="#s7">7 Ensaio: paradas e fim de vida</a></li>
+    <li><a href="#s8">8 Método de cálculo</a></li>
+    <li><a href="#s9">9 Resultados</a></li>
+    <li><a href="#s10">10 Interpretação e limites</a></li>
+    <li><a href="#s11">11 Falhas e soluções</a></li>
+    <li><a href="#s12">12 Referências</a></li>
+  </ol>
+  <button id="btImprimir" class="sec imprimir" type="button">Imprimir ou salvar em PDF</button>
+</nav>
+
+<article class="doc">
+<header>
+  <h1>Manual técnico de uso: desgaste de flanco por imagem</h1>
+  <p>Módulo de desgaste de flanco do LabForce NUPEF, prévia 0.3.0. Redação conforme a ASD-STE100, adaptada ao português.</p>
+</header>
+
+<section id="s1">
+<h2>1 Escopo e aplicação</h2>
+<p>Este manual dá as instruções de uso do módulo de desgaste de flanco.</p>
+<p>O operador abre uma imagem da ferramenta de corte. A imagem tem uma referência de medida conhecida: a barra de escala do microscópio, uma régua ou um papel milimetrado. O operador marca a escala, a aresta de corte original e a borda da marca de desgaste. O módulo calcula o desgaste de flanco VB em milímetros e compara o VB com os critérios de fim de vida. O módulo funciona no navegador. A imagem não sai do computador.</p>
+<p>O operador escolhe o tipo de ferramenta. Cada tipo usa as grandezas da sua norma:</p>
+<div class="tabela-rolar"><table>
+  <thead><tr><th>Ferramenta</th><th>Norma de referência</th><th>Grandezas</th></tr></thead>
+  <tbody>
+    <tr><td>Monocortante (torneamento)</td><td>ISO 3685:1993</td><td>VB nas zonas C (raio de ponta), B (trecho reto) e N (fim da profundidade de corte); VB<sub>B</sub> e VB<sub>Bmax</sub> da zona B.</td></tr>
+    <tr><td>Multicortante (fresamento de topo)</td><td>ISO 8688-2:1989</td><td>VB uniforme (VB1, VB2) e localizado (VB3, posições 1, 2 e 3) por dente; média do uniforme de todos os dentes e máximo em qualquer dente.</td></tr>
+  </tbody>
+</table></div>
+<p>O módulo também mede a geometria da ferramenta na imagem: distância, ângulo e raio. No ensaio de vida, o módulo registra as paradas, desenha a curva de desgaste e calcula o fim de vida.</p>
+<p>O módulo não faz estas tarefas:</p>
+<ul>
+  <li>Não mede o desgaste de cratera nem outros desgastes da face. Essas medidas exigem microscópio específico (perfilômetro ou microscópio de foco variável).</li>
+  <li>Não encontra a borda do desgaste sozinho. O operador marca cada ponto.</li>
+  <li>Não corrige a perspectiva de uma foto inclinada nem a distorção da lente.</li>
+  <li>Não calcula a incerteza do VB. O módulo mostra a incerteza da escala e das medidas lineares e de raio.</li>
+  <li>Não substitui a medição no microscópio de ferramentaria quando o ensaio exige rastreabilidade.</li>
+</ul>
+<p class="seg seg-nota"><strong>NOTA:</strong> O módulo está em prévia. As zonas C, B e N e os critérios da ISO 3685 estão marcados [A CONFIRMAR]: a cópia da norma consultada termina no início da seção 8.2. Fresamento frontal (ISO 8688-1) e furação usam a mesma tela do multicortante, com o critério informado pelo operador.</p>
+</section>
+
+<section id="s2">
+<h2>2 Termos e símbolos</h2>
+<p>Este manual usa: arquivo, campo e mensagem em <code>fonte de código</code>; botão e opção da tela em <strong>negrito</strong>; unidade entre colchetes. Os rótulos <strong>ADVERTÊNCIA:</strong> (evita lesão), <strong>CUIDADO:</strong> (evita dano ou perda de dados) e <strong>NOTA:</strong> (informação útil) têm o mesmo significado dos outros manuais do LabForce.</p>
+<div class="tabela-rolar"><table>
+  <thead><tr><th>Termo</th><th>Significado</th></tr></thead>
+  <tbody>
+    <tr><td>Flanco</td><td>Superfície de folga da ferramenta, abaixo da aresta de corte. O desgaste de flanco é a marca que o atrito com a peça deixa nessa superfície.</td></tr>
+    <tr><td>Aresta de corte original</td><td>Posição da aresta antes do desgaste. Na imagem, é a reta que passa pelo trecho da aresta sem desgaste.</td></tr>
+    <tr><td>VB</td><td>Largura do desgaste de flanco: distância da aresta de corte original até a borda da marca de desgaste, medida perpendicular à aresta [mm].</td></tr>
+    <tr><td>VB<sub>B</sub>, VB<sub>Bmax</sub></td><td>Monocortante: média e máximo do VB na zona B [mm].</td></tr>
+    <tr><td>VB<sub>C</sub>, VB<sub>N</sub></td><td>Monocortante: VB no raio de ponta (zona C) e no fim da profundidade de corte (zona N, entalhe) [mm].</td></tr>
+    <tr><td>VB1, VB2, VB3</td><td>Multicortante (ISO 8688-2, 7.3.1): desgaste uniforme, não uniforme e localizado. Na tela: classe <strong>Uniforme</strong> (VB1 e VB2) e <strong>Localizado, posição 1, 2 ou 3</strong> (VB3).</td></tr>
+    <tr><td>Escala</td><td>Tamanho de um pixel da imagem no plano do flanco [mm/px] ou [µm/px].</td></tr>
+    <tr><td>Plano da referência</td><td>Plano onde está a referência de medida. A escala vale só nesse plano.</td></tr>
+    <tr><td>h, D, k</td><td>Altura do flanco sobre a referência [mm], distância da câmera à referência [mm] e fator de correção da escala k = (D − h)/D [-].</td></tr>
+    <tr><td>Ensaio</td><td>Registro de uma ferramenta (aresta ou fresa) ao longo do uso: critérios, condições de corte e paradas.</td></tr>
+    <tr><td>Parada</td><td>Interrupção do corte para medir o desgaste. Cada parada tem a base de vida acumulada e o VB das arestas medidas.</td></tr>
+    <tr><td>Base de vida</td><td>Grandeza que mede o uso da ferramenta: tempo de corte [min], comprimento usinado [mm] ou volume removido [cm³]. O valor é acumulado desde o início do ensaio.</td></tr>
+    <tr><td>Fim de vida</td><td>Base de vida em que o VB atinge o critério, por interpolação entre duas paradas.</td></tr>
+    <tr><td>Gravação</td><td>Contador de gravações do arquivo do ensaio. O módulo usa o contador para encontrar um arquivo mais antigo que a cópia do navegador.</td></tr>
+  </tbody>
+</table></div>
+</section>
+
+<section id="s3">
+<h2>3 Advertências e cuidados gerais</h2>
+<p class="seg seg-adv"><strong>ADVERTÊNCIA:</strong> A aresta de corte é afiada. Use luvas para remover a ferramenta da máquina e para posicionar a ferramenta no microscópio.</p>
+<p class="seg seg-adv"><strong>ADVERTÊNCIA:</strong> Desligue o eixo-árvore e trave a máquina antes de remover a ferramenta numa parada.</p>
+<p class="seg seg-cui"><strong>CUIDADO:</strong> Coloque a referência de medida no mesmo plano do flanco. Uma referência abaixo do flanco dá um VB maior que o real (seção 10.1). Se não for possível, informe h e D (seção 6.3).</p>
+<p class="seg seg-cui"><strong>CUIDADO:</strong> Limpe a ferramenta sem raspar a marca de desgaste. Material aderido pode esconder a borda da marca.</p>
+<p class="seg seg-cui"><strong>CUIDADO:</strong> Recoloque a ferramenta na mesma posição após cada parada (mesmo assento do inserto, mesma posição do dente). Uma posição diferente muda as condições de corte do ensaio.</p>
+<p class="seg seg-cui"><strong>CUIDADO:</strong> Nos navegadores sem gravação direta em pasta (Firefox, Safari), clique em <strong>Baixar ensaio</strong> após cada parada. Sem o download, a parada fica só na cópia do navegador.</p>
+<p class="seg seg-cui"><strong>CUIDADO:</strong> Não edite o arquivo <code>.desgaste.json</code> à mão. O módulo recusa um arquivo com estrutura errada.</p>
+</section>
+
+<section id="s4">
+<h2>4 Imagem de entrada</h2>
+<p>O módulo aceita JPG, PNG e WebP. O módulo respeita a orientação gravada pela câmera (EXIF). Uma imagem acima de 40 MP é medida numa cópia reduzida: as medidas em mm não mudam, e os pontos no CSV voltam às coordenadas da imagem original.</p>
+<h3 id="s4-1">4.1 Montagem da imagem</h3>
+<div class="tabela-rolar"><table>
+  <thead><tr><th>Montagem</th><th>Escala</th><th>Qualidade</th></tr></thead>
+  <tbody>
+    <tr><td>Microscópio de ferramentaria ou estereoscópico com barra de escala (ou µm/px do software)</td><td><strong>2 pontos na imagem</strong> sobre a barra, ou <strong>µm/px conhecido</strong>; referência no plano do flanco</td><td>Melhor. Montagem da ISO 8688-2, tabela 5.</td></tr>
+    <tr><td>Microscópio USB ou lupa com régua milimetrada apoiada na altura do flanco</td><td><strong>2 pontos na imagem</strong>; referência no plano do flanco</td><td>Boa, se a régua está no plano do flanco e a câmera está perpendicular.</td></tr>
+    <tr><td>Câmera sobre a ferramenta apoiada no papel milimetrado</td><td><strong>2 pontos na imagem</strong>; referência abaixo do flanco, com h e D</td><td>Triagem. A correção de h e D tem incerteza maior.</td></tr>
+  </tbody>
+</table></div>
+<ol class="passos">
+  <li>Posicione o flanco perpendicular ao eixo da câmera.</li>
+  <li>Posicione a referência de medida no plano do flanco, perto da marca de desgaste.</li>
+  <li>Ilumine a marca de desgaste com luz difusa. Evite reflexo forte na marca.</li>
+  <li>Ajuste o foco na borda da marca de desgaste.</li>
+  <li>Grave a imagem na resolução máxima da câmera, sem filtro e sem recorte com mudança de escala.</li>
+</ol>
+<h3 id="s4-2">4.2 Resolução</h3>
+<p>O critério de VB deve cobrir 20 px ou mais na imagem. Assim, um erro de 1 px no clique fica abaixo de 5 % do critério. O painel <strong>Escala</strong> mostra quantos pixels cobrem o menor critério e avisa quando a resolução não é suficiente.</p>
+<p class="seg seg-nota"><strong>NOTA:</strong> Exemplo: critério de 0,3 mm. Com 20 px, a escala deve ser 15 µm/px ou menor. Uma foto com celular a 30 cm dá, em geral, uma escala maior: use aproximação óptica ou o microscópio.</p>
+</section>
+
+<section id="s5">
+<h2>5 Teste de verificação</h2>
+<p>Faça este teste no primeiro uso de um computador e após cada atualização do módulo. O teste usa geometria com resultado conhecido: escala, distância, ângulo, raio, VB por zona sobre a imagem de exemplo, correção do plano da referência, redução de imagem, critérios entre dentes, curva do ensaio, fim de vida e leitura do arquivo do ensaio.</p>
+<ol class="passos">
+  <li>Clique em <strong>Executar a verificação</strong>.</li>
+  <li>Aguarde o fim do teste. O tempo é menor que 2 s.</li>
+  <li>Confirme que a mensagem mostra <code>Desgaste de flanco: 66 verificações OK</code>.</li>
+</ol>
+<div class="verif">
+  <button id="btVerificar" class="prim" type="button" data-modulo="js/verificacao.js" data-nome="Desgaste de flanco">Executar a verificação</button>
+  <p id="resVerificar" class="res" role="status" aria-live="polite"></p>
+</div>
+<p class="seg seg-cui"><strong>CUIDADO:</strong> Se a mensagem mostrar <code>FALHA</code>, não use o módulo. Pressione <strong>Ctrl+F5</strong> e faça o teste outra vez. Se a falha continuar, informe o responsável pelo módulo.</p>
+<p class="seg seg-nota"><strong>NOTA:</strong> Para treinar o procedimento, clique em <strong>Carregar exemplo</strong> na tela de medição. O exemplo é uma imagem sintética com 150 px/mm e barra de escala de 1 mm. Valores verdadeiros: VB<sub>C</sub> 0,350 mm, VB<sub>Bmax</sub> 0,300 mm, VB<sub>N</sub> 0,500 mm e raio de ponta 0,800 mm.</p>
+</section>
+
+<section id="s6">
+<h2>6 Procedimento de uso</h2>
+<p>A tela tem 3 cartões: ferramenta e critério (1), imagem, escala e medição (2) e ensaio (3). Os cartões 1 e 2 bastam para uma medida isolada. O cartão 3 registra o ensaio de vida (seção 7).</p>
+<h3 id="s6-1">6.1 Ferramenta e critério (cartão 1)</h3>
+<ol class="passos">
+  <li>Escolha o tipo: <strong>Monocortante</strong> ou <strong>Multicortante</strong>.</li>
+  <li>Confira os critérios. Monocortante: VB<sub>B</sub> 0,3 mm e VB<sub>Bmax</sub> 0,6 mm [A CONFIRMAR]. Multicortante: uniforme 0,3 mm na média dos dentes e localizado 0,5 mm em qualquer dente (ISO 8688-2, 7.4.1).</li>
+  <li>Se o ensaio usa outro critério, digite os valores [mm]. Um critério vazio ou zero não entra na avaliação.</li>
+  <li>Multicortante: digite o número do dente em <strong>Aresta ou dente medido</strong>.</li>
+</ol>
+<h3 id="s6-2">6.2 Imagem</h3>
+<ol class="passos">
+  <li>Clique em <strong>Abrir imagem</strong>, ou arraste a imagem para a área de trabalho.</li>
+  <li>Confira o nome e o tamanho da imagem no painel <strong>Imagem</strong>. Passe o ponteiro sobre o texto para ver o SHA-256 do arquivo.</li>
+</ol>
+<p class="seg seg-cui"><strong>CUIDADO:</strong> Abrir outra imagem apaga a escala, a aresta e os pontos da imagem anterior. Os dentes já registrados (multicortante) ficam.</p>
+<h3 id="s6-3">6.3 Escala</h3>
+<p><strong>2 pontos na imagem</strong> (padrão):</p>
+<ol class="passos">
+  <li>Clique na ferramenta <strong>Escala</strong>.</li>
+  <li>Clique numa ponta da distância conhecida (início da barra de escala, ou uma linha do papel milimetrado).</li>
+  <li>Clique na outra ponta. Use a distância mais longa disponível: 10 mm do papel milimetrado dão uma escala mais precisa que 1 mm.</li>
+  <li>Digite a distância em <strong>Distância entre os 2 pontos [mm]</strong>.</li>
+</ol>
+<p><strong>µm/px conhecido</strong> (escala do software do microscópio):</p>
+<ol class="passos">
+  <li>Clique em <strong>µm/px conhecido</strong>.</li>
+  <li>Digite a escala em <strong>Escala [µm/px]</strong> e a incerteza declarada em <strong>Incerteza da escala [%]</strong>.</li>
+</ol>
+<p>Em <strong>Onde está a referência?</strong>:</p>
+<ol class="passos">
+  <li>Deixe <strong>No plano do flanco</strong> se a referência está na altura do flanco (barra de escala do microscópio, régua na altura do flanco).</li>
+  <li>Escolha <strong>Abaixo do flanco</strong> se a ferramenta está sobre o papel milimetrado. Digite h (altura do flanco sobre o papel) e D (distância da lente ao papel) [mm].</li>
+  <li>Leia o painel: escala [µm/px], incerteza [%], fator de correção do plano e a verificação de resolução.</li>
+</ol>
+<p class="seg seg-nota"><strong>NOTA:</strong> Com <strong>Abaixo do flanco</strong> e sem h e D válidos (D maior que h), o módulo não dá escala em mm. Assim, a medida não sai errada sem aviso.</p>
+<h3 id="s6-4">6.4 Aresta de corte</h3>
+<ol class="passos">
+  <li>Clique na ferramenta <strong>Aresta de corte</strong>.</li>
+  <li>Clique em 2 pontos da aresta original, no trecho sem desgaste. Use pontos afastados, um em cada lado da marca, se possível.</li>
+  <li>Confira a reta tracejada. A reta deve cobrir a aresta original em todo o comprimento da marca.</li>
+</ol>
+<h3 id="s6-5">6.5 Desgaste de flanco (VB)</h3>
+<ol class="passos">
+  <li>Clique na ferramenta <strong>VB (pontos)</strong>.</li>
+  <li>Escolha a zona (monocortante) ou a classe (multicortante) do próximo ponto, no painel <strong>Desgaste de flanco</strong>.</li>
+  <li>Clique na borda inferior da marca de desgaste. O módulo desenha a perpendicular até a aresta e calcula o VB do ponto.</li>
+  <li>Marque pontos ao longo de toda a zona. Inclua o ponto de maior desgaste.</li>
+  <li>Repita para as outras zonas ou classes.</li>
+  <li>Leia a tabela por zona (pontos, VB médio e máximo) e a situação frente aos critérios: <strong>dentro</strong> ou <strong>fim de vida</strong>.</li>
+</ol>
+<p class="seg seg-nota"><strong>NOTA:</strong> VB<sub>B</sub> e VB<sub>Bmax</sub> vêm só dos pontos da zona B. Para o VB<sub>B</sub> representar a largura média, distribua os pontos com espaço igual ao longo da zona B.</p>
+<h3 id="s6-6">6.6 Dentes (multicortante)</h3>
+<ol class="passos">
+  <li>Meça o VB do dente (etapas 6.3 a 6.5).</li>
+  <li>Clique em <strong>Registrar este dente</strong>. O módulo guarda o VB uniforme e o máximo do dente, apaga os pontos e soma 1 ao número do dente.</li>
+  <li>Abra a imagem do próximo dente, ou marque a aresta do próximo dente na mesma imagem.</li>
+  <li>Repita para todos os dentes.</li>
+  <li>Leia a tabela de dentes. O dente mais desgastado tem a marca <strong>(pior)</strong>. A situação mostra o critério uniforme (média dos dentes) e o localizado (máximo em um dente).</li>
+</ol>
+<p class="seg seg-nota"><strong>NOTA:</strong> Registrar outra vez um número de dente já registrado substitui o registro anterior. O botão <strong>×</strong> exclui um dente.</p>
+<h3 id="s6-7">6.7 Geometria</h3>
+<ul>
+  <li><strong>Linear</strong>: clique nas 2 pontas. O resultado mostra a incerteza (clique e escala).</li>
+  <li><strong>Ângulo</strong>: clique no primeiro lado, no vértice e no segundo lado. O resultado vai de 0° a 180°.</li>
+  <li><strong>Raio</strong>: clique em 3 ou mais pontos do arco. Pressione <strong>Enter</strong>, clique duas vezes ou clique em <strong>Concluir raio</strong>. Com 4 pontos ou mais, o resultado mostra a incerteza do raio. Um arco mais longo e mais pontos dão um raio mais preciso.</li>
+</ul>
+<p>O botão <strong>Excluir</strong> remove uma medida da lista.</p>
+<h3 id="s6-8">6.8 Vista e ajuste dos pontos</h3>
+<div class="tabela-rolar"><table>
+  <thead><tr><th>Ação</th><th>Como fazer</th></tr></thead>
+  <tbody>
+    <tr><td>Aproximar e afastar</td><td>Roda do mouse sobre a imagem, botões <strong>+</strong> e <strong>−</strong>, ou teclas + e −.</td></tr>
+    <tr><td>Ver a imagem inteira</td><td>Botão <strong>Ajustar</strong> ou tecla 0.</td></tr>
+    <tr><td>Deslocar a vista</td><td>Ferramenta <strong>Mover / ajustar ponto</strong> e arrasto; ou Espaço + arrasto; ou botão do meio do mouse; ou setas, sem ponto selecionado.</td></tr>
+    <tr><td>Ajustar um ponto</td><td>Ferramenta <strong>Mover / ajustar ponto</strong>, clique no ponto, setas (1 px) ou Shift + setas (10 px).</td></tr>
+    <tr><td>Clique fino</td><td>A lupa de 4× no canto mostra a região do ponteiro com uma cruz.</td></tr>
+    <tr><td>Desfazer</td><td>Botão <strong>Desfazer</strong> ou Ctrl+Z.</td></tr>
+    <tr><td>Cancelar a medida em curso</td><td>Tecla Esc.</td></tr>
+  </tbody>
+</table></div>
+<h3 id="s6-9">6.9 Exportação da medida</h3>
+<ul>
+  <li><strong>Baixar CSV</strong>: imagem, SHA-256, escala, VB por zona, cada ponto com as coordenadas, medidas de geometria e dentes.</li>
+  <li><strong>Baixar imagem medida</strong>: PNG na resolução da imagem, com a escala, a aresta, os pontos e as medidas desenhados.</li>
+</ul>
+</section>
+
+<section id="s7">
+<h2>7 Ensaio: paradas e fim de vida</h2>
+<p>O cartão 3 registra o ensaio de vida de uma ferramenta. Cada parada leva o VB medido e a base de vida acumulada. O módulo desenha a curva VB × base de vida e calcula o fim de vida.</p>
+<h3 id="s7-1">7.1 Novo ensaio</h3>
+<ol class="passos">
+  <li>No cartão 1, escolha o tipo de ferramenta e os critérios.</li>
+  <li>Clique em <strong>Novo ensaio</strong>.</li>
+  <li>Digite o nome do ensaio. O nome vira o nome dos arquivos.</li>
+  <li>Escolha a base de vida: tempo de corte, comprimento usinado ou volume removido.</li>
+  <li>Opcional: digite a ferramenta, a classe, o número de arestas e as condições de corte.</li>
+  <li>Clique em <strong>Criar ensaio</strong>.</li>
+  <li>Chrome e Edge: escolha a pasta do ensaio e permita a gravação. Use uma pasta só para este ensaio.</li>
+</ol>
+<p class="seg seg-nota"><strong>NOTA:</strong> Com o ensaio aberto, o tipo de ferramenta fica travado. Uma mudança de critério no cartão 1 vale para o ensaio e muda o fim de vida de todas as paradas. A mudança é gravada na próxima parada.</p>
+<h3 id="s7-2">7.2 Registrar uma parada</h3>
+<ol class="passos">
+  <li>Interrompa o corte e remova a ferramenta (seção 3).</li>
+  <li>Meça o VB (seção 6). Monocortante: meça as zonas, com pelo menos um ponto na zona B. Multicortante: registre todos os dentes.</li>
+  <li>Digite a base de vida acumulada desde o início do ensaio. O valor deve ser maior que o da parada anterior.</li>
+  <li>Opcional: digite uma observação (exemplo: lascamento, aresta postiça).</li>
+  <li>Clique em <strong>Registrar parada</strong>.</li>
+  <li>Leia a mensagem de gravação. Chrome e Edge: o módulo grava o ensaio, a imagem medida e a curva na pasta. Outros navegadores: clique em <strong>Baixar ensaio</strong> e em <strong>Baixar imagem medida</strong>.</li>
+  <li>Recoloque a ferramenta na mesma posição e continue o corte.</li>
+</ol>
+<p class="seg seg-cui"><strong>CUIDADO:</strong> No multicortante, o PNG da parada é a imagem aberta no momento do registro (o último dente medido). Para guardar a imagem de cada dente, clique em <strong>Baixar imagem medida</strong> antes de <strong>Registrar este dente</strong>. O JSON liga cada dente à sua imagem pelo SHA-256.</p>
+<p><strong>Excluir última parada</strong> remove a última parada do ensaio e grava o arquivo outra vez. O PNG da parada fica na pasta.</p>
+<h3 id="s7-3">7.3 Continuar um ensaio</h3>
+<ol class="passos">
+  <li>Chrome e Edge, mesmo computador: clique em <strong>Retomar da pasta “…”</strong>. O módulo lembra a última pasta.</li>
+  <li>Chrome e Edge, outro computador ou outra pasta: clique em <strong>Abrir ensaio</strong> e escolha a pasta da <em>última</em> gravação. Se a pasta tem mais de um ensaio, escolha o ensaio na lista.</li>
+  <li>Outros navegadores: clique em <strong>Abrir ensaio</strong> e escolha o arquivo <code>.desgaste.json</code> baixado por último.</li>
+  <li>Leia a mensagem. Ela mostra a gravação e a data do arquivo.</li>
+</ol>
+<p class="seg seg-cui"><strong>CUIDADO:</strong> Se o módulo avisa que o arquivo está numa gravação anterior à da cópia do navegador, a pasta pode não ser a da última gravação (cópia antiga, pendrive, outro computador). Clique em <strong>OK</strong> para usar a cópia do navegador e gravar a cópia na pasta. Clique em <strong>Cancelar</strong> só se você sabe que o arquivo está correto.</p>
+<p class="seg seg-nota"><strong>NOTA:</strong> Num computador sem cópia do ensaio, o módulo não pode comparar. A mensagem pede para conferir se a pasta é a da última gravação. Confira a gravação e a data na mensagem.</p>
+</section>
+
+<section id="s8">
+<h2>8 Método de cálculo</h2>
+<h3 id="s8-1">8.1 Escala</h3>
+<p>Por 2 pontos: escala s = L / d, com L a distância informada [mm] e d a distância entre os cliques [px]. Incerteza relativa: u(s)/s = √2 · u<sub>px</sub> / d, com u<sub>px</sub> = 1 px por clique. Por µm/px conhecido: s = (µm/px) / 1000, com a incerteza declarada. Numa imagem reduzida por um fator f, a escala informada é multiplicada por f.</p>
+<p>Referência abaixo do flanco (modelo de câmera pinhole): o flanco, h mais perto da câmera, aparece ampliado por D/(D − h). Escala no plano do flanco: s<sub>f</sub> = s · k, com k = (D − h)/D. Incerteza de k pela propagação do JCGM 100:2008, com u(h) = 1 mm e u(D) = 10 % de D:</p>
+<p class="formula">u(k) = √[(u(h)/D)² + (h · u(D)/D²)²]</p>
+<h3 id="s8-2">8.2 Desgaste de flanco</h3>
+<p>Para cada ponto P da borda, com a aresta original de A a B:</p>
+<p class="formula">VB = s · |(B − A) × (P − A)| / |B − A|</p>
+<p>Por zona ou classe: VB médio = média dos pontos; VB máximo = maior valor. Monocortante: VB<sub>B</sub> = média da zona B e VB<sub>Bmax</sub> = máximo da zona B. O critério é atingido quando o valor é igual ou maior que o critério.</p>
+<p>Multicortante (ISO 8688-2, 7.4.1): por dente, VB uniforme = média dos pontos da classe uniforme e VB máximo = maior valor do dente em qualquer classe. Critério uniforme: média do VB uniforme de todos os dentes (dentes sem ponto uniforme ficam fora da média). Critério localizado: maior VB máximo entre os dentes.</p>
+<h3 id="s8-3">8.3 Geometria</h3>
+<p>Distância: d · s, com incerteza √[(√2 · u<sub>px</sub> · s)² + (d · u(s))²]. Ângulo: atan2(|a × b|, a · b) entre os lados a e b, a partir do vértice. Raio: ajuste algébrico de Kåsa (1976), refinado pelo ajuste geométrico (mínimos quadrados das distâncias radiais, Gauss-Newton). Incerteza do raio: s² (JᵀJ)⁻¹, com s² = soma dos quadrados dos resíduos / (n − 3). Com 3 pontos, o círculo é exato e sem incerteza.</p>
+<h3 id="s8-4">8.4 Curva de desgaste e fim de vida</h3>
+<p>Por parada, o módulo calcula os dois valores do critério. Monocortante: VB<sub>B</sub> e VB<sub>Bmax</sub> da aresta medida (com mais de uma aresta, o maior valor). Multicortante: média do VB uniforme dos dentes e maior VB máximo. A curva começa na origem (VB = 0 na base 0).</p>
+<p>Fim de vida (Barbosa et al., 2025, eq. 1): entre a parada i − 1, abaixo do critério, e a parada i, igual ou acima do critério:</p>
+<p class="formula">L = L<sub>i−1</sub> + (L<sub>i</sub> − L<sub>i−1</sub>) · (VB<sub>crit</sub> − VB<sub>i−1</sub>) / (VB<sub>i</sub> − VB<sub>i−1</sub>)</p>
+<p>O fim de vida é o primeiro dos dois critérios a ser atingido. O módulo não extrapola: se nenhum critério foi atingido, a tela mostra <strong>em curso</strong>.</p>
+</section>
+
+<section id="s9">
+<h2>9 Resultados</h2>
+<div class="tabela-rolar"><table>
+  <thead><tr><th>Arquivo</th><th>Quando o módulo grava</th><th>Conteúdo</th></tr></thead>
+  <tbody>
+    <tr><td><code>&lt;imagem&gt;_desgaste.csv</code></td><td><strong>Baixar CSV</strong></td><td>Medida da imagem: SHA-256, escala e plano, VB por zona, pontos [px da imagem original], geometria, dentes e critérios. Separador: ponto e vírgula; decimal: vírgula.</td></tr>
+    <tr><td><code>&lt;imagem&gt;_medida.png</code></td><td><strong>Baixar imagem medida</strong></td><td>Imagem com a escala, a aresta, os pontos de VB e as medidas desenhados.</td></tr>
+    <tr><td><code>&lt;ensaio&gt;.desgaste.json</code></td><td>Cada parada (pasta) ou <strong>Baixar ensaio</strong></td><td>Ensaio completo, formato <code>labforce-desgaste</code> versão 1: critérios, ferramenta, condições e, por parada, a base, o VB por zona, a imagem (nome, SHA-256), a escala e os pontos. Arquivo de entrada do futuro módulo de vida da ferramenta.</td></tr>
+    <tr><td><code>&lt;ensaio&gt;.desgaste.bak.json</code></td><td>Cada gravação na pasta</td><td>Versão anterior do ensaio.</td></tr>
+    <tr><td><code>&lt;ensaio&gt;_paradaNN.png</code></td><td>Cada parada (pasta)</td><td>Imagem medida da parada NN.</td></tr>
+    <tr><td><code>&lt;ensaio&gt;_curva.csv</code></td><td>Cada parada (pasta) ou <strong>Baixar CSV da curva</strong></td><td>Uma linha por parada: base, os dois valores do critério, arestas, aresta mais desgastada, observação; e o fim de vida.</td></tr>
+    <tr><td><code>&lt;ensaio&gt;_curva.png</code></td><td>Cada parada (pasta)</td><td>Curva VB × base de vida com os critérios e o fim de vida.</td></tr>
+  </tbody>
+</table></div>
+</section>
+
+<section id="s10">
+<h2>10 Interpretação e limites</h2>
+<h3 id="s10-1">10.1 Plano da referência</h3>
+<p>A escala vale só no plano da referência. Com a ferramenta sobre o papel milimetrado, o flanco fica mais perto da câmera e aparece maior. Exemplo: h = 5 mm e D = 150 mm dão k = 0,967. Sem a correção, o VB sai 3,4 % maior. Com a câmera mais perto, o erro aumenta. A correção usa o modelo pinhole e não inclui a distorção da lente. Prefira a referência no plano do flanco.</p>
+<h3 id="s10-2">10.2 Marcação da borda</h3>
+<p>O VB depende de onde o operador marca a borda da marca de desgaste. A borda pode não ser nítida (material aderido, sombra, reflexo). Para comparar paradas, use a mesma iluminação, a mesma ampliação e o mesmo operador. Para estimar a repetibilidade, meça a mesma imagem 3 vezes e compare os valores.</p>
+<h3 id="s10-3">10.3 Aresta original</h3>
+<p>A reta da aresta original vem do trecho sem desgaste. Com a aresta toda desgastada ou com o raio de ponta grande, a reta fica incerta. No microscópio, uma imagem da ferramenta nova na mesma posição ajuda a localizar a aresta original.</p>
+<h3 id="s10-4">10.4 Normas</h3>
+<p>Os critérios e as zonas do monocortante estão marcados [A CONFIRMAR] até a leitura das seções 8.2, 8.3 e do Anexo C da ISO 3685. Fresamento frontal (ISO 8688-1) e furação não foram conferidos: registre o critério adotado nas condições do ensaio.</p>
+</section>
+
+<section id="s11">
+<h2>11 Falhas e soluções</h2>
+<div class="tabela-rolar"><table>
+  <thead><tr><th>Sintoma</th><th>Causa provável</th><th>Ação</th></tr></thead>
+  <tbody>
+    <tr><td>Tela de uma versão antiga ou verificação com <code>FALHA</code></td><td>O navegador usa arquivos antigos da memória.</td><td>Pressione <strong>Ctrl+F5</strong>. Faça a verificação (seção 5) outra vez.</td></tr>
+    <tr><td><code>Não foi possível abrir a imagem</code></td><td>Formato não aceito (HEIC, TIFF, RAW) ou arquivo danificado.</td><td>Converta a imagem para JPG ou PNG.</td></tr>
+    <tr><td>Valores em px, não em mm</td><td>Sem escala.</td><td>Marque a escala (seção 6.3).</td></tr>
+    <tr><td><code>Referência abaixo do flanco: informe h e D</code></td><td>h ou D vazio, ou D não maior que h.</td><td>Digite h e D [mm], ou escolha <strong>No plano do flanco</strong>.</td></tr>
+    <tr><td><code>Atenção: o critério cobre só … px</code></td><td>Resolução baixa (seção 4.2).</td><td>Aproxime a câmera ou use o microscópio.</td></tr>
+    <tr><td><code>Marque antes a aresta de corte</code></td><td>Ponto de VB sem aresta.</td><td>Marque a aresta de corte (seção 6.4).</td></tr>
+    <tr><td><code>Raio: os pontos estão alinhados</code></td><td>Os pontos estão numa reta.</td><td>Marque pontos ao longo de todo o arco.</td></tr>
+    <tr><td>VB muito diferente entre pontos próximos</td><td>Aresta marcada em ângulo, ou borda confundida com sombra.</td><td>Confira a reta tracejada. Ajuste os pontos com a ferramenta <strong>Mover / ajustar ponto</strong>.</td></tr>
+    <tr><td><code>a base acumulada deve ser maior que a da parada anterior</code></td><td>Base da parada não acumulada, ou valor digitado errado.</td><td>Digite o valor acumulado desde o início do ensaio.</td></tr>
+    <tr><td><code>Meça pelo menos um ponto na zona B</code></td><td>Monocortante sem ponto na zona B.</td><td>Marque pontos na zona B.</td></tr>
+    <tr><td><code>Registre pelo menos um dente</code> ou <code>Há pontos de VB medidos e não registrados</code></td><td>Multicortante com dente não registrado.</td><td>Clique em <strong>Registrar este dente</strong>, ou desfaça os pontos.</td></tr>
+    <tr><td><code>A pasta … não tem ensaio de desgaste</code></td><td>Pasta errada.</td><td>Escolha a pasta da última gravação.</td></tr>
+    <tr><td><code>Falha ao gravar na pasta</code></td><td>Permissão negada, pasta removida ou disco cheio.</td><td>Clique em <strong>Baixar ensaio</strong>. Abra o ensaio outra vez e escolha uma pasta com permissão de gravação.</td></tr>
+    <tr><td><code>não é um JSON válido</code> ou <code>não é um ensaio de desgaste</code></td><td>Arquivo errado ou editado à mão.</td><td>Abra o <code>.desgaste.json</code> ou o <code>.desgaste.bak.json</code> do ensaio.</td></tr>
+    <tr><td><code>versão do arquivo … não suportada</code></td><td>Arquivo gravado por uma versão mais nova do módulo.</td><td>Pressione <strong>Ctrl+F5</strong> para carregar a versão atual.</td></tr>
+  </tbody>
+</table></div>
+</section>
+
+<section id="s12">
+<h2>12 Referências</h2>
+<ul class="ref">
+  <li>AEROSPACE, SECURITY AND DEFENCE INDUSTRIES ASSOCIATION OF EUROPE (ASD). <em>ASD-STE100</em>: Simplified Technical English. Issue 9. Bruxelas: ASD, 2025.</li>
+  <li>ASSOCIAÇÃO BRASILEIRA DE NORMAS TÉCNICAS (ABNT). <em>ABNT NBR ISO 3002-1</em>: Grandezas básicas em usinagem e retificação. Parte 1: Geometria da parte cortante das ferramentas de corte: termos gerais, sistemas de referência, ângulos da ferramenta e de trabalho e quebra-cavacos. Rio de Janeiro: ABNT, 2013.</li>
+  <li>BARBOSA, L. M. Q. <em>Fresamento de Inconel® 718 com diferentes estratégias de lubri-refrigeração</em>. 2025. Tese (Doutorado em Engenharia Mecânica) – Universidade Federal de Uberlândia, Uberlândia, 2025.</li>
+  <li>BARBOSA, L. M. Q. <em>et al</em>. Comparison of the performance of the internally cooled tool in closed circuit against standard PCBN tools in turning AISI D6 hardened. <em>Journal of Manufacturing Processes</em>, v. 107, p. 1-15, 2023. DOI: 10.1016/j.jmapro.2023.10.038.</li>
+  <li>BARBOSA, L. M. Q. <em>et al</em>. Tool life and wear mechanisms in the milling of inconel 718 under different cooling strategies. <em>The International Journal of Advanced Manufacturing Technology</em>, 2025. DOI: 10.1007/s00170-025-16809-9.</li>
+  <li>INTERNATIONAL ORGANIZATION FOR STANDARDIZATION (ISO). <em>ISO 3685</em>: Tool-life testing with single-point turning tools. 2. ed. Genebra: ISO, 1993.</li>
+  <li>INTERNATIONAL ORGANIZATION FOR STANDARDIZATION (ISO). <em>ISO 8688-2</em>: Tool life testing in milling. Part 2: End milling. Genebra: ISO, 1989.</li>
+  <li>JOINT COMMITTEE FOR GUIDES IN METROLOGY (JCGM). <em>JCGM 100:2008</em>: Evaluation of measurement data: Guide to the expression of uncertainty in measurement. Sèvres: BIPM, 2008.</li>
+  <li>KÅSA, I. A circle fitting procedure and its error analysis. <em>IEEE Transactions on Instrumentation and Measurement</em>, v. IM-25, n. 1, p. 8-14, 1976.</li>
+</ul>
+</section>
+</article>
+</div>
+
+<footer class="rodape">
+  <p>LabForce NUPEF, IFG Câmpus Goiânia. Módulo de desgaste de flanco, prévia 0.3.0.</p>
+  <div class="inst">
+    <div class="logos-inst">
+      <a class="logo-ifg" href="https://www.ifg.edu.br/goiania" rel="noopener noreferrer"><img src="../assets/logo-ifg-goiania.png" alt="Instituto Federal de Goiás, Câmpus Goiânia" width="52" height="72" loading="lazy"></a>
+      <a class="logo-nupef-rod" href="../quem-somos.html"><img src="../assets/logo-nupef.webp" alt="NUPEF, Núcleo de Pesquisas em Processos de Fabricação" width="76" height="72" loading="lazy"></a>
+    </div>
+    <address><strong>Instituto Federal de Goiás · Câmpus Goiânia</strong>NUPEF, Núcleo de Pesquisa em Fabricação<br>Rua 75, nº 46, Centro, Goiânia-GO, CEP 74055-110<br>Telefone (62) 3227-2700</address>
+    <nav aria-label="Links institucionais"><a href="../quem-somos.html">Quem somos</a><a href="https://www.ifg.edu.br/goiania" rel="noopener noreferrer">ifg.edu.br/goiania</a><a href="https://ifgproduz.ifg.edu.br/informacoes-grupo/70" rel="noopener noreferrer">NUPEF no IFG Produz</a></nav>
+  </div>
+</footer>
+<script type="module" src="../comum/js/manual.js"></script>
+</body>
+</html>
