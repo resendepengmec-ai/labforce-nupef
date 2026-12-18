@@ -139,3 +139,36 @@ export function resolucaoSuficiente(esc, criterioMm, minPx = 20) {
   const px = criterioMm / esc.mmPorPx;
   return { px, ok: px >= minPx, umPorPx: 1000 * esc.mmPorPx };
 }
+
+// Escala informada diretamente (software do microscopio, barra de escala ja medida) [um/px].
+// uRelPct: incerteza relativa da escala [%] declarada pelo usuario.
+export function escalaDireta(umPorPx, uRelPct = 0) {
+  if (!(umPorPx > 0) || !(uRelPct >= 0)) return null;
+  const s = umPorPx / 1000;
+  return { mmPorPx: s, uMmPorPx: s * uRelPct / 100, dPx: NaN };
+}
+
+// Correcao do plano da referencia (modelo de camera pinhole). A escala vale no plano da
+// referencia; se o flanco fica h [mm] mais perto da camera (ex.: ferramenta sobre o papel
+// milimetrado), ele aparece ampliado por D/(D - h), com D [mm] a distancia da camera (pupila de
+// entrada da lente) ao plano da referencia. Escala no plano do flanco = escala da referencia
+// · k, com k = (D - h)/D. Incertezas de h e D entram por propagacao (JCGM 100:2008):
+//   dk/dh = -1/D ; dk/dD = h/D^2
+// Devolve {mmPorPx, uMmPorPx, k, uK} ou null (D nao maior que h, ou valores invalidos).
+export function corrigirPlano(esc, h, D, uh = 0, uD = 0) {
+  if (!esc || !Number.isFinite(h) || !(D > 0) || !(D - h > 0) || !(uh >= 0) || !(uD >= 0)) return null;
+  const k = (D - h) / D, uK = Math.hypot(uh / D, (h / (D * D)) * uD);
+  const s = esc.mmPorPx * k, uRel = Math.hypot(esc.uMmPorPx / esc.mmPorPx, uK / k);
+  return { mmPorPx: s, uMmPorPx: s * uRel, k, uK, dPx: esc.dPx };
+}
+
+// Reducao de imagens muito grandes para a medicao: limite de pixels (padrao 40 MP).
+// Devolve {fator, largura, altura}: fator > 1 indica que a imagem foi reduzida por esse valor
+// (coordenadas em px da imagem original = coordenadas medidas · fator). A escala calibrada na
+// imagem reduzida ja inclui a reducao: as medidas em mm nao mudam.
+export function reducaoImagem(largura, altura, maxPixels = 40e6) {
+  const n = largura * altura;
+  if (!(n > maxPixels)) return { fator: 1, largura, altura };
+  const f = Math.sqrt(n / maxPixels);
+  return { fator: f, largura: Math.floor(largura / f), altura: Math.floor(altura / f) };
+}

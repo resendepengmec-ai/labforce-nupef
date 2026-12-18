@@ -2,7 +2,7 @@
 
 Medição do **desgaste de flanco VB** e da **geometria da ferramenta** (distância, ângulo e raio) a partir de uma imagem com referência dimensional conhecida. Roda no navegador, como os outros módulos do LabForce: a imagem não sai do computador.
 
-Situação: **prévia da interface** em `desgaste/index.html`, com o núcleo de geometria testado (`desgaste/js/geometria.js`, 29 verificações) e um exemplo sintético de valores conhecidos.
+Situação: **prévia da interface** em `desgaste/index.html`, com o núcleo de geometria testado (`desgaste/js/geometria.js`, 41 verificações) e um exemplo sintético de valores conhecidos. Fase 1 em andamento (seção 6).
 
 ## 1. Escopo
 
@@ -27,7 +27,7 @@ Situação: **prévia da interface** em `desgaste/index.html`, com o núcleo de 
 
 ### 3.1 Escala
 1. **Dois pontos de distância conhecida** (padrão): o usuário clica nas pontas de 1 mm da barra de escala do microscópio ou de 10 mm do papel milimetrado e digita o valor. Escala = L / d<sub>px</sub>.
-2. **Escala direta** (fase 2): µm/px informado pelo software do microscópio.
+2. **Escala direta** (feito na fase 1): µm/px informado pelo software do microscópio, com a incerteza declarada.
 3. **Retificação de perspectiva** (fase 4): 4 cantos de um quadrado do papel milimetrado e homografia, para foto que não está perpendicular.
 
 ### 3.2 O erro que mais pesa: plano da referência
@@ -35,7 +35,7 @@ A escala só vale **no plano da referência**. Numa foto de broca sobre papel mi
 
 Exemplo [HIPÓTESE]: flanco 5 mm acima do papel, câmera a 150 mm → cerca de 3 % de erro na escala. Com celular a 80 mm, cerca de 6 %. É erro sistemático: não some com a média.
 
-Decisão: a tela exige que o usuário confirme a condição da referência ("no mesmo plano do flanco" ou "barra de escala do microscópio") e registra a escolha no relatório. O manual mostra como montar: a referência na altura do flanco (calço ou o próprio suporte impresso) ou a barra de escala do microscópio.
+Decisão (feito na fase 1): o usuário informa onde está a referência. "No plano do flanco" usa a escala como está. "Abaixo do flanco" pede h (altura do flanco sobre a referência) e D (distância da câmera à referência) e corrige a escala pelo fator k = (D − h)/D, do modelo pinhole, com incerteza adotada de 1 mm em h e 10 % em D. Sem h e D válidos não há escala em mm, para a medida não sair errada sem aviso. A escolha, h, D, k e a incerteza vão para o CSV. Limite: o modelo pinhole ignora a distorção da lente; o manual deve preferir a referência no plano do flanco.
 
 ### 3.3 Resolução e incerteza
 - **Resolução mínima**: o critério de VB tem de cobrir pelo menos **20 px**; abaixo disso, 1 px de erro no clique passa de 5 % do critério. A tela avisa (implementado: `resolucaoSuficiente`). Exemplo: VB = 0,3 mm a 150 px/mm são 45 px (ok); a 20 px/mm são 6 px (insuficiente: é preciso aproximar a câmera ou usar o microscópio).
@@ -71,7 +71,7 @@ desgaste/
   docs/PLANO.md
 ```
 
-Custo e desempenho: tudo no navegador, sem servidor e sem dependência nova. Uma foto de 24 MP ocupa cerca de 100 MB de memória como bitmap; a tela usa `createImageBitmap` (respeita a orientação EXIF) e desenha só a vista. Na fase 2, imagens acima de 40 MP são reduzidas para a medição, com aviso e a escala recalculada.
+Custo e desempenho: tudo no navegador, sem servidor e sem dependência nova. Uma foto de 24 MP ocupa cerca de 100 MB de memória como bitmap; a tela usa `createImageBitmap` (respeita a orientação EXIF) e desenha só a vista. Imagens acima de 40 MP são medidas numa cópia reduzida (feito na fase 1): a escala calibrada na cópia já inclui a redução, a escala em µm/px informada é convertida, e os pontos do CSV voltam às coordenadas da imagem original. O CSV registra o SHA-256 do arquivo, que liga cada medida à imagem exata.
 
 Segurança: a imagem e as medidas ficam no computador; o nome do arquivo vai para o CSV como texto; nenhum `innerHTML` com dado do usuário; CSP igual à dos outros módulos.
 
@@ -92,7 +92,7 @@ Interação (WCAG 2.2): tudo por **clique simples**, sem arrasto obrigatório; p
 | Fase | Entrega | Critério de aceite |
 |---|---|---|
 | 0 (esta) | Plano, núcleo de geometria com testes, prévia funcional, exemplo sintético | `npm test` passa; a prévia mede o exemplo e reproduz os valores verdadeiros (VB<sub>C</sub> 0,350; VB<sub>Bmax</sub> 0,300; VB<sub>N</sub> 0,500; r<sub>ε</sub> 0,800 mm) |
-| 1 | Conferir zonas e critérios na ISO 3685 completa e na ISO 8688-1/-2; confirmação do plano da referência; escala direta (µm/px); corte de imagens muito grandes | Textos e valores sem [A CONFIRMAR]; teste com uma foto real medida também no microscópio |
+| 1 | **Feito:** plano da referência com correção pinhole; escala direta (µm/px); redução de imagens acima de 40 MP; SHA-256 da imagem; 12 verificações novas. **Pendente (depende de material):** zonas e critérios na ISO 3685 completa e na ISO 8688-1/-2; validação com foto real medida também no microscópio | Textos e valores sem [A CONFIRMAR]; teste com uma foto real medida também no microscópio |
 | 2 | Registro do ensaio: ferramenta, aresta ou dente, paradas com tempo ou volume; JSON na pasta do usuário (mesmo mecanismo do módulo de vida: gravação a cada parada, cópia .bak, aviso no Firefox); exportação CSV e PNG medido | Retomar um ensaio após fechar o navegador; arquivo lido pelo módulo de vida |
 | 3 | Manual técnico (montagem da foto, referência no plano, procedimento, limites); entrada na página inicial e no vídeo | Manual revisado pelo NUPEF |
 | 4 | Retificação de perspectiva pelo papel milimetrado; ajuda opcional para achar a borda (gradiente) sem substituir o clique | Erro da retificação abaixo de 1 % num quadriculado de teste fotografado inclinado |

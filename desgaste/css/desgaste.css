@@ -76,3 +76,15 @@ button.ferr[aria-pressed="true"] { background: var(--acento); color: var(--acent
   .zoom-bt { margin-top: 0; display: flex; }
   .soltar-img { height: 60vh; }
 }
+
+/* escala: modo (2 pontos / um por px) e plano da referencia */
+.seg-mini { display: flex; border: 1px solid var(--linha); border-radius: 7px; overflow: hidden; margin-bottom: 6px; }
+.seg-mini label { flex: 1; display: flex; cursor: pointer; }
+.seg-mini input { position: absolute; opacity: 0; pointer-events: none; }
+.seg-mini span { flex: 1; text-align: center; padding: 6px 8px; min-height: 36px; display: flex; align-items: center; justify-content: center; font-size: .86rem; }
+.seg-mini label + label span { border-left: 1px solid var(--linha); }
+.seg-mini input:checked + span { background: var(--acento); color: var(--acento-t); }
+.seg-mini input:focus-visible + span { outline: 2px solid var(--acento); outline-offset: -3px; }
+fieldset.plano { border: 1px solid var(--linha); border-radius: 7px; padding: 6px 10px 8px; margin: 8px 0 6px; }
+fieldset.plano legend { font-size: .86rem; color: var(--cinza); padding: 0 4px; }
+fieldset.plano label.chk { font-size: .86rem; margin: 4px 0; }

@@ -1,5 +1,5 @@
 // autoteste.js - verificacao da geometria de medicao (roda no navegador e no Node).
-import { dist, escalaDoisPontos, medidaLinear, anguloVertice, ajusteCirculo, distPontoReta, posicaoNaReta, desgasteFlanco, avaliarCriterios, resolucaoSuficiente } from "./geometria.js";
+import { dist, escalaDoisPontos, medidaLinear, anguloVertice, ajusteCirculo, distPontoReta, posicaoNaReta, desgasteFlanco, avaliarCriterios, resolucaoSuficiente, escalaDireta, corrigirPlano, reducaoImagem } from "./geometria.js";
 import { EXEMPLO, vbExemplo, pontoBorda } from "../exemplos/exemplo.js";
 
 export async function autoteste() {
@@ -63,6 +63,29 @@ export async function autoteste() {
   const rs = resolucaoSuficiente(esc, 0.3);
   ok(rs.ok && Math.abs(rs.px - 45) < 1e-9 && Math.abs(rs.umPorPx - 1000 / 150) < 1e-9, "resolucao: 0,3 mm = 45 px a 150 px/mm (suficiente)");
   ok(!resolucaoSuficiente({ mmPorPx: 0.05 }, 0.3).ok, "resolucao: 0,3 mm = 6 px a 20 px/mm (insuficiente)");
+
+  // escala direta (um/px)
+  const ed = escalaDireta(6.6667, 1);
+  perto(ed.mmPorPx, 0.0066667, 1e-12, "escala direta: 6,6667 um/px"); perto(ed.uMmPorPx / ed.mmPorPx, 0.01, 1e-12, "escala direta: incerteza de 1 %");
+  ok(escalaDireta(0) === null && escalaDireta(5, -1) === null, "escala direta: valor nao positivo recusado");
+
+  // plano da referencia (pinhole): flanco 5 mm acima do papel, camera a 150 mm -> k = 145/150
+  const base = { mmPorPx: 0.01, uMmPorPx: 0 }, cp = corrigirPlano(base, 5, 150);
+  perto(cp.k, 145 / 150, 1e-12, "plano: k = (D - h)/D"); perto(cp.mmPorPx, 0.01 * 145 / 150, 1e-15, "plano: escala corrigida");
+  // conferencia geometrica: um objeto de 1 mm no plano do flanco projetado por pinhole
+  { const f = 50, D = 150, h = 5, pxPorMmSensor = 200, imgPx = (L, dist) => L * f / dist * pxPorMmSensor;
+    const escPapel = 10 / imgPx(10, D), Lmedido = imgPx(1, D - h) * escPapel;      // escala do papel aplicada ao flanco
+    perto(Lmedido, 1 / cp.k, 1e-12, "plano: sem correcao, 1 mm no flanco sai como D/(D - h) mm");
+    perto(imgPx(1, D - h) * corrigirPlano({ mmPorPx: escPapel, uMmPorPx: 0 }, h, D).mmPorPx, 1, 1e-12, "plano: com a correcao, 1 mm no flanco sai 1 mm"); }
+  perto(corrigirPlano(base, 0, 150).k, 1, 0, "plano: h = 0 nao corrige");
+  const cu = corrigirPlano(base, 5, 150, 1, 10);
+  perto(cu.uK, Math.hypot(1 / 150, 5 / 150 ** 2 * 10), 1e-15, "plano: incerteza de k por h e D");
+  ok(corrigirPlano(base, 150, 150) === null && corrigirPlano(base, 5, 0) === null && corrigirPlano(null, 1, 100) === null, "plano: D nao maior que h recusado");
+
+  // imagens muito grandes
+  const rd = reducaoImagem(9000, 6000);
+  ok(rd.fator > 1 && rd.largura * rd.altura <= 40e6 && Math.abs(rd.largura / rd.altura - 1.5) < 0.001, `imagem de 54 MP reduzida a ${rd.largura} x ${rd.altura}`);
+  ok(reducaoImagem(6000, 4000).fator === 1, "imagem de 24 MP fica inteira");
 
   return { nOK, falhas };
 }

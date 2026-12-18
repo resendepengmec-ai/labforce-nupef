@@ -2,12 +2,12 @@
 // A imagem fica no navegador. Pontos em pixels da imagem; a escala converte para mm.
 // Interacao: clique simples marca pontos (sem arrasto obrigatorio); setas movem o ponto
 // selecionado (Shift: 10 px); roda do mouse aproxima; Espaco + arrasto ou "Mover" desloca a vista.
-import { escalaDoisPontos, medidaLinear, anguloVertice, ajusteCirculo, desgasteFlanco, avaliarCriterios, resolucaoSuficiente } from "./geometria.js";
+import { escalaDoisPontos, escalaDireta, corrigirPlano, reducaoImagem, medidaLinear, anguloVertice, ajusteCirculo, desgasteFlanco, avaliarCriterios, resolucaoSuficiente } from "./geometria.js";
 import { EXEMPLO } from "../exemplos/exemplo.js";
 import { $, virg, numero } from "../../comum/js/ui.js";
 import { baixar } from "../../comum/js/saida.js";
 
-const VERSAO = "previa 0.1.0";
+const VERSAO = "previa 0.2.0";
 const CRIT = { mono: { VBB: 0.3, VBBmax: 0.6 }, multi: { VBB: 0.3, VBBmax: 0.5 } };
 const NOTA = {
   mono: "Monocortante (torneamento): VB medido perpendicular à aresta de corte principal original, nas zonas C (raio de ponta), B (trecho reto) e N (fim da profundidade de corte). Referência: ISO 3685:1993, seção 8 e Anexo C [A CONFIRMAR: a cópia anexada termina no início da seção 8.2]. Os valores dos critérios são editáveis.",
@@ -27,7 +27,7 @@ const DICA = {
 
 const cv = $("cv"), ctx = cv.getContext("2d");
 const S = {
-  img: null, nome: "", tipo: "mono", ferr: "escala", s: 1, ox: 0, oy: 0, temp: [],
+  img: null, nome: "", tipo: "mono", fator: 1, sha: "", tamOrig: null, escBase: null, plano: null, ferr: "escala", s: 1, ox: 0, oy: 0, temp: [],
   escPts: null, esc: null, aresta: null, vb: [], medidas: [], hist: [], sel: null, mouse: null, espaco: false, arr: null,
 };
 
@@ -79,7 +79,7 @@ function pePerpendicular(p) {
   return { x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) };
 }
 function sobreposicao(c) {
-  if (S.escPts) { linha(c, S.escPts[0], S.escPts[1], COR.escala, 3); S.escPts.forEach((p, i) => ponto(c, p, COR.escala, 4, sel("esc", i))); rotulo(c, S.escPts[1], `escala ${virg(numero($("escMm").value), 3)} mm`, COR.escala); }
+  if (S.escPts && modoEsc() === "pontos") { linha(c, S.escPts[0], S.escPts[1], COR.escala, 3); S.escPts.forEach((p, i) => ponto(c, p, COR.escala, 4, sel("esc", i))); rotulo(c, S.escPts[1], `escala ${virg(numero($("escMm").value), 3)} mm`, COR.escala); }
   if (S.aresta) { const [e1, e2] = arestaEstendida(); linha(c, e1, e2, COR.aresta, 1.5, [8, 6]); ponto(c, S.aresta.a, COR.aresta, 4, sel("ar", 0)); ponto(c, S.aresta.b, COR.aresta, 4, sel("ar", 1)); }
   const R = resultadoVB();
   S.vb.forEach((p, i) => {
@@ -141,13 +141,29 @@ function desfazer() {
   const h = S.hist.pop(); if (!h) return;
   Object.assign(S, JSON.parse(h)); S.sel = null; calcularEscala(); atualizar();
 }
+// escala = (2 pontos na imagem ou um/px informado) corrigida pelo plano da referencia
+const modoEsc = () => document.querySelector('input[name="modoEsc"]:checked').value;
+const modoPlano = () => document.querySelector('input[name="plano"]:checked').value;
 function calcularEscala() {
-  const L = numero($("escMm").value);
-  S.esc = S.escPts && L > 0 ? escalaDoisPontos(S.escPts[0], S.escPts[1], L, 1, 0) : null;
+  const direta = modoEsc() === "direta";
+  $("escPontos").hidden = direta; $("escDireta").hidden = !direta; $("blocoPlano").hidden = modoPlano() !== "abaixo";
+  let e = null;
+  // imagem reduzida: cada px da copia cobre "fator" px da original -> um/px da copia = informado · fator
+  if (direta) e = escalaDireta(numero($("escUm").value) * (S.fator || 1), numero($("escUmU").value) || 0);
+  else { const L = numero($("escMm").value); e = S.escPts && L > 0 ? escalaDoisPontos(S.escPts[0], S.escPts[1], L, 1, 0) : null; }
+  S.escBase = e; S.plano = null;
+  if (e && modoPlano() === "abaixo") {
+    const h = numero($("planoH").value), D = numero($("planoD").value);
+    const c = corrigirPlano(e, h, D, 1, 0.1 * D);
+    S.plano = c ? { h, D, k: c.k, uK: c.uK } : { erro: true };
+    e = c;            // sem h e D validos nao ha escala: a medida no flanco sairia errada
+  }
+  S.esc = e;
 }
 function clicar(pi) {
   if (!S.img) return;
   if (S.ferr === "mover") { S.sel = maisProximo(pi); return atualizar(); }
+  if (S.ferr === "escala" && modoEsc() === "direta") return atualizar();
   S.temp.push(pi);
   const n = PASSOS[S.ferr];
   if (S.ferr === "vb") {
@@ -188,12 +204,15 @@ function textoMedida(m) {
 function painel() {
   const tipo = S.tipo, crit = { VBB: numero($("critVBB").value), VBBmax: numero($("critVBBmax").value) };
   // escala e resolucao
+  if (S.plano && S.plano.erro) { $("infoEsc").textContent = "Referência abaixo do flanco: informe h e D (com D maior que h) para corrigir a escala."; $("infoEsc").className = "aviso"; }
+  else $("infoEsc").className = "info";
   if (S.esc) {
-    $("infoEsc").textContent = `1 px = ${virg(1000 * S.esc.mmPorPx, 2)} µm (${virg(1 / S.esc.mmPorPx, 1)} px/mm), incerteza ${virg(100 * S.esc.uMmPorPx / S.esc.mmPorPx, 1)} %.`;
+    $("infoEsc").textContent = `1 px = ${virg(1000 * S.esc.mmPorPx, 2)} µm (${virg(1 / S.esc.mmPorPx, 1)} px/mm), incerteza ${virg(100 * S.esc.uMmPorPx / S.esc.mmPorPx, 1)} %.`
+      + (S.plano && S.plano.k ? ` Corrigida pelo plano: fator ${virg(S.plano.k, 4)} (${virg(100 * (S.plano.k - 1), 1)} %).` : "");
     const rs = resolucaoSuficiente(S.esc, Math.min(...[crit.VBB, crit.VBBmax].filter((v) => v > 0)));
     $("infoRes").textContent = rs ? (rs.ok ? `O critério cobre ${virg(rs.px, 0)} px: resolução suficiente.` : `Atenção: o critério cobre só ${virg(rs.px, 0)} px. Um erro de 1 px passa de 5 % do critério: aproxime a câmera ou use o microscópio.`) : "";
     $("infoRes").className = rs && !rs.ok ? "aviso" : "nota";
-  } else { $("infoEsc").textContent = "Sem escala: as medidas ficam em pixels."; $("infoRes").textContent = ""; }
+  } else { if (!(S.plano && S.plano.erro)) $("infoEsc").textContent = modoEsc() === "direta" ? "Informe a escala em µm/px." : "Sem escala: as medidas ficam em pixels."; $("infoRes").textContent = ""; }
   // VB por zona
   const R = resultadoVB(), tb = $("tabVB"); tb.replaceChildren();
   const cab = tb.createTHead().insertRow(); for (const h of ["Zona", "Pontos", "VB média", "VB máx."]) { const th = document.createElement("th"); th.textContent = h; cab.appendChild(th); }
@@ -224,6 +243,7 @@ function painel() {
 function instrucao() {
   let m = DICA[S.ferr];
   if (!S.img) m = "Abra uma imagem da ferramenta (ou o exemplo) para começar.";
+  else if (S.ferr === "escala" && modoEsc() === "direta") m = "Escala informada em µm/px no painel: não é preciso marcar pontos.";
   else if (S.ferr !== "escala" && !S.esc && S.ferr !== "mover") m += " Sem escala, os valores saem em pixels.";
   if (PASSOS[S.ferr] && S.temp.length) m += ` (${S.temp.length} de ${PASSOS[S.ferr]} pontos)`;
   if (S.ferr === "raio" && S.temp.length) m += ` (${S.temp.length} pontos)`;
@@ -240,24 +260,39 @@ function escolherFerr(f) {
 }
 
 // ---- imagem -----------------------------------------------------------------------
+// SHA-256 do arquivo (rastreabilidade: a medida fica ligada a esta imagem exata)
+async function sha256(blob) {
+  if (!crypto.subtle) return "";
+  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", await blob.arrayBuffer()));
+  return Array.from(h, (b) => b.toString(16).padStart(2, "0")).join("");
+}
 async function abrirImagem(blob, nome) {
   try {
-    const img = await createImageBitmap(blob, { imageOrientation: "from-image" });
-    Object.assign(S, { img, nome, escPts: null, esc: null, aresta: null, vb: [], medidas: [], hist: [], temp: [], sel: null });
+    let img = await createImageBitmap(blob, { imageOrientation: "from-image" });
+    const tamOrig = { w: img.width, h: img.height }, r = reducaoImagem(img.width, img.height);
+    if (r.fator > 1) { const red = await createImageBitmap(img, { resizeWidth: r.largura, resizeHeight: r.altura, resizeQuality: "high" }); img.close(); img = red; }
+    Object.assign(S, { img, nome, fator: r.fator, tamOrig, sha: "", escPts: null, esc: null, escBase: null, aresta: null, vb: [], medidas: [], hist: [], temp: [], sel: null });
+    calcularEscala();
     $("vazio").hidden = true;
-    $("infoImg").textContent = `${nome}: ${img.width} × ${img.height} px.`;
+    $("infoImg").textContent = `${nome}: ${tamOrig.w} × ${tamOrig.h} px.` + (r.fator > 1 ? ` Acima de 40 MP: medida numa cópia de ${r.largura} × ${r.altura} px (as medidas em mm não mudam; os pontos no CSV ficam em px da imagem original).` : "");
+    sha256(blob).then((h) => { S.sha = h; if (h) $("infoImg").title = `SHA-256: ${h}`; }).catch(() => {});
     redimensionar(); ajustar(); atualizar(); cv.focus({ preventScroll: true });
   } catch (e) { $("infoImg").textContent = `Não foi possível abrir a imagem (${e.message}).`; }
 }
 
 // ---- exportacao -------------------------------------------------------------------
 function csv() {
-  const L = ["tipo;item;valor;unidade;incerteza;x_px;y_px", `imagem;${S.nome};;;;;`];
-  if (S.esc) L.push(`escala;mm_por_px;${String(S.esc.mmPorPx).replace(".", ",")};mm/px;${String(S.esc.uMmPorPx).replace(".", ",")};;`);
+  const n = (v) => String(v).replace(".", ","), f = S.fator || 1;
+  const L = ["tipo;item;valor;unidade;incerteza;x_px;y_px", `imagem;${S.nome.replace(/;/g, ",")};${S.tamOrig ? `${S.tamOrig.w}x${S.tamOrig.h}` : ""};px;;;`, `imagem;sha256;${S.sha};;;;`];
+  if (f > 1) L.push(`imagem;reducao para medicao;${n(f)};fator;;;`);
+  L.push(`escala;modo;${modoEsc() === "direta" ? "um/px informado" : "2 pontos na imagem"};;;;`);
+  L.push(`escala;plano da referencia;${modoPlano() === "abaixo" ? "abaixo do flanco" : "no plano do flanco"};;;;`);
+  if (S.plano && S.plano.k) L.push(`escala;h;${n(S.plano.h)};mm;1;;`, `escala;D;${n(S.plano.D)};mm;${n(0.1 * S.plano.D)};;`, `escala;fator do plano k;${n(S.plano.k)};;${n(S.plano.uK)};;`);
+  if (S.esc) L.push(`escala;mm_por_px;${n(S.esc.mmPorPx)};mm/px;${n(S.esc.uMmPorPx)};;`);
   const R = resultadoVB();
   if (R) {
     for (const z of ["C", "B", "N"]) if (R.zonas[z]) L.push(`VB;zona ${z} media;${virg(R.zonas[z].media, 4)};${R.unidade};;;`, `VB;zona ${z} max;${virg(R.zonas[z].max, 4)};${R.unidade};;;`);
-    R.pontos.forEach((p, i) => L.push(`VB_ponto;${i + 1} zona ${p.zona};${virg(p.vb, 4)};${R.unidade};;${virg(p.x, 1)};${virg(p.y, 1)}`));
+    R.pontos.forEach((p, i) => L.push(`VB_ponto;${i + 1} zona ${p.zona};${virg(p.vb, 4)};${R.unidade};;${virg(p.x * f, 1)};${virg(p.y * f, 1)}`));
   }
   S.medidas.forEach((m, i) => L.push(`${m.tipo};${i + 1};${textoMedida(m).replace(/ ± .*$/, "").replace(/[^0-9,.-]/g, "")};${m.tipo === "angulo" ? "graus" : S.esc ? "mm" : "px"};;;`));
   if (S.tipo === "multi") L.push(`aresta;numero;${$("nAresta").value};;;;`);
@@ -284,7 +319,8 @@ function iniciar() {
   };
   document.querySelectorAll('input[name="tipo"]').forEach((r) => r.addEventListener("change", aplicaTipo));
   for (const id of ["critVBB", "critVBBmax"]) $(id).addEventListener("input", atualizar);
-  $("escMm").addEventListener("input", () => { calcularEscala(); atualizar(); });
+  for (const id of ["escMm", "escUm", "escUmU", "planoH", "planoD"]) $(id).addEventListener("input", () => { calcularEscala(); atualizar(); });
+  document.querySelectorAll('input[name="modoEsc"], input[name="plano"]').forEach((r) => r.addEventListener("change", () => { calcularEscala(); atualizar(); }));
   document.querySelectorAll("button.ferr").forEach((b) => b.addEventListener("click", () => escolherFerr(b.dataset.ferr)));
   $("btZoomMais").addEventListener("click", () => zoom(1.25)); $("btZoomMenos").addEventListener("click", () => zoom(0.8)); $("btAjustar").addEventListener("click", ajustar);
   $("btDesfazer").addEventListener("click", desfazer); $("btConcluirRaio").addEventListener("click", concluirRaio);

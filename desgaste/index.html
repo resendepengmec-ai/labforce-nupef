@@ -100,7 +100,27 @@
         </div>
         <div class="bloco">
           <h3>Escala</h3>
-          <label class="lin">Distância entre os 2 pontos da escala [mm]<input id="escMm" inputmode="decimal" value="1"></label>
+          <div class="seg-mini" role="radiogroup" aria-label="Como definir a escala">
+            <label><input type="radio" name="modoEsc" value="pontos" checked><span>2 pontos na imagem</span></label>
+            <label><input type="radio" name="modoEsc" value="direta"><span>µm/px conhecido</span></label>
+          </div>
+          <div id="escPontos">
+            <label class="lin"><span>Distância entre os 2 pontos [mm]</span><input id="escMm" inputmode="decimal" value="1"></label>
+          </div>
+          <div id="escDireta" hidden>
+            <label class="lin"><span>Escala [µm/px]</span><input id="escUm" inputmode="decimal" placeholder="do microscópio"></label>
+            <label class="lin"><span>Incerteza da escala [%]</span><input id="escUmU" inputmode="decimal" value="1"></label>
+          </div>
+          <fieldset class="plano">
+            <legend>Onde está a referência?</legend>
+            <label class="chk"><input type="radio" name="plano" value="mesmo" checked> No plano do flanco (barra de escala do microscópio, ou referência na altura do flanco)</label>
+            <label class="chk"><input type="radio" name="plano" value="abaixo"> Abaixo do flanco (ferramenta sobre o papel milimetrado)</label>
+            <div id="blocoPlano" hidden>
+              <label class="lin"><span>h: altura do flanco sobre a referência [mm]</span><input id="planoH" inputmode="decimal"></label>
+              <label class="lin"><span>D: distância da câmera à referência [mm]</span><input id="planoD" inputmode="decimal"></label>
+              <p class="nota">O flanco, mais perto da câmera, sai ampliado por D/(D − h). A escala é corrigida por esse fator (modelo pinhole). Meça D até a lente; incerteza adotada: 1 mm em h e 10 % em D.</p>
+            </div>
+          </fieldset>
           <p class="info" id="infoEsc">Sem escala: as medidas ficam em pixels.</p>
           <p class="nota" id="infoRes"></p>
         </div>
