@@ -20,6 +20,7 @@
     <span class="modulo">SAQUES: energia de soldagem</span>
     <nav aria-label="Navegação do módulo">
       <a href="./">Análise</a>
+      <a href="calibracao.html">Calibração</a>
       <a href="manual.html" aria-current="page">Manual</a>
       <a href="../quem-somos.html">Quem somos</a>
       <a href="../">Início</a>
@@ -208,6 +209,15 @@
   <li>Com X: DP &gt; X é <strong>globular</strong>; senão, <strong>goticular</strong>.</li>
 </ol>
 <p>O Fcc de 3 % e a lógica do limiar X vêm de Resende (2007). X depende de arame, gás e fonte e não tem valor padrão: informe-o na etapa 1. Os demais limiares são escolha de protótipo, ajustados nos 11 ensaios de exemplo. O aplicativo Windows usa a mesma regra; os modos, as frases e as medidas são iguais nas duas versões.</p>
+<h3>7.6 Calibração dos sensores</h3>
+<p>A página <a href="calibracao.html">Calibração</a> (no aplicativo Windows, a aba Calibração) calcula os coeficientes Angular e Linear de um canal a partir de valores de referência. Cada ponto usa os últimos 2 s do sinal bruto e só entra quando o usuário clica em <strong>Confirmar ponto</strong>. São precisos 3 pontos ou mais, afastados entre si (pelo menos 10 bits) e cobrindo a faixa de uso.</p>
+<ul>
+  <li><strong>Tensão</strong>: fonte CC estável e multímetro. <strong>Vazão de gás</strong> e <strong>velocidade do arame</strong>: valor estável e medidor de referência. Reta por mínimos quadrados: referência = Angular × média do bruto + Linear.</li>
+  <li><strong>Corrente</strong>: CA de 60 Hz e alicate true RMS. Ajuste RMS² do bruto = a·I² + b (b absorve o ruído do sensor); Angular = 1/√a e Linear = −Angular × média do bruto. O RMS não tem sinal: a polaridade vem do arquivo atual, com opção de inverter. Ponto fora de 55 Hz a 65 Hz recebe aviso.</li>
+  <li>Avisos: R² abaixo de 0,999, resíduo maior que 2 % do maior valor de referência e velocidade no limite do byte (255).</li>
+  <li>A calibração da vazão é linear. Se o arquivo usa o polinômio (<code>TipoSensorVazao</code> ≠ 0), ele passa a 0 e os termos A2Vz a A4Vz zeram nas duas fontes.</li>
+</ul>
+<p>O arquivo gravado mantém todas as outras linhas do <code>SAPV4.CNF</code>, troca só as chaves do canal e acrescenta no topo um comentário com data, número de pontos, R² e resíduo. Cada canal calibrado gera também um registro <code>calibracao_&lt;canal&gt;_&lt;data&gt;.csv</code> com os pontos e os coeficientes antigos e novos. No aplicativo Windows o arquivo fica na pasta da instalação, com cópia do anterior (<code>SAPV4.CNF.bak-&lt;data&gt;</code>). Na versão web o arquivo sai por download e pode ser guardado neste navegador para a análise; a calibração padrão do site só muda quando o responsável publica o arquivo novo.</p>
 </section>
 
 <section id="s8">

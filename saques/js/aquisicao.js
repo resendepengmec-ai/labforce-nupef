@@ -32,7 +32,8 @@ export function liberar(fluxo) { fluxo?.getTracks().forEach((t) => t.stop()); }
 
 // Captura de um fluxo ja autorizado. cal: calibracao; maxSeg: limite de duracao.
 // eventos: [{p, fase}] - a partir da palavra p, os quadros comecam em palavras com p % 8 == fase.
-export async function criarCaptura(fluxo, cal, { maxSeg = 60, aoFim } = {}) {
+// manter: guarda so as ultimas `manter` palavras (calibracao: leitura longa sem acumular memoria)
+export async function criarCaptura(fluxo, cal, { maxSeg = 60, aoFim, manter = 0 } = {}) {
   const trilha = fluxo.getAudioTracks()[0], ajustes = trilha.getSettings();
   let ctx;
   try { ctx = new AudioContext(ajustes.sampleRate ? { sampleRate: ajustes.sampleRate } : {}); }
@@ -52,6 +53,7 @@ export async function criarCaptura(fluxo, cal, { maxSeg = 60, aoFim } = {}) {
     const w = new Int16Array(data.length);
     for (let k = 0; k < data.length; k++) { const v = Math.round(data[k] * 32768); w[k] = v > 32767 ? 32767 : v < -32768 ? -32768 : v; }
     blocos.push(w); E.total += w.length; ultimo = w;
+    if (manter) { let k = 0; for (const b of blocos) k += b.length; while (blocos.length > 1 && k - blocos[0].length >= manter) k -= blocos.shift().length; }
     if (E.total >= limite) parar(`limite de ${maxSeg} s atingido`);
   };
   trilha.onended = () => parar("o dispositivo foi desconectado ou a permissão foi retirada");

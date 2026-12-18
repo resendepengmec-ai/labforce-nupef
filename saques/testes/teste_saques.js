@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 import { autoteste } from "../js/autoteste.js";
 import { lerAQI, lerAQM, lerCNF, decodificar, alinhamento, histogramas, mediasJanela, cordoes } from "../js/nucleo.js";
+import * as CB from "../js/calibrar.js";
 import { prepararEnsaio, analisarFaixa, PADRAO } from "../js/analise.js";
 
 const aqui = (p) => new URL(p, import.meta.url);
@@ -45,6 +46,28 @@ R.alinhamento.forEach(([o, c], k) => {
 const E = prepararEnsaio(readFileSync(aqui("../exemplos/Duplo_Arame.aqi")), "Duplo_Arame.aqi", { ...PADRAO }, []);
 const res = analisarFaixa(E, E.sugestao[0], E.sugestao[1], "Duplo_Arame", { ...PADRAO, fontes: [1, 2] }, { graficos: false }, []);
 ok(E.fontes.every((f) => f.ativa) && res.fontes.length === 2 && res.linhas.length === 2, "Duplo_Arame: duas fontes analisadas");
+
+// calibracao: medidas, ajustes, CNF e registro identicos ao Python
+const cnfTexto = readFileSync(aqui("../calibracao/SAPV4.CNF"), "latin1"), quando = new Date(2026, 11, 18, 9, 5, 7);
+for (const C of R.calibracao) {
+  const col = { U1: 0, I1: 1, Vz1: 2, Va1: 3, U2: 4, I2: 5, Vz2: 6, Va2: 3 }[C.canal];
+  const pontos = C.colunas.map((c, k) => {
+    const q = new Int16Array(c.length * 8); c.forEach((v, j) => { q[j * 8 + col] = v; });
+    const m = CB.medir(q, C.canal), M = C.medidas[k];
+    perto(m.media, M.media, 1e-12, `calibracao ${C.canal}: media ${k}`); perto(m.rms_ca, M.rms_ca, 1e-10, `calibracao ${C.canal}: rms ${k}`);
+    ok(m.n === M.n && (M.freq === null ? Number.isNaN(m.freq) : Math.abs(m.freq - M.freq) < 1e-9), `calibracao ${C.canal}: frequencia ${k} (${m.freq} != ${M.freq})`);
+    return { ref: C.refs[k], media: m.media, rms_ca: m.rms_ca, freq: m.freq, n: m.n };
+  });
+  const aj = CB.ajustar(C.canal, pontos, cal[`Angular${C.canal}`]);
+  perto(aj.angular, C.ajuste.angular, 1e-10, `calibracao ${C.canal}: Angular`); perto(aj.linear, C.ajuste.linear, 1e-9, `calibracao ${C.canal}: Linear`);
+  perto(aj.r2, C.ajuste.r2, 1e-10, `calibracao ${C.canal}: R2`);
+  ok(JSON.stringify(aj.avisos) === JSON.stringify(C.ajuste.avisos), `calibracao ${C.canal}: avisos ${JSON.stringify(aj.avisos)}`);
+  const { novos } = CB.coeficientes(C.canal, aj, C.canal === "Vz1" ? { TipoSensorVazao: 1 } : cal);
+  const txt = CB.gravarCNF(cnfTexto, novos, CB.comentario(C.canal, pontos, aj, quando));
+  ok(txt === C.cnf, `calibracao ${C.canal}: SAPV4.CNF gravado difere do Python`);
+  ok(CB.registroCSV(C.canal, pontos, aj, [cal[`Angular${C.canal}`], cal[`Linear${C.canal}`]], quando) === C.csv, `calibracao ${C.canal}: registro CSV difere do Python`);
+}
+for (const [x, t] of R.num_cnf) ok(CB.numCNF(x) === t, `numCNF(${x}) = ${CB.numCNF(x)} != ${t}`);
 
 if (falhas.length) { console.log("FALHAS:\n  " + falhas.join("\n  ")); process.exit(1); }
 console.log(`teste_saques: ${nOK} verificacoes OK`);

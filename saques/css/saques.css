@@ -71,3 +71,4 @@ label.bt-arq:focus-within { outline: 2px solid var(--acento); outline-offset: 2p
 .transf details { margin: 8px 0; }
 .transf summary { cursor: pointer; padding: 6px 0; }
 .transf-lim { margin: 8px 0 0; padding-left: 18px; }
+.leitura-cal { max-width: 34rem; margin: 10px 0; }

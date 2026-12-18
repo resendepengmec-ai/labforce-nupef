@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SAQUES: calibração dos sensores · LabForce NUPEF</title>
+<meta name="description" content="Calibração dos sensores do SAQUES: tensão com fonte CC, corrente CA de 60 Hz, vazão de gás e velocidade do arame; gera o SAPV4.CNF.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<script src="../comum/js/quadro.js"></script>
+<link rel="icon" href="../assets/icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../comum/css/modulo.css">
+<link rel="stylesheet" href="../comum/css/instituicao.css">
+<link rel="stylesheet" href="css/saques.css">
+</head>
+<body class="mod-saques">
+<header class="barra">
+  <div class="barra-in">
+    <a class="marca" href="../"><img class="logo-nupef" src="../assets/logo-nupef.webp" alt="" width="40" height="38">LabForce <span>NUPEF</span></a>
+    <span class="modulo">SAQUES: energia de soldagem</span>
+    <nav aria-label="Navegação do módulo">
+      <a href="./">Análise</a>
+      <a href="calibracao.html" aria-current="page">Calibração</a>
+      <a href="manual.html">Manual</a>
+      <a href="../quem-somos.html">Quem somos</a>
+      <a href="../">Início</a>
+      <a class="bt-repo" href="https://github.com/resendepengmec-ai/labforce-nupef" rel="noopener noreferrer" title="Código-fonte no GitHub"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/><path d="m13.5 4-3 16"/></svg><span>Repositório</span></a>
+    </nav>
+    <a class="marca-ifg" href="https://www.ifg.edu.br/goiania" rel="noopener noreferrer"><img src="../assets/simbolo-ifg.png" alt="" width="27" height="36"><span>Instituto Federal de Goiás<small>Câmpus Goiânia</small></span></a>
+  </div>
+</header>
+
+<main id="app">
+  <div class="titulo-pag">
+    <div>
+      <h1>SAQUES: calibração dos sensores</h1>
+      <p>Aplique valores conhecidos em cada sensor, confirme pelo menos 3 pontos e gere um novo <code>SAPV4.CNF</code>. Cada ponto usa os últimos 2 s do sinal bruto. Use instrumentos de referência calibrados e cubra a faixa de uso. Nada é enviado para servidor.</p>
+    </div>
+  </div>
+  <noscript><p class="aviso">Esta página precisa de JavaScript.</p></noscript>
+  <p id="semUsb" class="aviso" hidden></p>
+
+  <section class="cartao" aria-labelledby="hAcesso">
+    <h2 id="hAcesso"><span class="num">1</span>Calibração de partida e acesso à USB</h2>
+    <div class="grade2">
+      <fieldset>
+        <legend>Calibração atual</legend>
+        <p class="nota" id="calAtual">Calibração: carregando…</p>
+        <div class="acoes">
+          <label class="sec bt-arq">Carregar SAPV4.CNF…<input type="file" id="arqCnf" accept=".cnf,.CNF,.txt"></label>
+          <button id="btCalPadrao" class="sec" type="button">Partir da calibração do NUPEF</button>
+        </div>
+        <p class="nota">Os coeficientes calibrados substituem só os do canal escolhido. O resto do arquivo é mantido.</p>
+      </fieldset>
+      <fieldset>
+        <legend>Acesso à porta USB</legend>
+        <div class="acoes">
+          <button id="btAutorizar" class="prim" type="button">Autorizar o acesso ao SAQUES (USB)</button>
+          <button id="btLer" class="sec" type="button" disabled>Iniciar leitura</button>
+          <button id="btPararLer" class="sec" type="button" disabled>Parar leitura</button>
+        </div>
+        <label class="lin" id="blocoDisp" hidden>Dispositivo<select id="disp"></select></label>
+        <p id="estadoUsb" class="nota" role="status" aria-live="polite"></p>
+      </fieldset>
+    </div>
+  </section>
+
+  <section class="cartao" aria-labelledby="hPontos">
+    <h2 id="hPontos"><span class="num">2</span>Pontos de calibração</h2>
+    <div class="acoes">
+      <label class="lin lin-curta">Grandeza<select id="grandeza">
+        <option value="U">Tensão (fonte CC)</option><option value="I">Corrente (CA 60 Hz)</option><option value="Vz">Vazão de gás</option><option value="Va">Velocidade do arame</option>
+      </select></label>
+      <label class="lin lin-curta">Entrada<select id="fonte"><option value="1">Fonte 1</option><option value="2">Fonte 2</option></select></label>
+    </div>
+    <p id="instrucao" class="aviso"></p>
+    <dl id="leitura" class="painel-vivo leitura-cal" aria-live="off"><dt>Leitura</dt><dd>Autorize o acesso e inicie a leitura.</dd></dl>
+    <form id="formPonto" class="acoes" novalidate>
+      <label class="lin lin-curta">Referência <span id="unidade"></span><input id="ref" inputmode="decimal" autocomplete="off" placeholder="ex.: 24,5"></label>
+      <button id="btConfirmar" class="prim" type="submit" disabled>Confirmar ponto</button>
+      <button id="btLimpar" class="sec" type="button">Limpar pontos</button>
+      <label class="lin" id="blocoInverter" hidden><input type="checkbox" id="inverter"> Inverter a polaridade da corrente</label>
+    </form>
+    <p id="erroPonto" class="erro" role="alert"></p>
+    <div class="tabela-rolar"><table class="tabela" id="tabPontos"></table></div>
+    <div id="resultado" role="status" aria-live="polite"></div>
+    <div class="acoes">
+      <button id="btAplicar" class="prim" type="button" disabled>Aplicar ao SAPV4.CNF</button>
+    </div>
+  </section>
+
+  <section class="cartao" aria-labelledby="hArquivo">
+    <h2 id="hArquivo"><span class="num">3</span>Arquivo calibrado</h2>
+    <p id="estadoArq" class="nota">Nenhum canal calibrado nesta sessão.</p>
+    <div class="acoes">
+      <button id="btBaixarCnf" class="prim" type="button" disabled>Baixar SAPV4.CNF</button>
+      <button id="btUsarCnf" class="sec" type="button" disabled>Usar este SAPV4.CNF na análise deste navegador</button>
+    </div>
+    <p class="nota">O arquivo baixado serve para o SAQUES de mesa (pasta da instalação) e para a análise web. A calibração padrão do site (<code>calibracao/SAPV4.CNF</code>) só muda quando o responsável publica o arquivo novo.</p>
+    <p id="registro" class="nota"></p>
+  </section>
+</main>
+
+<footer class="rodape">
+  <p>NUPEF, IFG Câmpus Goiânia. O SAQUES lê o hardware e os arquivos do SAP V4 (IMC Soldagem). Energia por comprimento sem o rendimento térmico do processo.</p>
+  <p id="versao"></p>
+  <div class="inst">
+    <div class="logos-inst">
+      <a class="logo-ifg" href="https://www.ifg.edu.br/goiania" rel="noopener noreferrer"><img src="../assets/logo-ifg-goiania.png" alt="Instituto Federal de Goiás, Câmpus Goiânia" width="52" height="72" loading="lazy"></a>
+      <a class="logo-nupef-rod" href="../quem-somos.html"><img src="../assets/logo-nupef.webp" alt="NUPEF, Núcleo de Pesquisas em Processos de Fabricação" width="76" height="72" loading="lazy"></a>
+    </div>
+    <address><strong>Instituto Federal de Goiás · Câmpus Goiânia</strong>NUPEF, Núcleo de Pesquisa em Fabricação<br>Rua 75, nº 46, Centro, Goiânia-GO, CEP 74055-110<br>Telefone (62) 3227-2700</address>
+    <nav aria-label="Links institucionais"><a href="../quem-somos.html">Quem somos</a><a href="https://www.ifg.edu.br/goiania" rel="noopener noreferrer">ifg.edu.br/goiania</a><a href="https://ifgproduz.ifg.edu.br/informacoes-grupo/70" rel="noopener noreferrer">NUPEF no IFG Produz</a></nav>
+  </div>
+</footer>
+<script type="module" src="js/pagina_calibracao.js"></script>
+<script type="module" src="../comum/js/fonte.js"></script>
+</body>
+</html>

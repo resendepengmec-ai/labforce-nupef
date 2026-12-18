@@ -16,6 +16,7 @@ from saques.analysis import transfer_histograms, window_stats, beads  # noqa: E4
 from saques.calibration import Calibration  # noqa: E402
 from saques.files import read_aqi, read_aqm, header_info  # noqa: E402
 from saques.protocol import decode, encode, find_alignment  # noqa: E402
+from saques import calibrar as cb  # noqa: E402
 from saques.transferencia import Parametros, classificar_ensaio, faixa_arco  # noqa: E402
 
 AQUI = Path(__file__).resolve().parent
@@ -70,5 +71,34 @@ data = {"U1": rng.uniform(15, 30, n), "I1": rng.uniform(50, 300, n), "Va1": rng.
 w = encode(data, cal, 12.6)
 ref["codec"] = {"palavras": w.astype(int).tolist(), "dec": {k: [f(x) for x in v] for k, v in decode(w, cal).items() if not k.startswith("_")}}
 ref["alinhamento"] = [list(find_alignment(np.roll(np.tile(w, 4), -k), cal)) for k in range(8)]
+# calibração (js/calibrar.js): quadros sintéticos com ruído, medidas, ajustes, CNF e registro
+rng = np.random.default_rng(11)
+t = np.arange(1000) / 5000
+casos = []
+for canal, refs, gerar in (
+        ("U1", [10.0, 25.0, 40.0], lambda r: (r - 0.02) / 0.00301 + rng.normal(0, 3, 1000)),
+        ("I2", [50.0, 120.0, 250.0], lambda r: 7 + r / 0.0183 * np.sqrt(2) * np.sin(2 * np.pi * 60.2 * t + r) + rng.normal(0, 5, 1000)),
+        ("Va2", [3.0, 8.0, 14.0], lambda r: r * 15 + 4 + rng.integers(-1, 2, 1000)),
+        ("Vz1", [8.0, 15.0, 22.0], lambda r: (r - 10) / 0.00305 + rng.normal(0, 2, 1000))):
+    col = cb.COLUNA[canal]
+    pontos, cols = [], []
+    for r in refs:
+        q = np.zeros((1000, 8), np.int16)
+        v = np.clip(np.rint(gerar(r)), -32768, 32767).astype(np.int16)
+        q[:, col] = (v.astype(np.uint16) << 8).view(np.int16) if canal == "Va2" else v
+        cols.append(q[:, col].astype(int).tolist())
+        m = cb.medir(q, canal)
+        pontos.append(cb.Ponto(r, m.media, m.rms_ca, m.freq, m.n))
+    aj = cb.ajustar(canal, pontos, cal[f"Angular{canal}"])
+    quando = __import__("datetime").datetime(2026, 12, 18, 9, 5, 7)
+    novos, _ = cb.coeficientes(canal, aj, {"TipoSensorVazao": 1} if canal == "Vz1" else cal.values)
+    casos.append({"canal": canal, "refs": refs, "colunas": cols,
+                  "medidas": [{"media": p.media, "rms_ca": p.rms_ca, "freq": f(p.freq), "n": p.n} for p in pontos],
+                  "ajuste": {"angular": aj.angular, "linear": aj.linear, "r2": aj.r2, "residuos": aj.residuos, "avisos": aj.avisos},
+                  "cnf": cb.gravar_cnf((AQUI.parent / "calibracao" / "SAPV4.CNF").read_text("latin-1"), novos,
+                                       cb.comentario(canal, pontos, aj, quando)),
+                  "csv": cb.registro_csv(canal, pontos, aj, (cal[f"Angular{canal}"], cal[f"Linear{canal}"]), quando)})
+ref["calibracao"] = casos
+ref["num_cnf"] = [[x, cb.num_cnf(x)] for x in (0.00301, -12.0, 1 / 3, 1.5e-6, 123456789.5, -0.000123456789, 4.577706569)]
 (AQUI / "referencias.json").write_text(json.dumps(ref, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 print("referencias.json:", (AQUI / "referencias.json").stat().st_size, "bytes")
