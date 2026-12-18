@@ -4,10 +4,11 @@
 // selecionado (Shift: 10 px); roda do mouse aproxima; Espaco + arrasto ou "Mover" desloca a vista.
 import { escalaDoisPontos, escalaDireta, corrigirPlano, reducaoImagem, medidaLinear, anguloVertice, ajusteCirculo, desgasteFlanco, avaliarCriterios, resolucaoSuficiente, ZONAS_MONO, ZONAS_MULTI, resumoDente, avaliarDentes } from "./geometria.js";
 import { EXEMPLO } from "../exemplos/exemplo.js";
+import { iniciarEnsaio } from "./painel_ensaio.js";
 import { $, virg, numero } from "../../comum/js/ui.js";
 import { baixar } from "../../comum/js/saida.js";
 
-const VERSAO = "previa 0.2.0";
+const VERSAO = "previa 0.3.0";
 const CRIT = { mono: { VBB: 0.3, VBBmax: 0.6 }, multi: { VBB: 0.3, VBBmax: 0.5 } };
 const NOTA = {
   mono: "Monocortante (torneamento): VB medido perpendicular à aresta de corte principal original, nas zonas C (raio de ponta), B (trecho reto) e N (fim da profundidade de corte). Referência: ISO 3685:1993, seção 8 e Anexo C [A CONFIRMAR: a cópia anexada termina no início da seção 8.2]. Os valores dos critérios são editáveis.",
@@ -216,12 +217,37 @@ function registrarDente() {
   const R = resultadoVB(), d = R && R.unidade === "mm" ? resumoDente(R) : null;
   if (!d) { $("instrucao").textContent = "Para registrar o dente: escala definida, aresta marcada e pelo menos um ponto de VB."; return; }
   const aresta = Math.max(1, Math.round(numero($("nAresta").value)) || 1), i = S.dentes.findIndex((x) => x.aresta === aresta);
-  const reg = { aresta, ...d, imagem: S.nome, sha: S.sha };
+  const reg = { aresta, ...d, imagem: S.nome, sha: S.sha, med: medidaAtual(R, aresta, d) };
   if (i >= 0) S.dentes[i] = reg; else S.dentes.push(reg);
   S.dentes.sort((a, b) => a.aresta - b.aresta);
   guardar(); S.vb = []; $("nAresta").value = String(aresta + 1);
   $("instrucao").textContent = `Dente ${aresta} registrado. Abra a imagem do próximo dente ou continue nesta imagem (marque a aresta dele).`;
   atualizar();
+}
+// medida de uma aresta para o registro do ensaio: pontos em px da imagem ORIGINAL (x fator) e
+// escala em mm por px da original, para conferir a medida depois na imagem gravada
+function medidaAtual(R, aresta, d = null) {
+  const f = S.fator || 1, e = S.esc, orig = (p) => ({ x: p.x * f, y: p.y * f });
+  return {
+    aresta, zonas: R.zonas, vbU: d ? d.vbU : null, vbMax: d ? d.vbMax : null,
+    imagem: { nome: S.nome, sha256: S.sha, largura: S.tamOrig?.w, altura: S.tamOrig?.h },
+    escala: { mmPorPx: e.mmPorPx / f, uMmPorPx: e.uMmPorPx / f, modo: modoEsc(), plano: modoPlano(), h: S.plano?.h, D: S.plano?.D, k: S.plano?.k },
+    pontos: R.pontos.map((p) => ({ ...orig(p), zona: p.zona, vb: p.vb })), arestaRef: { a: orig(S.aresta.a), b: orig(S.aresta.b) },
+  };
+}
+// medidas da parada: mono = VB medido agora; multi = dentes registrados
+function medidasParada() {
+  if (S.tipo === "multi") {
+    if (!S.dentes.length) return { erro: "Registre pelo menos um dente (Registrar este dente) antes de registrar a parada." };
+    const R = resultadoVB();
+    if (R && R.pontos.length) return { erro: "Há pontos de VB medidos e não registrados como dente: registre o dente ou desfaça os pontos antes da parada." };
+    return { medidas: S.dentes.map((d) => d.med) };
+  }
+  const R = resultadoVB();
+  if (!R) return { erro: "Para registrar a parada: aresta de corte marcada e pelo menos um ponto de VB." };
+  if (R.unidade !== "mm") return { erro: "Defina a escala: a parada precisa do VB em mm." };
+  if (!R.zonas.B) return { erro: "Meça pelo menos um ponto na zona B: VBB e VBBmax saem dela." };
+  return { medidas: [medidaAtual(R, 1)] };
 }
 function textoMedida(m) {
   if (m.tipo === "linear") { const r = medidaLinear(m.pts[0], m.pts[1], S.esc, 1); return S.esc ? `${virg(r.mm, 3)} ± ${virg(r.u, 3)} mm` : `${virg(r.px, 1)} px`; }
@@ -332,15 +358,16 @@ function csv() {
     if (av && av.localizado) L.push(`criterio;localizado maximo em um dente (ISO 8688-2 7.4.1);${virg(av.localizado.valor, 4)};mm;limite ${virg(av.localizado.limite, 3)};${av.localizado.atingido ? "fim de vida" : "dentro"};dente ${av.localizado.aresta}`); }
   baixar(new Blob([L.join("\r\n") + "\r\n"], { type: "text/csv" }), `${(S.nome || "imagem").replace(/\.[^.]+$/, "")}_desgaste.csv`);
 }
-async function png() {
-  if (!S.img) return;
+function pngBlob() {
+  if (!S.img) return Promise.resolve(null);
   const c = document.createElement("canvas"); c.width = S.img.width; c.height = S.img.height;
   const k = c.getContext("2d"), vis = { s: S.s, ox: S.ox, oy: S.oy, mouse: S.mouse };
   Object.assign(S, { s: 1, ox: 0, oy: 0, mouse: null });
   k.drawImage(S.img, 0, 0); sobreposicao(k);
   Object.assign(S, vis);
-  c.toBlob((b) => baixar(b, `${(S.nome || "imagem").replace(/\.[^.]+$/, "")}_medida.png`), "image/png");
+  return new Promise((ok) => c.toBlob(ok, "image/png"));
 }
+async function png() { const b = await pngBlob(); if (b) baixar(b, `${(S.nome || "imagem").replace(/\.[^.]+$/, "")}_medida.png`); }
 
 // tabela de dentes registrados e criterios da ISO 8688-2 (7.4.1)
 function linhaCriterio(el, txt, atingido) {
@@ -431,5 +458,16 @@ function iniciar() {
   document.addEventListener("keyup", (e) => { if (e.key === " ") S.espaco = false; });
   new ResizeObserver(redimensionar).observe(cv);
   escolherFerr("escala"); aplicaTipo();
+  iniciarEnsaio({
+    tipo: () => S.tipo,
+    criterios: () => ({ VBB: numero($("critVBB").value) || 0, VBBmax: numero($("critVBBmax").value) || 0 }),
+    definirTipo: (tipo, crit) => {
+      document.querySelector(`input[name="tipo"][value="${tipo === "multi" ? "multi" : "mono"}"]`).checked = true; aplicaTipo();
+      $("critVBB").value = virg(crit.VBB, 2); $("critVBBmax").value = virg(crit.VBBmax, 2); atualizar();
+    },
+    travarTipo: (t) => document.querySelectorAll('input[name="tipo"]').forEach((r) => { r.disabled = t; r.closest("label").title = t ? "Tipo fixado pelo ensaio aberto" : ""; }),
+    medidasParada, pngBlob,
+    limparParada: () => { guardar(); S.vb = []; S.dentes = []; S.sel = null; if (S.tipo === "multi") $("nAresta").value = "1"; atualizar(); },
+  });
 }
 iniciar();

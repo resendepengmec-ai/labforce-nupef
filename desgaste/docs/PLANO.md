@@ -2,7 +2,7 @@
 
 Medição do **desgaste de flanco VB** e da **geometria da ferramenta** (distância, ângulo e raio) a partir de uma imagem com referência dimensional conhecida. Roda no navegador, como os outros módulos do LabForce: a imagem não sai do computador.
 
-Situação: **prévia da interface** em `desgaste/index.html`, com o núcleo de geometria testado (`desgaste/js/geometria.js`, 46 verificações) e um exemplo sintético de valores conhecidos. Fase 1 em andamento (seção 6).
+Situação: **prévia da interface** em `desgaste/index.html`, com o núcleo de geometria testado (`desgaste/js/geometria.js`, 46 verificações) e um exemplo sintético de valores conhecidos. Fases 1 e 2 entregues, com pendências da fase 1 que dependem de material (seção 6).
 
 ## 1. Escopo
 
@@ -65,7 +65,10 @@ desgaste/
   js/geometria.js       núcleo: escala, distância, ângulo, círculo, VB, critérios, incerteza (sem DOM)
   js/autoteste.js       verificação (Node e navegador)
   js/previa.js          interface: canvas, zoom, lupa, ferramentas, painel, exportação
-  js/ensaio.js          (fase 2) registro por ferramenta, aresta e parada; JSON na pasta
+  js/ensaio.js          registro do ensaio: paradas, curva, fim de vida, validação do arquivo (sem DOM)
+  js/autoteste_ensaio.js verificação do registro (Node e navegador)
+  js/armazenamento.js   pasta do ensaio (File System Access), cópia no IndexedDB
+  js/painel_ensaio.js   cartão 3: novo/abrir/retomar, paradas, gráfico VB × vida
   exemplos/exemplo.js   geometria verdadeira do exemplo sintético
   exemplos/gerar_exemplo.cjs, exemplo_flanco.png
   testes/teste_desgaste.js   entra no npm test
@@ -84,7 +87,15 @@ Segurança: a imagem e as medidas ficam no computador; o nome do arquivo vai par
 4. **Aresta de corte**: 2 cliques no trecho sem desgaste.
 5. **VB**: cliques na borda da marca, escolhendo a zona; resultados por zona e situação frente aos critérios ao vivo.
 6. **Geometria** (opcional): linear, ângulo, raio.
-7. **Registro** (fase 2): grava a parada no ensaio (tempo ou volume, aresta) e a imagem medida.
+7. **Registro** (feito na fase 2): cartão 3. *Novo ensaio* pede nome, base de vida (tempo de corte, comprimento usinado ou volume removido), ferramenta e condições; o tipo e os critérios vêm do cartão 1 e o tipo fica travado enquanto o ensaio está aberto. *Registrar parada* recebe a base acumulada (crescente) e leva o VB medido (monocortante: zonas C, B e N da imagem aberta; multicortante: todos os dentes registrados). A tabela e o gráfico VB × base mostram os critérios e o fim de vida interpolado.
+
+Gravação (fase 2):
+- **Chrome e Edge**: o usuário escolhe a pasta do ensaio. Cada parada grava `<nome>.desgaste.json` (a versão anterior vira `.desgaste.bak.json`), `<nome>_paradaNN.png` (imagem medida), `<nome>_curva.csv` e `<nome>_curva.png`. A pasta fica lembrada: ao voltar, *Retomar* reabre o ensaio.
+- **Outros navegadores (Firefox, Safari)**: sem gravação direta. *Baixar ensaio* e *Abrir ensaio* por arquivo; o botão fica destacado e a página avisa antes de fechar enquanto há parada não baixada.
+- **Em todos**: cópia do último estado no IndexedDB, com o contador `gravacao`. Ao abrir um arquivo com contador menor que o da cópia, a tela avisa que a pasta pode não ser a da última gravação (outro computador, pendrive, cópia antiga) e oferece a cópia mais recente. Sem cópia no navegador (outro computador), a tela pede para conferir se a pasta é a da última gravação.
+- O arquivo lido é validado (formato, versão, bases crescentes, limites de texto e de quantidade) antes de entrar na tela; campos desconhecidos são descartados.
+
+Formato `labforce-desgaste` versão 1: `{formato, versao, id, criado, atualizado, gravacao, nome, tipo, base, criterios {VBB, VBBmax}, ferramenta {}, condicoes, paradas [{n, quando, base, obs, medidas [{aresta, zonas {C|B|N|U|L1..L3: {n, media, max}}, vbU, vbMax, imagem {nome, sha256, largura, altura}, escala {mmPorPx, uMmPorPx, modo, plano, h, D, k}, pontos [{x, y, zona, vb}], arestaRef {a, b}}]}]}`. Pontos e escala em pixels da imagem original (desfeita a redução acima de 40 MP), valores em mm.
 
 Interação (WCAG 2.2): tudo por **clique simples**, sem arrasto obrigatório; ponto selecionado ajustável pelas **setas** (Shift: 10 px); lupa de 4× no canto para o clique fino; zoom pela roda, pelos botões ou por + e −; Ctrl+Z desfaz; instruções numa linha com `aria-live`.
 
@@ -94,7 +105,7 @@ Interação (WCAG 2.2): tudo por **clique simples**, sem arrasto obrigatório; p
 |---|---|---|
 | 0 (esta) | Plano, núcleo de geometria com testes, prévia funcional, exemplo sintético | `npm test` passa; a prévia mede o exemplo e reproduz os valores verdadeiros (VB<sub>C</sub> 0,350; VB<sub>Bmax</sub> 0,300; VB<sub>N</sub> 0,500; r<sub>ε</sub> 0,800 mm) |
 | 1 | **Feito:** plano da referência com correção pinhole; escala direta (µm/px); redução de imagens acima de 40 MP; SHA-256 da imagem; multicortante pela ISO 8688-2 (classes VB1/VB2/VB3, registro por dente, critérios entre dentes); 17 verificações novas. **Pendente (depende de material):** zonas e critérios na ISO 3685 completa; ISO 8688-1; validação com foto real medida também no microscópio | Textos e valores sem [A CONFIRMAR]; teste com uma foto real medida também no microscópio |
-| 2 | Registro do ensaio: ferramenta, aresta ou dente, paradas com tempo ou volume; JSON na pasta do usuário (mesmo mecanismo do módulo de vida: gravação a cada parada, cópia .bak, aviso no Firefox); exportação CSV e PNG medido | Retomar um ensaio após fechar o navegador; arquivo lido pelo módulo de vida |
+| 2 | **Feito:** registro do ensaio (seção 5, item 7): paradas com tempo, comprimento ou volume; JSON na pasta com .bak, PNG por parada, curva CSV e PNG; cópia no navegador contra arquivo antigo; Firefox por download/abertura com aviso ao fechar; fim de vida interpolado; 20 verificações novas e teste no navegador (Chromium com pasta simulada e modo sem gravação direta). **Pendente:** leitura pelo módulo de vida (não existe ainda) | Retomar um ensaio após fechar o navegador (feito); arquivo lido pelo módulo de vida |
 | 3 | Manual técnico (montagem da foto, referência no plano, procedimento, limites); entrada na página inicial e no vídeo | Manual revisado pelo NUPEF |
 | 4 | Retificação de perspectiva pelo papel milimetrado; ajuda opcional para achar a borda (gradiente) sem substituir o clique | Erro da retificação abaixo de 1 % num quadriculado de teste fotografado inclinado |
 

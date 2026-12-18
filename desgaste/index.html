@@ -33,7 +33,7 @@
       <p>Foto ou micrografia da ferramenta com uma referência de medida conhecida (papel milimetrado, barra de escala do microscópio). A imagem é processada neste navegador; nada é enviado para servidor.</p>
     </div>
   </div>
-  <p class="aviso previa"><strong>Prévia da interface.</strong> As medições funcionam, mas o registro por ensaio, a gravação na pasta e o manual ainda não existem. Os critérios e as zonas da norma estão marcados para conferência.</p>
+  <p class="aviso previa"><strong>Prévia em validação.</strong> Medição e registro do ensaio funcionam; falta validar com fotos reais contra o microscópio e escrever o manual. Os critérios e as zonas da norma estão marcados para conferência.</p>
 
   <!-- 1. Ferramenta e critério -->
   <section class="cartao" aria-labelledby="hFer">
@@ -146,6 +146,59 @@
           <button type="button" id="btPNG" class="sec">Baixar imagem medida</button>
         </div>
       </aside>
+    </div>
+  </section>
+
+  <!-- 3. Ensaio -->
+  <section class="cartao" aria-labelledby="hEns">
+    <h2 id="hEns"><span class="num">3</span>Ensaio: paradas, curva de desgaste e fim de vida</h2>
+    <div class="acoes ensaio-acoes">
+      <button type="button" id="btNovoEnsaio">Novo ensaio</button>
+      <button type="button" id="btAbrirEnsaio" class="sec">Abrir ensaio</button>
+      <button type="button" id="btRetomar" class="sec" hidden>Retomar</button>
+      <button type="button" id="btBaixarEnsaio" class="sec" hidden>Baixar ensaio (.json)</button>
+      <button type="button" id="btFecharEnsaio" class="lnk" hidden>Fechar ensaio</button>
+      <input type="file" id="arqEnsaio" accept=".json,application/json" hidden>
+    </div>
+    <p class="nota" id="notaGravacao"></p>
+    <p id="estadoEnsaio" class="info" aria-live="polite"></p>
+
+    <div id="listaEnsaios" class="form-ensaio" hidden>
+      <label class="lin"><span>Ensaios na pasta</span><select id="selEnsaio"></select></label>
+      <button type="button" id="btAbrirSel" class="sec">Abrir selecionado</button>
+    </div>
+
+    <div id="formNovo" class="form-ensaio" hidden>
+      <label class="lin"><span>Nome do ensaio (nome do arquivo)</span><input id="ensNome" maxlength="80" placeholder="ex.: T1_vc200_f0,15"></label>
+      <label class="lin"><span>Base de vida</span><select id="ensBase"><option value="tempo">tempo de corte [min]</option><option value="comprimento">comprimento usinado [mm]</option><option value="volume">volume removido [cm³]</option></select></label>
+      <label class="lin"><span>Ferramenta (designação)</span><input id="ensFerr" maxlength="200" placeholder="ex.: CNMG 120408"></label>
+      <label class="lin"><span>Classe / material da ferramenta</span><input id="ensClasse" maxlength="200"></label>
+      <label class="lin"><span>Número de arestas ou dentes</span><input id="ensArestas" maxlength="20" inputmode="numeric"></label>
+      <label class="lin largo"><span>Condições de corte e observações</span><textarea id="ensCond" maxlength="1000" rows="2" placeholder="vc, f, ap, ae, material da peça, refrigeração"></textarea></label>
+      <p class="nota largo">O tipo de ferramenta e os critérios vêm do cartão 1. Em Chrome e Edge, a seguir escolha a pasta do ensaio.</p>
+      <div class="acoes largo"><button type="button" id="btCriarEnsaio">Criar ensaio</button><button type="button" id="btCancelarNovo" class="lnk">Cancelar</button></div>
+    </div>
+
+    <div id="ensaioAtivo" hidden>
+      <p class="info" id="infoEnsaio"></p>
+      <div class="form-ensaio parada">
+        <label class="lin"><span id="rotBase">Tempo acumulado</span><input id="baseParada" inputmode="decimal"></label>
+        <label class="lin"><span>Observação da parada</span><input id="obsParada" maxlength="500" placeholder="opcional"></label>
+        <div class="acoes"><button type="button" id="btRegistrarParada">Registrar parada</button></div>
+        <p class="nota largo" id="dicaParada"></p>
+      </div>
+      <div class="ensaio-res">
+        <div>
+          <table class="tabela" id="tabParadas"></table>
+          <div id="fimVida"></div>
+          <div class="acoes">
+            <button type="button" id="btDesfazerParada" class="sec">Excluir última parada</button>
+            <button type="button" id="btCSVCurva" class="sec">Baixar CSV da curva</button>
+          </div>
+          <p class="nota">Fim de vida por interpolação linear entre as paradas que cruzam o critério (Barbosa et al., 2025, eq. 1). A curva parte da origem (VB = 0 na base 0).</p>
+        </div>
+        <div id="grafEnsaio" class="figuras"></div>
+      </div>
     </div>
   </section>
 </main>

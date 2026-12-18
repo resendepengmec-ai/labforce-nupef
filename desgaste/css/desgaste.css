@@ -94,3 +94,15 @@ fieldset.plano label.chk { font-size: .86rem; margin: 4px 0; }
 #tabDentes td:last-child, #tabDentes th:last-child { width: 1%; padding-left: 2px; }
 button.mini[title] { min-width: 28px; font-size: 1rem; line-height: 1; }
 button.mini { min-height: 28px; padding: 2px 8px; background: transparent; border: 1px solid var(--linha); color: var(--cinza); font-size: .8rem; }
+
+/* ---- cartao 3: ensaio ---- */
+.ensaio-acoes { margin-bottom: 6px; }
+.form-ensaio { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px 16px; align-items: end; margin: 10px 0; padding: 12px; border: 1px solid var(--linha); border-radius: 8px; }
+.form-ensaio .largo { grid-column: 1 / -1; }
+.form-ensaio textarea, .form-ensaio select { width: 100%; font: inherit; }
+.form-ensaio[hidden], #ensaioAtivo[hidden] { display: none; }
+.ensaio-res { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 16px; align-items: start; }
+#tabParadas td.atingido { font-weight: 700; color: var(--erro, #b00020); }
+#btBaixarEnsaio.destaque { outline: 2px solid var(--acento); outline-offset: 2px; }
+#estadoEnsaio:empty { display: none; }
+@media (max-width: 1000px) { .ensaio-res { grid-template-columns: 1fr; } }
