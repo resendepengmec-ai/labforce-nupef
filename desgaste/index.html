@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desgaste de flanco · LabForce NUPEF</title>
+<meta name="description" content="Medição do desgaste de flanco (VB) e da geometria da ferramenta de corte por imagem, com referência dimensional conhecida. A imagem não sai do computador.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<script src="../comum/js/quadro.js"></script>
+<link rel="icon" href="../assets/icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../comum/css/modulo.css">
+<link rel="stylesheet" href="../comum/css/instituicao.css">
+<link rel="stylesheet" href="css/desgaste.css">
+</head>
+<body class="mod-desgaste">
+<header class="barra">
+  <div class="barra-in">
+    <a class="marca" href="../"><img class="logo-nupef" src="../assets/logo-nupef.webp" alt="" width="40" height="38">LabForce <span>NUPEF</span></a>
+    <span class="modulo">Desgaste de flanco</span>
+    <nav aria-label="Navegação do módulo">
+      <a href="./" aria-current="page">Medição</a>
+      <a href="docs/PLANO.md">Plano</a>
+      <a href="../">Início</a>
+    </nav>
+  </div>
+</header>
+
+<main id="app">
+  <div class="titulo-pag">
+    <div>
+      <h1>Desgaste de flanco (VB) e geometria da ferramenta por imagem</h1>
+      <p>Foto ou micrografia da ferramenta com uma referência de medida conhecida (papel milimetrado, barra de escala do microscópio). A imagem é processada neste navegador; nada é enviado para servidor.</p>
+    </div>
+  </div>
+  <p class="aviso previa"><strong>Prévia em validação.</strong> Medição e registro do ensaio funcionam; falta validar com fotos reais contra o microscópio e escrever o manual. Os critérios e as zonas da norma estão marcados para conferência.</p>
+
+  <!-- 1. Ferramenta e critério -->
+  <section class="cartao" aria-labelledby="hFer">
+    <h2 id="hFer"><span class="num">1</span>Ferramenta e critério de fim de vida</h2>
+    <div class="config-ferr">
+      <fieldset class="tipo-ferr">
+        <legend>Tipo de ferramenta</legend>
+        <div class="segmentado" role="radiogroup" aria-label="Tipo de ferramenta">
+          <label><input type="radio" name="tipo" value="mono" checked><span>Monocortante<small>torneamento · ISO 3685</small></span></label>
+          <label><input type="radio" name="tipo" value="multi"><span>Multicortante<small>fresamento · ISO 8688 · furação</small></span></label>
+        </div>
+      </fieldset>
+      <label class="lin" id="rotAresta" hidden>Aresta ou dente medido<input id="nAresta" inputmode="numeric" value="1"></label>
+      <label class="lin"><span id="rotCrit1">Critério VB<sub>B</sub> [mm]</span><input id="critVBB" inputmode="decimal"></label>
+      <label class="lin"><span id="rotCrit2">Critério VB<sub>Bmax</sub> [mm]</span><input id="critVBBmax" inputmode="decimal"></label>
+    </div>
+    <p class="nota" id="notaNorma"></p>
+  </section>
+
+  <!-- 2. Medição -->
+  <section class="cartao area-trabalho" aria-labelledby="hMed">
+    <h2 id="hMed"><span class="num">2</span>Imagem, escala e medição</h2>
+    <p id="instrucao" class="instrucao" aria-live="polite"></p>
+    <div class="trabalho">
+      <div class="ferramentas" role="toolbar" aria-label="Ferramentas de medição" aria-orientation="vertical">
+        <p class="grupo-rot">Referência</p>
+        <button type="button" class="ferr" data-ferr="escala"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17h18M3 13v8M21 13v8M8 17v-3M13 17v-3M18 17v-3"/></svg>Escala</button>
+        <button type="button" class="ferr" data-ferr="aresta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18"/><path d="M5 7v12h14V7" opacity=".45"/></svg>Aresta de corte</button>
+        <p class="grupo-rot">Desgaste</p>
+        <button type="button" class="ferr" data-ferr="vb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18"/><path d="M3 5v5q4 2 9 1t9 1V5"/><path d="M12 5v6"/></svg>VB (pontos)</button>
+        <p class="grupo-rot">Geometria</p>
+        <button type="button" class="ferr" data-ferr="linear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20L20 4M4 15v5h5M15 4h5v5"/></svg>Linear</button>
+        <button type="button" class="ferr" data-ferr="angulo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20L20 20M4 20L16 6"/><path d="M11 20a7 7 0 0 0-2-5"/></svg>Ângulo</button>
+        <button type="button" class="ferr" data-ferr="raio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V12a8 8 0 0 1 8-8h8"/><path d="M12 12L6 6" stroke-dasharray="2 2"/></svg>Raio</button>
+        <p class="grupo-rot">Vista</p>
+        <button type="button" class="ferr" data-ferr="mover"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>Mover / ajustar ponto</button>
+        <div class="zoom-bt">
+          <button type="button" id="btZoomMais" aria-label="Aproximar" title="Aproximar (+)">+</button>
+          <button type="button" id="btZoomMenos" aria-label="Afastar" title="Afastar (−)">−</button>
+          <button type="button" id="btAjustar" title="Imagem inteira (0)">Ajustar</button>
+        </div>
+        <button type="button" id="btDesfazer" class="sec" title="Ctrl+Z">Desfazer</button>
+      </div>
+
+      <div class="vista">
+        <div class="soltar-img" id="soltarImg">
+          <canvas id="cv" tabindex="0" aria-label="Imagem da ferramenta. Clique para marcar pontos com a ferramenta escolhida. Setas movem o ponto selecionado; com Shift, 10 pixels."></canvas>
+          <div class="vazio" id="vazio">
+            <p><strong>Arraste a imagem aqui</strong> ou use <em>Abrir imagem</em>.</p>
+            <p class="nota">JPG, PNG ou WebP. Fotografe com a referência no mesmo plano do flanco e a câmera perpendicular a ele.</p>
+          </div>
+        </div>
+        <p class="estado" id="estado" aria-live="off"></p>
+      </div>
+
+      <aside class="painel" aria-label="Escala e resultados">
+        <div class="bloco">
+          <h3>Imagem</h3>
+          <div class="acoes">
+            <label class="bt-arq sec">Abrir imagem<input type="file" id="arqImg" accept="image/png,image/jpeg,image/webp" hidden></label>
+            <button type="button" id="btExemplo" class="lnk">Carregar exemplo</button>
+          </div>
+          <p class="nota" id="infoImg">Nenhuma imagem.</p>
+        </div>
+        <div class="bloco">
+          <h3>Escala</h3>
+          <div class="seg-mini" role="radiogroup" aria-label="Como definir a escala">
+            <label><input type="radio" name="modoEsc" value="pontos" checked><span>2 pontos na imagem</span></label>
+            <label><input type="radio" name="modoEsc" value="direta"><span>µm/px conhecido</span></label>
+          </div>
+          <div id="escPontos">
+            <label class="lin"><span>Distância entre os 2 pontos [mm]</span><input id="escMm" inputmode="decimal" value="1"></label>
+          </div>
+          <div id="escDireta" hidden>
+            <label class="lin"><span>Escala [µm/px]</span><input id="escUm" inputmode="decimal" placeholder="do microscópio"></label>
+            <label class="lin"><span>Incerteza da escala [%]</span><input id="escUmU" inputmode="decimal" value="1"></label>
+          </div>
+          <fieldset class="plano">
+            <legend>Onde está a referência?</legend>
+            <label class="chk"><input type="radio" name="plano" value="mesmo" checked> No plano do flanco (barra de escala do microscópio, ou referência na altura do flanco)</label>
+            <label class="chk"><input type="radio" name="plano" value="abaixo"> Abaixo do flanco (ferramenta sobre o papel milimetrado)</label>
+            <div id="blocoPlano" hidden>
+              <label class="lin"><span>h: altura do flanco sobre a referência [mm]</span><input id="planoH" inputmode="decimal"></label>
+              <label class="lin"><span>D: distância da câmera à referência [mm]</span><input id="planoD" inputmode="decimal"></label>
+              <p class="nota">O flanco, mais perto da câmera, sai ampliado por D/(D − h). A escala é corrigida por esse fator (modelo pinhole). Meça D até a lente; incerteza adotada: 1 mm em h e 10 % em D.</p>
+            </div>
+          </fieldset>
+          <p class="info" id="infoEsc">Sem escala: as medidas ficam em pixels.</p>
+          <p class="nota" id="infoRes"></p>
+        </div>
+        <div class="bloco">
+          <h3>Desgaste de flanco</h3>
+          <div class="zonas" id="zonasVB" role="radiogroup" aria-label="Zona ou classe do próximo ponto de VB"></div>
+          <table class="tabela res-vb" id="tabVB"></table>
+          <div id="situacao"></div>
+          <div id="blocoDentes" hidden>
+            <button type="button" id="btRegistrarDente" class="sec">Registrar este dente</button>
+            <p class="nota">Meça cada dente (uma imagem por dente, se preciso) e registre. O critério uniforme usa a média de todos os dentes; o localizado, o maior valor em qualquer dente (ISO 8688-2, 7.4.1).</p>
+            <table class="tabela res-vb" id="tabDentes"></table>
+            <div id="situacaoDentes"></div>
+          </div>
+        </div>
+        <div class="bloco">
+          <h3>Geometria</h3>
+          <ul class="lista-med" id="listaMed"></ul>
+          <button type="button" id="btConcluirRaio" class="sec" hidden>Concluir raio</button>
+        </div>
+        <div class="acoes">
+          <button type="button" id="btCSV" class="sec">Baixar CSV</button>
+          <button type="button" id="btPNG" class="sec">Baixar imagem medida</button>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 3. Ensaio -->
+  <section class="cartao" aria-labelledby="hEns">
+    <h2 id="hEns"><span class="num">3</span>Ensaio: paradas, curva de desgaste e fim de vida</h2>
+    <div class="acoes ensaio-acoes">
+      <button type="button" id="btNovoEnsaio">Novo ensaio</button>
+      <button type="button" id="btAbrirEnsaio" class="sec">Abrir ensaio</button>
+      <button type="button" id="btRetomar" class="sec" hidden>Retomar</button>
+      <button type="button" id="btBaixarEnsaio" class="sec" hidden>Baixar ensaio (.json)</button>
+      <button type="button" id="btFecharEnsaio" class="lnk" hidden>Fechar ensaio</button>
+      <input type="file" id="arqEnsaio" accept=".json,application/json" hidden>
+    </div>
+    <p class="nota" id="notaGravacao"></p>
+    <p id="estadoEnsaio" class="info" aria-live="polite"></p>
+
+    <div id="listaEnsaios" class="form-ensaio" hidden>
+      <label class="lin"><span>Ensaios na pasta</span><select id="selEnsaio"></select></label>
+      <button type="button" id="btAbrirSel" class="sec">Abrir selecionado</button>
+    </div>
+
+    <div id="formNovo" class="form-ensaio" hidden>
+      <label class="lin"><span>Nome do ensaio (nome do arquivo)</span><input id="ensNome" maxlength="80" placeholder="ex.: T1_vc200_f0,15"></label>
+      <label class="lin"><span>Base de vida</span><select id="ensBase"><option value="tempo">tempo de corte [min]</option><option value="comprimento">comprimento usinado [mm]</option><option value="volume">volume removido [cm³]</option></select></label>
+      <label class="lin"><span>Ferramenta (designação)</span><input id="ensFerr" maxlength="200" placeholder="ex.: CNMG 120408"></label>
+      <label class="lin"><span>Classe / material da ferramenta</span><input id="ensClasse" maxlength="200"></label>
+      <label class="lin"><span>Número de arestas ou dentes</span><input id="ensArestas" maxlength="20" inputmode="numeric"></label>
+      <label class="lin largo"><span>Condições de corte e observações</span><textarea id="ensCond" maxlength="1000" rows="2" placeholder="vc, f, ap, ae, material da peça, refrigeração"></textarea></label>
+      <p class="nota largo">O tipo de ferramenta e os critérios vêm do cartão 1. Em Chrome e Edge, a seguir escolha a pasta do ensaio.</p>
+      <div class="acoes largo"><button type="button" id="btCriarEnsaio">Criar ensaio</button><button type="button" id="btCancelarNovo" class="lnk">Cancelar</button></div>
+    </div>
+
+    <div id="ensaioAtivo" hidden>
+      <p class="info" id="infoEnsaio"></p>
+      <div class="form-ensaio parada">
+        <label class="lin"><span id="rotBase">Tempo acumulado</span><input id="baseParada" inputmode="decimal"></label>
+        <label class="lin"><span>Observação da parada</span><input id="obsParada" maxlength="500" placeholder="opcional"></label>
+        <div class="acoes"><button type="button" id="btRegistrarParada">Registrar parada</button></div>
+        <p class="nota largo" id="dicaParada"></p>
+      </div>
+      <div class="ensaio-res">
+        <div>
+          <table class="tabela" id="tabParadas"></table>
+          <div id="fimVida"></div>
+          <div class="acoes">
+            <button type="button" id="btDesfazerParada" class="sec">Excluir última parada</button>
+            <button type="button" id="btCSVCurva" class="sec">Baixar CSV da curva</button>
+          </div>
+          <p class="nota">Fim de vida por interpolação linear entre as paradas que cruzam o critério (Barbosa et al., 2025, eq. 1). A curva parte da origem (VB = 0 na base 0).</p>
+        </div>
+        <div id="grafEnsaio" class="figuras"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="rodape">
+  <p>NUPEF, IFG Câmpus Goiânia. Prévia do módulo de desgaste de flanco. A medida por imagem depende da referência estar no mesmo plano do flanco: veja o plano de ação.</p>
+  <p id="versao"></p>
+</footer>
+<script type="module" src="js/previa.js"></script>
+</body>
+</html>

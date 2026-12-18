@@ -1,0 +1,108 @@
+/* desgaste.css - modulo de desgaste de flanco (previa) */
+body.mod-desgaste { --acento: #56631a; }
+@media (prefers-color-scheme: dark) { body.mod-desgaste { --acento: #b9c96c; } }
+
+/* ferramenta de medicao: a area de trabalho usa a largura da tela (o resto segue 1180 px) */
+body.mod-desgaste main, body.mod-desgaste .barra-in, body.mod-desgaste .rodape { max-width: 1680px; }
+.previa { margin: 0 0 18px; }
+.config-ferr { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: flex-end; }
+.config-ferr .lin { margin: 0; min-width: 11em; }
+.config-ferr .lin input { width: 8em; text-align: right; font-variant-numeric: tabular-nums; }
+.tipo-ferr { border: 0; padding: 0; }
+.tipo-ferr legend { font-size: .92rem; color: var(--cinza); margin-bottom: 4px; }
+.segmentado { display: inline-flex; border: 1px solid var(--linha); border-radius: 8px; overflow: hidden; }
+.segmentado label { display: flex; cursor: pointer; }
+.segmentado input { position: absolute; opacity: 0; pointer-events: none; }
+.segmentado span { padding: 8px 16px; min-height: 44px; display: flex; flex-direction: column; justify-content: center; line-height: 1.2; }
+.segmentado span small { color: var(--cinza); font-size: .78rem; }
+.segmentado label + label span { border-left: 1px solid var(--linha); }
+.segmentado input:checked + span { background: var(--acento); color: var(--acento-t); }
+.segmentado input:checked + span small { color: inherit; opacity: .85; }
+.segmentado input:focus-visible + span { outline: 2px solid var(--acento); outline-offset: -4px; }
+
+/* area de trabalho: ferramentas | imagem | painel */
+.trabalho { display: grid; grid-template-columns: 158px minmax(0, 1fr) 300px; gap: 14px; align-items: start; }
+.ferramentas { display: flex; flex-direction: column; gap: 6px; position: sticky; top: 12px; }
+.grupo-rot { margin: 8px 0 0; font-size: .74rem; letter-spacing: .06em; text-transform: uppercase; color: var(--cinza); }
+.grupo-rot:first-child { margin-top: 0; }
+button.ferr { display: flex; align-items: center; gap: 8px; text-align: left; background: transparent; color: var(--tinta); border: 1px solid var(--linha); padding: 8px 10px; min-height: 40px; font-size: .9rem; line-height: 1.2; }
+button.ferr svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+button.ferr:hover { border-color: var(--acento); }
+button.ferr[aria-pressed="true"] { background: var(--acento); color: var(--acento-t); border-color: var(--acento); }
+.zoom-bt { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
+.zoom-bt button { background: transparent; color: var(--tinta); border: 1px solid var(--linha); min-height: 36px; padding: 4px; font-size: 1.05rem; }
+.zoom-bt button:last-child { grid-column: 1 / -1; font-size: .88rem; }
+#btDesfazer { min-height: 36px; padding: 6px 10px; }
+
+.vista { min-width: 0; }
+.soltar-img { position: relative; border: 1px solid var(--linha); border-radius: 8px; overflow: hidden; background: #202325; height: min(74vh, 820px); min-height: 420px; }
+.soltar-img.sobre { outline: 3px dashed var(--acento); outline-offset: -6px; }
+#cv { display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
+#cv[data-ferr="mover"] { cursor: grab; }
+#cv.arrastando { cursor: grabbing; }
+.vazio[hidden] { display: none; }
+.vazio { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; color: #dfe4e1; pointer-events: none; }
+.vazio .nota { color: #b5beb9; max-width: 44ch; }
+.estado { font: .82rem/1.4 var(--mono); color: var(--cinza); margin: 6px 0 0; min-height: 1.4em; font-variant-numeric: tabular-nums; }
+
+.painel { display: flex; flex-direction: column; gap: 14px; }
+.painel .bloco { border: 1px solid var(--linha); border-radius: 8px; padding: 10px 12px; }
+.painel h3 { font-size: .95rem; margin: 0 0 8px; }
+.painel .lin { margin: 4px 0; }
+.painel .lin input { width: 7em; text-align: right; }
+.painel .acoes { margin-top: 0; }
+.bt-arq { display: inline-flex; align-items: center; border: 1px solid var(--linha); border-radius: 7px; padding: 8px 14px; min-height: 40px; cursor: pointer; }
+.bt-arq:hover { border-color: var(--acento); color: var(--acento); }
+.bt-arq:focus-within { outline: 2px solid var(--acento); outline-offset: 2px; }
+.zonas { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; font-size: .88rem; margin-bottom: 8px; }
+.zonas span { flex: 1 0 100%; color: var(--cinza); }
+.zonas label { display: inline-flex; gap: 4px; align-items: center; min-height: 28px; margin: 0; }
+.res-vb { width: 100%; font-size: .86rem; }
+.res-vb td, .res-vb th { padding: 4px 6px; }
+.res-vb td:not(:first-child), .res-vb th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+.criterio { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; padding: 6px 8px; border-radius: 6px; font-size: .88rem; }
+.criterio.ok { background: color-mix(in srgb, var(--ok) 13%, transparent); }
+.criterio.fim { background: color-mix(in srgb, var(--erro) 13%, transparent); }
+.lista-med { list-style: none; margin: 0; padding: 0; font-size: .88rem; }
+.lista-med li { display: flex; justify-content: space-between; gap: 6px; align-items: center; border-bottom: 1px solid var(--linha); padding: 4px 0; }
+.lista-med li strong { font-variant-numeric: tabular-nums; }
+.lista-med button { min-height: 28px; padding: 2px 8px; background: transparent; border: 1px solid var(--linha); color: var(--cinza); font-size: .8rem; }
+.lista-med .vazio-lista { color: var(--cinza); border: 0; }
+
+@media (max-width: 1100px) {
+  .trabalho { grid-template-columns: minmax(0, 1fr); }
+  .ferramentas { position: static; flex-direction: row; flex-wrap: wrap; }
+  .grupo-rot { display: none; }
+  .zoom-bt { margin-top: 0; display: flex; }
+  .soltar-img { height: 60vh; }
+}
+
+/* escala: modo (2 pontos / um por px) e plano da referencia */
+.seg-mini { display: flex; border: 1px solid var(--linha); border-radius: 7px; overflow: hidden; margin-bottom: 6px; }
+.seg-mini label { flex: 1; display: flex; cursor: pointer; }
+.seg-mini input { position: absolute; opacity: 0; pointer-events: none; }
+.seg-mini span { flex: 1; text-align: center; padding: 6px 8px; min-height: 36px; display: flex; align-items: center; justify-content: center; font-size: .86rem; }
+.seg-mini label + label span { border-left: 1px solid var(--linha); }
+.seg-mini input:checked + span { background: var(--acento); color: var(--acento-t); }
+.seg-mini input:focus-visible + span { outline: 2px solid var(--acento); outline-offset: -3px; }
+fieldset.plano { border: 1px solid var(--linha); border-radius: 7px; padding: 6px 10px 8px; margin: 8px 0 6px; }
+fieldset.plano legend { font-size: .86rem; color: var(--cinza); padding: 0 4px; }
+fieldset.plano label.chk { font-size: .86rem; margin: 4px 0; }
+/* dentes registrados (multicortante) */
+#blocoDentes { margin-top: 10px; border-top: 1px solid var(--linha); padding-top: 8px; }
+#tabDentes tr.pior td { font-weight: 600; }
+#tabDentes td:last-child, #tabDentes th:last-child { width: 1%; padding-left: 2px; }
+button.mini[title] { min-width: 28px; font-size: 1rem; line-height: 1; }
+button.mini { min-height: 28px; padding: 2px 8px; background: transparent; border: 1px solid var(--linha); color: var(--cinza); font-size: .8rem; }
+
+/* ---- cartao 3: ensaio ---- */
+.ensaio-acoes { margin-bottom: 6px; }
+.form-ensaio { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px 16px; align-items: end; margin: 10px 0; padding: 12px; border: 1px solid var(--linha); border-radius: 8px; }
+.form-ensaio .largo { grid-column: 1 / -1; }
+.form-ensaio textarea, .form-ensaio select { width: 100%; font: inherit; }
+.form-ensaio[hidden], #ensaioAtivo[hidden] { display: none; }
+.ensaio-res { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 16px; align-items: start; }
+#tabParadas td.atingido { font-weight: 700; color: var(--erro, #b00020); }
+#btBaixarEnsaio.destaque { outline: 2px solid var(--acento); outline-offset: 2px; }
+#estadoEnsaio:empty { display: none; }
+@media (max-width: 1000px) { .ensaio-res { grid-template-columns: 1fr; } }
