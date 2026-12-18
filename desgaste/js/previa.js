@@ -2,7 +2,7 @@
 // A imagem fica no navegador. Pontos em pixels da imagem; a escala converte para mm.
 // Interacao: clique simples marca pontos (sem arrasto obrigatorio); setas movem o ponto
 // selecionado (Shift: 10 px); roda do mouse aproxima; Espaco + arrasto ou "Mover" desloca a vista.
-import { escalaDoisPontos, escalaDireta, corrigirPlano, reducaoImagem, medidaLinear, anguloVertice, ajusteCirculo, desgasteFlanco, avaliarCriterios, resolucaoSuficiente } from "./geometria.js";
+import { escalaDoisPontos, escalaDireta, corrigirPlano, reducaoImagem, medidaLinear, anguloVertice, ajusteCirculo, desgasteFlanco, avaliarCriterios, resolucaoSuficiente, ZONAS_MONO, ZONAS_MULTI, resumoDente, avaliarDentes } from "./geometria.js";
 import { EXEMPLO } from "../exemplos/exemplo.js";
 import { $, virg, numero } from "../../comum/js/ui.js";
 import { baixar } from "../../comum/js/saida.js";
@@ -11,14 +11,20 @@ const VERSAO = "previa 0.2.0";
 const CRIT = { mono: { VBB: 0.3, VBBmax: 0.6 }, multi: { VBB: 0.3, VBBmax: 0.5 } };
 const NOTA = {
   mono: "Monocortante (torneamento): VB medido perpendicular à aresta de corte principal original, nas zonas C (raio de ponta), B (trecho reto) e N (fim da profundidade de corte). Referência: ISO 3685:1993, seção 8 e Anexo C [A CONFIRMAR: a cópia anexada termina no início da seção 8.2]. Os valores dos critérios são editáveis.",
-  multi: "Multicortante (fresamento): VB medido em cada aresta ou dente, com o registro do número do dente; o fim de vida vale para a aresta mais desgastada ou para a média, conforme o ensaio. Referência: ISO 8688-1/-2 [A CONFIRMAR]; Barbosa et al. (2025) usaram VBBmax = 0,6 mm, 0,1 mm acima do recomendado pela ISO 8688-2 segundo a tese do autor. Furação: sem norma ISO de vida; registre o critério adotado.",
+  multi: "Multicortante (fresamento de topo), ISO 8688-2:1989: desgaste uniforme VB1 ou não uniforme VB2, e localizado VB3 nas posições 1, 2 e 3 da figura 8 (7.3.1). Critérios recomendados (7.4.1): uniforme 0,3 mm na média de todos os dentes; localizado 0,5 mm no máximo em qualquer dente. Lascamento é tratado como desgaste localizado, VB3 = 0,5 mm (7.4.2). Examine todas as arestas; a medida vale para a mais deteriorada (9.5). Fresamento frontal (ISO 8688-1) e furação: norma não conferida; registre o critério adotado.",
 };
-const COR = { escala: "#ffd23f", aresta: "#4fd1c5", vb: "#ff6b6b", C: "#ffa94d", B: "#ff6b6b", N: "#da77f2", geo: "#74c0fc", sel: "#ffffff" };
+const COR = { escala: "#ffd23f", aresta: "#4fd1c5", vb: "#ff6b6b", C: "#ffa94d", B: "#ff6b6b", N: "#da77f2", U: "#ff6b6b", L1: "#ffa94d", L2: "#ffd43b", L3: "#da77f2", geo: "#74c0fc", sel: "#ffffff" };
+// zonas (monocortante, ISO 3685) e classes (multicortante, ISO 8688-2, 7.3.1 e figura 8)
+const ZONAS = {
+  mono: { lista: ZONAS_MONO, padrao: "B", rot: { C: "C (raio de ponta)", B: "B (VBB)", N: "N (fim de ap)" }, curto: { C: "C", B: "B", N: "N" } },
+  multi: { lista: ZONAS_MULTI, padrao: "U", rot: { U: "Uniforme (VB1, VB2)", L1: "Localizado, posição 1", L2: "Localizado, posição 2", L3: "Localizado, posição 3" }, curto: { U: "Uniforme", L1: "VB3 pos. 1", L2: "VB3 pos. 2", L3: "VB3 pos. 3" } },
+};
+const ROT_CRIT = { mono: ["Critério VB<sub>B</sub> [mm]", "Critério VB<sub>Bmax</sub> [mm]"], multi: ["Uniforme: média de todos os dentes [mm]", "Localizado: máximo em qualquer dente [mm]"] };
 const PASSOS = { escala: 2, aresta: 2, linear: 2, angulo: 3 };
 const DICA = {
   escala: "Escala: clique nas duas pontas de uma distância conhecida (ex.: 1 mm da barra de escala ou 10 mm do papel milimetrado) e informe o valor no painel.",
   aresta: "Aresta de corte: clique em 2 pontos da aresta original, no trecho sem desgaste. O VB é medido perpendicular a esta reta.",
-  vb: "VB: clique na borda inferior da marca de desgaste. Cada ponto mede a distância até a aresta. Escolha a zona (C, B ou N) no painel.",
+  vb: "VB: clique na borda inferior da marca de desgaste. Cada ponto mede a distância até a aresta, perpendicular a ela. Escolha a zona ou a classe no painel.",
   linear: "Linear: clique nas duas pontas da distância.",
   angulo: "Ângulo: clique no primeiro lado, no vértice e no segundo lado.",
   raio: "Raio: clique em 3 ou mais pontos do arco e pressione Enter (ou Concluir raio). Mais pontos e arco mais longo dão raio mais preciso.",
@@ -27,7 +33,7 @@ const DICA = {
 
 const cv = $("cv"), ctx = cv.getContext("2d");
 const S = {
-  img: null, nome: "", tipo: "mono", fator: 1, sha: "", tamOrig: null, escBase: null, plano: null, ferr: "escala", s: 1, ox: 0, oy: 0, temp: [],
+  img: null, nome: "", tipo: "mono", dentes: [], fator: 1, sha: "", tamOrig: null, escBase: null, plano: null, ferr: "escala", s: 1, ox: 0, oy: 0, temp: [],
   escPts: null, esc: null, aresta: null, vb: [], medidas: [], hist: [], sel: null, mouse: null, espaco: false, arr: null,
 };
 
@@ -86,7 +92,8 @@ function sobreposicao(c) {
     if (S.aresta) linha(c, pePerpendicular(p), p, COR[p.zona], 1.5);
     ponto(c, p, COR[p.zona], 4, sel("vb", i));
   });
-  if (R) { const B = R.zonas.B; if (B) { const pm = R.pontos.reduce((m, p) => (p.zona === "B" && p.vb === B.max ? p : m), null); if (pm) rotulo(c, pm, `VBBmax ${fmtV(B.max, R.unidade)}`, COR.B); } }
+  if (R && S.tipo === "mono") { const B = R.zonas.B; if (B) { const pm = R.pontos.reduce((m, p) => (p.zona === "B" && p.vb === B.max ? p : m), null); if (pm) rotulo(c, pm, `VBBmax ${fmtV(B.max, R.unidade)}`, COR.B); } }
+  if (R && S.tipo === "multi" && R.pontos.length) { const pm = R.pontos.reduce((m, p) => (p.vb > m.vb ? p : m)); rotulo(c, pm, `VB máx ${fmtV(pm.vb, R.unidade)}`, COR[pm.zona]); }
   S.medidas.forEach((m, i) => desenharMedida(c, m, i));
   S.temp.forEach((p) => ponto(c, p, "#fff", 4));
   if (S.ferr === "raio" && S.temp.length >= 3) { const f = ajusteCirculo(S.temp); if (f) circulo(c, f, "#fff"); }
@@ -193,7 +200,29 @@ function moverSelecionado(dx, dy) {
 
 // ---- resultados -------------------------------------------------------------------
 const fmtV = (v, un) => (un === "mm" ? `${virg(v, 3)} mm` : `${virg(v, 1)} px`);
-function resultadoVB() { return S.aresta && S.vb.length ? desgasteFlanco(S.aresta.a, S.aresta.b, S.vb, S.esc) : null; }
+function resultadoVB() { return S.aresta && S.vb.length ? desgasteFlanco(S.aresta.a, S.aresta.b, S.vb, S.esc, ZONAS[S.tipo].lista) : null; }
+// radios de zona/classe conforme o tipo de ferramenta
+function montarZonas() {
+  const Z = ZONAS[S.tipo], el = $("zonasVB"); el.replaceChildren();
+  const t = document.createElement("span"); t.textContent = S.tipo === "mono" ? "Zona do próximo ponto (ISO 3685):" : "Classe do próximo ponto (ISO 8688-2):"; el.appendChild(t);
+  for (const z of Z.lista) {
+    const l = document.createElement("label"), i = document.createElement("input"); i.type = "radio"; i.name = "zona"; i.value = z; i.checked = z === Z.padrao;
+    l.append(i, " " + Z.rot[z]); el.appendChild(l);
+  }
+  // pontos de outro tipo passam para a zona/classe padrao
+  for (const p of S.vb) if (!Z.lista.includes(p.zona)) p.zona = Z.padrao;
+}
+function registrarDente() {
+  const R = resultadoVB(), d = R && R.unidade === "mm" ? resumoDente(R) : null;
+  if (!d) { $("instrucao").textContent = "Para registrar o dente: escala definida, aresta marcada e pelo menos um ponto de VB."; return; }
+  const aresta = Math.max(1, Math.round(numero($("nAresta").value)) || 1), i = S.dentes.findIndex((x) => x.aresta === aresta);
+  const reg = { aresta, ...d, imagem: S.nome, sha: S.sha };
+  if (i >= 0) S.dentes[i] = reg; else S.dentes.push(reg);
+  S.dentes.sort((a, b) => a.aresta - b.aresta);
+  guardar(); S.vb = []; $("nAresta").value = String(aresta + 1);
+  $("instrucao").textContent = `Dente ${aresta} registrado. Abra a imagem do próximo dente ou continue nesta imagem (marque a aresta dele).`;
+  atualizar();
+}
 function textoMedida(m) {
   if (m.tipo === "linear") { const r = medidaLinear(m.pts[0], m.pts[1], S.esc, 1); return S.esc ? `${virg(r.mm, 3)} ± ${virg(r.u, 3)} mm` : `${virg(r.px, 1)} px`; }
   if (m.tipo === "angulo") return `${virg(anguloVertice(m.pts[0], m.pts[1], m.pts[2]), 1)}°`;
@@ -202,7 +231,7 @@ function textoMedida(m) {
   return `${virg(f.r * k, d)}${Number.isFinite(f.ur) ? ` ± ${virg(f.ur * k, d)}` : ""} ${un}`;
 }
 function painel() {
-  const tipo = S.tipo, crit = { VBB: numero($("critVBB").value), VBBmax: numero($("critVBBmax").value) };
+  const tipo = S.tipo, Z = ZONAS[tipo], crit = { VBB: numero($("critVBB").value), VBBmax: numero($("critVBBmax").value) };
   // escala e resolucao
   if (S.plano && S.plano.erro) { $("infoEsc").textContent = "Referência abaixo do flanco: informe h e D (com D maior que h) para corrigir a escala."; $("infoEsc").className = "aviso"; }
   else $("infoEsc").className = "info";
@@ -215,14 +244,16 @@ function painel() {
   } else { if (!(S.plano && S.plano.erro)) $("infoEsc").textContent = modoEsc() === "direta" ? "Informe a escala em µm/px." : "Sem escala: as medidas ficam em pixels."; $("infoRes").textContent = ""; }
   // VB por zona
   const R = resultadoVB(), tb = $("tabVB"); tb.replaceChildren();
-  const cab = tb.createTHead().insertRow(); for (const h of ["Zona", "Pontos", "VB média", "VB máx."]) { const th = document.createElement("th"); th.textContent = h; cab.appendChild(th); }
+  const cab = tb.createTHead().insertRow(); for (const h of [tipo === "mono" ? "Zona" : "Classe", "Pontos", "VB média", "VB máx."]) { const th = document.createElement("th"); th.textContent = h; cab.appendChild(th); }
   const corpo = tb.createTBody();
-  for (const z of ["C", "B", "N"]) {
+  for (const z of Z.lista) {
     const d = R && R.zonas[z], tr = corpo.insertRow();
-    [z === "B" ? "B (VBB)" : z, d ? String(d.n) : "0", d ? fmtV(d.media, R.unidade) : "–", d ? fmtV(d.max, R.unidade) : "–"].forEach((t) => { tr.insertCell().textContent = t; });
+    [Z.curto[z], d ? String(d.n) : "0", d ? fmtV(d.media, R.unidade) : "–", d ? fmtV(d.max, R.unidade) : "–"].forEach((t) => { tr.insertCell().textContent = t; });
   }
   const sit = $("situacao"); sit.replaceChildren();
-  if (R && R.unidade === "mm") for (const c of avaliarCriterios(R, crit)) {
+  $("blocoDentes").hidden = tipo !== "multi";
+  if (tipo === "multi") painelDentes(R, crit);
+  else if (R && R.unidade === "mm") for (const c of avaliarCriterios(R, crit)) {
     const d = document.createElement("div"); d.className = "criterio " + (c.atingido ? "fim" : "ok");
     d.innerHTML = ""; const a = document.createElement("span"), b = document.createElement("strong");
     a.textContent = `${c.nome === "VBB" ? "VBB" : "VBBmax"} ${virg(c.valor, 3)} mm de ${virg(c.limite, 2)} mm`; b.textContent = c.atingido ? "fim de vida" : "dentro";
@@ -291,11 +322,14 @@ function csv() {
   if (S.esc) L.push(`escala;mm_por_px;${n(S.esc.mmPorPx)};mm/px;${n(S.esc.uMmPorPx)};;`);
   const R = resultadoVB();
   if (R) {
-    for (const z of ["C", "B", "N"]) if (R.zonas[z]) L.push(`VB;zona ${z} media;${virg(R.zonas[z].media, 4)};${R.unidade};;;`, `VB;zona ${z} max;${virg(R.zonas[z].max, 4)};${R.unidade};;;`);
+    for (const z of ZONAS[S.tipo].lista) if (R.zonas[z]) L.push(`VB;zona ${z} media;${virg(R.zonas[z].media, 4)};${R.unidade};;;`, `VB;zona ${z} max;${virg(R.zonas[z].max, 4)};${R.unidade};;;`);
     R.pontos.forEach((p, i) => L.push(`VB_ponto;${i + 1} zona ${p.zona};${virg(p.vb, 4)};${R.unidade};;${virg(p.x * f, 1)};${virg(p.y * f, 1)}`));
   }
   S.medidas.forEach((m, i) => L.push(`${m.tipo};${i + 1};${textoMedida(m).replace(/ ± .*$/, "").replace(/[^0-9,.-]/g, "")};${m.tipo === "angulo" ? "graus" : S.esc ? "mm" : "px"};;;`));
-  if (S.tipo === "multi") L.push(`aresta;numero;${$("nAresta").value};;;;`);
+  if (S.tipo === "multi") for (const d of S.dentes) L.push(`dente;${d.aresta} uniforme;${Number.isFinite(d.vbU) ? virg(d.vbU, 4) : ""};mm;;;`, `dente;${d.aresta} maximo;${virg(d.vbMax, 4)};mm;;;`, `dente;${d.aresta} imagem;${String(d.imagem).replace(/;/g, ",")} ${d.sha};;;;`);
+  if (S.tipo === "multi") { const av = avaliarDentes(S.dentes, { uniforme: numero($("critVBB").value), localizado: numero($("critVBBmax").value) });
+    if (av && av.uniforme) L.push(`criterio;uniforme media dos dentes (ISO 8688-2 7.4.1);${virg(av.uniforme.valor, 4)};mm;limite ${virg(av.uniforme.limite, 3)};${av.uniforme.atingido ? "fim de vida" : "dentro"};`);
+    if (av && av.localizado) L.push(`criterio;localizado maximo em um dente (ISO 8688-2 7.4.1);${virg(av.localizado.valor, 4)};mm;limite ${virg(av.localizado.limite, 3)};${av.localizado.atingido ? "fim de vida" : "dentro"};dente ${av.localizado.aresta}`); }
   baixar(new Blob([L.join("\r\n") + "\r\n"], { type: "text/csv" }), `${(S.nome || "imagem").replace(/\.[^.]+$/, "")}_desgaste.csv`);
 }
 async function png() {
@@ -308,6 +342,32 @@ async function png() {
   c.toBlob((b) => baixar(b, `${(S.nome || "imagem").replace(/\.[^.]+$/, "")}_medida.png`), "image/png");
 }
 
+// tabela de dentes registrados e criterios da ISO 8688-2 (7.4.1)
+function linhaCriterio(el, txt, atingido) {
+  const d = document.createElement("div"), a = document.createElement("span"), b = document.createElement("strong");
+  d.className = "criterio " + (atingido ? "fim" : "ok"); a.textContent = txt; b.textContent = atingido ? "fim de vida" : "dentro"; d.append(a, b); el.appendChild(d);
+}
+function painelDentes(R, crit) {
+  const atual = R && R.unidade === "mm" ? resumoDente(R) : null, sit = $("situacao");
+  if (atual) { const p = document.createElement("p"); p.className = "info"; p.textContent = `Dente em medição: uniforme ${Number.isFinite(atual.vbU) ? virg(atual.vbU, 3) + " mm" : "sem pontos"} · máximo ${virg(atual.vbMax, 3)} mm.`; sit.appendChild(p); }
+  else if (R) { const p = document.createElement("p"); p.className = "nota"; p.textContent = "Defina a escala para registrar o dente em mm."; sit.appendChild(p); }
+  const tb = $("tabDentes"); tb.replaceChildren();
+  const av = avaliarDentes(S.dentes, { uniforme: crit.VBB, localizado: crit.VBBmax });
+  if (S.dentes.length) {
+    const cab = tb.createTHead().insertRow(); for (const h of ["Dente", "Unif. [mm]", "Máx. [mm]", ""]) { const th = document.createElement("th"); th.textContent = h; cab.appendChild(th); }
+    const corpo = tb.createTBody();
+    S.dentes.forEach((d, i) => {
+      const tr = corpo.insertRow(); if (av && d.aresta === av.maisDesgastada) tr.className = "pior";
+      [`${d.aresta}${av && d.aresta === av.maisDesgastada ? " (pior)" : ""}`, Number.isFinite(d.vbU) ? virg(d.vbU, 3) : "–", virg(d.vbMax, 3)].forEach((t) => { tr.insertCell().textContent = t; });
+      const bt = document.createElement("button"); bt.type = "button"; bt.textContent = "×"; bt.className = "mini"; bt.title = `Excluir o dente ${d.aresta}`; bt.setAttribute("aria-label", `Excluir o dente ${d.aresta}`);
+      bt.addEventListener("click", () => { S.dentes.splice(i, 1); atualizar(); }); tr.insertCell().appendChild(bt);
+    });
+  }
+  const sd = $("situacaoDentes"); sd.replaceChildren();
+  if (av && av.uniforme) linhaCriterio(sd, `Uniforme: média de ${av.uniforme.n} dente(s) ${virg(av.uniforme.valor, 3)} mm de ${virg(av.uniforme.limite, 2)} mm`, av.uniforme.atingido);
+  if (av && av.localizado) linhaCriterio(sd, `Localizado: ${virg(av.localizado.valor, 3)} mm no dente ${av.localizado.aresta}, de ${virg(av.localizado.limite, 2)} mm`, av.localizado.atingido);
+}
+
 // ---- eventos ----------------------------------------------------------------------
 function iniciar() {
   $("versao").textContent = `Versão ${VERSAO}.`;
@@ -315,7 +375,8 @@ function iniciar() {
     S.tipo = document.querySelector('input[name="tipo"]:checked').value;
     $("rotAresta").hidden = S.tipo !== "multi";
     $("critVBB").value = virg(CRIT[S.tipo].VBB, 1); $("critVBBmax").value = virg(CRIT[S.tipo].VBBmax, 1);
-    atualizar();
+    $("rotCrit1").innerHTML = ROT_CRIT[S.tipo][0]; $("rotCrit2").innerHTML = ROT_CRIT[S.tipo][1];   // textos fixos do codigo, sem dado do usuario
+    montarZonas(); atualizar();
   };
   document.querySelectorAll('input[name="tipo"]').forEach((r) => r.addEventListener("change", aplicaTipo));
   for (const id of ["critVBB", "critVBBmax"]) $(id).addEventListener("input", atualizar);
@@ -324,7 +385,7 @@ function iniciar() {
   document.querySelectorAll("button.ferr").forEach((b) => b.addEventListener("click", () => escolherFerr(b.dataset.ferr)));
   $("btZoomMais").addEventListener("click", () => zoom(1.25)); $("btZoomMenos").addEventListener("click", () => zoom(0.8)); $("btAjustar").addEventListener("click", ajustar);
   $("btDesfazer").addEventListener("click", desfazer); $("btConcluirRaio").addEventListener("click", concluirRaio);
-  $("btCSV").addEventListener("click", csv); $("btPNG").addEventListener("click", png);
+  $("btCSV").addEventListener("click", csv); $("btRegistrarDente").addEventListener("click", registrarDente); $("btPNG").addEventListener("click", png);
   $("arqImg").addEventListener("change", (e) => { const f = e.target.files[0]; if (f) abrirImagem(f, f.name); });
   $("btExemplo").addEventListener("click", async () => { const r = await fetch(`exemplos/${EXEMPLO.arquivo}`); abrirImagem(await r.blob(), EXEMPLO.arquivo); });
   const zona = $("soltarImg");

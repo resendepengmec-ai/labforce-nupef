@@ -1,5 +1,5 @@
 // autoteste.js - verificacao da geometria de medicao (roda no navegador e no Node).
-import { dist, escalaDoisPontos, medidaLinear, anguloVertice, ajusteCirculo, distPontoReta, posicaoNaReta, desgasteFlanco, avaliarCriterios, resolucaoSuficiente, escalaDireta, corrigirPlano, reducaoImagem } from "./geometria.js";
+import { dist, escalaDoisPontos, medidaLinear, anguloVertice, ajusteCirculo, distPontoReta, posicaoNaReta, desgasteFlanco, avaliarCriterios, resolucaoSuficiente, escalaDireta, corrigirPlano, reducaoImagem, ZONAS_MULTI, resumoDente, avaliarDentes } from "./geometria.js";
 import { EXEMPLO, vbExemplo, pontoBorda } from "../exemplos/exemplo.js";
 
 export async function autoteste() {
@@ -86,6 +86,16 @@ export async function autoteste() {
   const rd = reducaoImagem(9000, 6000);
   ok(rd.fator > 1 && rd.largura * rd.altura <= 40e6 && Math.abs(rd.largura / rd.altura - 1.5) < 0.001, `imagem de 54 MP reduzida a ${rd.largura} x ${rd.altura}`);
   ok(reducaoImagem(6000, 4000).fator === 1, "imagem de 24 MP fica inteira");
+
+  // multicortante (ISO 8688-2, 7.4.1): uniforme pela media dos dentes, localizado pelo maximo
+  { const A = { x: 0, y: 100 }, B = { x: 1000, y: 100 }, esc2 = { mmPorPx: 0.01, uMmPorPx: 0 };
+    const dente = (vbs, loc) => resumoDente(desgasteFlanco(A, B, [...vbs.map((v, i) => ({ x: 100 + i * 50, y: 100 + v / 0.01, zona: "U" })), ...loc.map((v) => ({ x: 900, y: 100 + v / 0.01, zona: "L3" }))], esc2, ZONAS_MULTI));
+    const d1 = dente([0.25, 0.27, 0.29], []), d2 = dente([0.30, 0.32], [0.45]), d3 = dente([0.28], [0.52]);
+    perto(d1.vbU, 0.27, 1e-12, "dente: VB uniforme = media dos pontos U"); perto(d2.vbMax, 0.45, 1e-12, "dente: VB max inclui o localizado");
+    const av = avaliarDentes([{ aresta: 1, ...d1 }, { aresta: 2, ...d2 }, { aresta: 3, ...d3 }], { uniforme: 0.3, localizado: 0.5 });
+    perto(av.uniforme.valor, (0.27 + 0.31 + 0.28) / 3, 1e-12, "8688-2: uniforme = media de todos os dentes");
+    ok(!av.uniforme.atingido && av.localizado.atingido && av.localizado.aresta === 3 && av.maisDesgastada === 3, "8688-2: localizado 0,52 mm no dente 3 atinge 0,5 mm; uniforme 0,287 nao atinge 0,3");
+    ok(resumoDente(desgasteFlanco(A, B, [], esc2, ZONAS_MULTI)) === null && avaliarDentes([]) === null, "dentes: sem pontos, sem resumo"); }
 
   return { nOK, falhas };
 }

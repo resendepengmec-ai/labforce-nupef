@@ -56,7 +56,7 @@ button.ferr[aria-pressed="true"] { background: var(--acento); color: var(--acent
 .bt-arq:focus-within { outline: 2px solid var(--acento); outline-offset: 2px; }
 .zonas { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; font-size: .88rem; margin-bottom: 8px; }
 .zonas span { flex: 1 0 100%; color: var(--cinza); }
-.zonas label { display: inline-flex; gap: 4px; align-items: center; min-height: 32px; }
+.zonas label { display: inline-flex; gap: 4px; align-items: center; min-height: 28px; margin: 0; }
 .res-vb { width: 100%; font-size: .86rem; }
 .res-vb td, .res-vb th { padding: 4px 6px; }
 .res-vb td:not(:first-child), .res-vb th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
@@ -88,3 +88,9 @@ button.ferr[aria-pressed="true"] { background: var(--acento); color: var(--acent
 fieldset.plano { border: 1px solid var(--linha); border-radius: 7px; padding: 6px 10px 8px; margin: 8px 0 6px; }
 fieldset.plano legend { font-size: .86rem; color: var(--cinza); padding: 0 4px; }
 fieldset.plano label.chk { font-size: .86rem; margin: 4px 0; }
+/* dentes registrados (multicortante) */
+#blocoDentes { margin-top: 10px; border-top: 1px solid var(--linha); padding-top: 8px; }
+#tabDentes tr.pior td { font-weight: 600; }
+#tabDentes td:last-child, #tabDentes th:last-child { width: 1%; padding-left: 2px; }
+button.mini[title] { min-width: 28px; font-size: 1rem; line-height: 1; }
+button.mini { min-height: 28px; padding: 2px 8px; background: transparent; border: 1px solid var(--linha); color: var(--cinza); font-size: .8rem; }

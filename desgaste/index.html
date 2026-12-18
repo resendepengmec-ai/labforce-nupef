@@ -47,8 +47,8 @@
         </div>
       </fieldset>
       <label class="lin" id="rotAresta" hidden>Aresta ou dente medido<input id="nAresta" inputmode="numeric" value="1"></label>
-      <label class="lin"><span>Critério VB<sub>B</sub> [mm]</span><input id="critVBB" inputmode="decimal"></label>
-      <label class="lin"><span>Critério VB<sub>Bmax</sub> [mm]</span><input id="critVBBmax" inputmode="decimal"></label>
+      <label class="lin"><span id="rotCrit1">Critério VB<sub>B</sub> [mm]</span><input id="critVBB" inputmode="decimal"></label>
+      <label class="lin"><span id="rotCrit2">Critério VB<sub>Bmax</sub> [mm]</span><input id="critVBBmax" inputmode="decimal"></label>
     </div>
     <p class="nota" id="notaNorma"></p>
   </section>
@@ -126,14 +126,15 @@
         </div>
         <div class="bloco">
           <h3>Desgaste de flanco</h3>
-          <div class="zonas" role="radiogroup" aria-label="Zona do próximo ponto de VB">
-            <span>Zona do próximo ponto:</span>
-            <label><input type="radio" name="zona" value="C"> C</label>
-            <label><input type="radio" name="zona" value="B" checked> B</label>
-            <label><input type="radio" name="zona" value="N"> N</label>
-          </div>
+          <div class="zonas" id="zonasVB" role="radiogroup" aria-label="Zona ou classe do próximo ponto de VB"></div>
           <table class="tabela res-vb" id="tabVB"></table>
           <div id="situacao"></div>
+          <div id="blocoDentes" hidden>
+            <button type="button" id="btRegistrarDente" class="sec">Registrar este dente</button>
+            <p class="nota">Meça cada dente (uma imagem por dente, se preciso) e registre. O critério uniforme usa a média de todos os dentes; o localizado, o maior valor em qualquer dente (ISO 8688-2, 7.4.1).</p>
+            <table class="tabela res-vb" id="tabDentes"></table>
+            <div id="situacaoDentes"></div>
+          </div>
         </div>
         <div class="bloco">
           <h3>Geometria</h3>

@@ -112,15 +112,43 @@ export function posicaoNaReta(p, a, b) {
 // VB de cada ponto = distancia perpendicular a aresta (em modulo). Por zona:
 //   VB  = media dos pontos da zona;  VBmax = maior valor da zona.
 // Na zona B: VBB e VBBmax. esc opcional (sem escala, valores em px).
-export function desgasteFlanco(a, b, pts, esc = null) {
+// Zonas (monocortante, ISO 3685): C, B, N. Classes (multicortante, ISO 8688-2, 7.3.1):
+// U = desgaste uniforme ou nao uniforme (VB1, VB2), L1, L2, L3 = localizado (VB3) nas posicoes
+// 1, 2 e 3 da figura 8 da norma. zonasLista escolhe quais entram no resultado.
+export const ZONAS_MONO = ["C", "B", "N"], ZONAS_MULTI = ["U", "L1", "L2", "L3"];
+export function desgasteFlanco(a, b, pts, esc = null, zonasLista = ZONAS_MONO) {
   const k = esc ? esc.mmPorPx : 1;
   const pontos = pts.map((p) => ({ ...p, vb: Math.abs(distPontoReta(p, a, b)) * k, s: posicaoNaReta(p, a, b) * k }));
   const zonas = {};
-  for (const z of ["C", "B", "N"]) {
+  for (const z of zonasLista) {
     const v = pontos.filter((p) => (p.zona || "B") === z).map((p) => p.vb);
     zonas[z] = v.length ? { n: v.length, media: v.reduce((s, x) => s + x, 0) / v.length, max: Math.max(...v) } : null;
   }
   return { pontos, zonas, unidade: esc ? "mm" : "px" };
+}
+
+// Resumo de um dente (multicortante): VB uniforme = media dos pontos U; VB max = maior VB do
+// dente em qualquer ponto (uniforme ou localizado). null se nao ha pontos.
+export function resumoDente(res) {
+  if (!res || !res.pontos.length) return null;
+  const U = res.zonas.U;
+  return { vbU: U ? U.media : NaN, nU: U ? U.n : 0, vbMax: Math.max(...res.pontos.map((p) => p.vb)), n: res.pontos.length };
+}
+
+// Criterios do fresamento de topo (ISO 8688-2:1989, 7.4.1): uniforme = media do VB uniforme de
+// todos os dentes; localizado = maximo em qualquer dente. dentes: [{aresta, vbU, vbMax}] em mm.
+// Devolve {uniforme: {valor, limite, atingido, n} | null, localizado: {valor, limite, atingido,
+// aresta} | null, maisDesgastada}. Dentes sem pontos U ficam fora da media uniforme.
+export function avaliarDentes(dentes, criterios = {}) {
+  if (!dentes.length) return null;
+  const comU = dentes.filter((d) => Number.isFinite(d.vbU));
+  const media = comU.length ? comU.reduce((s, d) => s + d.vbU, 0) / comU.length : NaN;
+  const pior = dentes.reduce((m, d) => (d.vbMax > m.vbMax ? d : m), dentes[0]);
+  return {
+    uniforme: comU.length && criterios.uniforme > 0 ? { valor: media, limite: criterios.uniforme, atingido: media >= criterios.uniforme, n: comU.length } : null,
+    localizado: criterios.localizado > 0 ? { valor: pior.vbMax, limite: criterios.localizado, atingido: pior.vbMax >= criterios.localizado, aresta: pior.aresta } : null,
+    maisDesgastada: pior.aresta, media,
+  };
 }
 
 // Situacao do desgaste frente aos criterios de fim de vida informados pelo usuario [mm].

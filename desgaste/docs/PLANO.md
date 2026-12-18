@@ -2,7 +2,7 @@
 
 Medição do **desgaste de flanco VB** e da **geometria da ferramenta** (distância, ângulo e raio) a partir de uma imagem com referência dimensional conhecida. Roda no navegador, como os outros módulos do LabForce: a imagem não sai do computador.
 
-Situação: **prévia da interface** em `desgaste/index.html`, com o núcleo de geometria testado (`desgaste/js/geometria.js`, 41 verificações) e um exemplo sintético de valores conhecidos. Fase 1 em andamento (seção 6).
+Situação: **prévia da interface** em `desgaste/index.html`, com o núcleo de geometria testado (`desgaste/js/geometria.js`, 46 verificações) e um exemplo sintético de valores conhecidos. Fase 1 em andamento (seção 6).
 
 ## 1. Escopo
 
@@ -18,7 +18,8 @@ Situação: **prévia da interface** em `desgaste/index.html`, com o núcleo de 
 |---|---|---|
 | ABNT NBR ISO 3002-1:2013 | Vocabulário da tela e do manual: aresta principal de corte S, aresta secundária S′, ponta de corte, superfície principal de folga A<sub>α</sub>, raio da ponta r<sub>ε</sub> (3.5.1), raio de arredondamento da aresta r<sub>n</sub> (3.5.4); figuras de torneamento (2a), fresas (3, 4) e broca helicoidal (5). | Lida (sumário, cap. 3). |
 | ISO 3685:1993 | Monocortante: geometria e condições padrão (tabela 1, tabela 2), critério de fim de vida (8.1). | **A cópia anexada é a prévia da iTeh e termina no início da 8.2.** Critérios (8.2), medição do desgaste (8.3) e Anexo C (zonas C, B, N e valores de VB) **não estão no arquivo**: os valores da tela (VB<sub>B</sub> 0,3 mm, VB<sub>Bmax</sub> 0,6 mm) e a definição das zonas estão marcados [A CONFIRMAR] até a leitura da norma completa. |
-| ISO 8688-1 e ISO 8688-2:1989 | Multicortante (fresamento frontal e de topo). | **Não consultadas.** Valor citado indiretamente: a tese de Barbosa (2025) adota VB<sub>Bmax</sub> = 0,6 mm, "0,1 mm superior ao recomendado pela Norma ISO 8688-2". Padrão da tela (0,5 mm) [A CONFIRMAR]. |
+| ISO 8688-2:1989 (fresamento de topo) | Multicortante: classes VB1 (uniforme), VB2 (não uniforme) e VB3 (localizado, posições 1, 2 e 3 da figura 8) (7.3.1); critérios recomendados de 0,3 mm de desgaste uniforme na média de todos os dentes e 0,5 mm de desgaste localizado no máximo em qualquer dente (7.4.1); lascamento tratado como localizado, VB3 = 0,5 mm (7.4.2); VB medido perpendicular à aresta original (7.5.1); todas as arestas examinadas e medida na mais deteriorada (9.5); lupa mínima de 8× e microscópio de ferramentaria (tabela 5). | **Lida** (seções 5 a 9.5). Coerente com a tese de Barbosa (2025): 0,6 mm é "0,1 mm superior ao recomendado". |
+| ISO 8688-1:1989 (fresamento frontal) | Multicortante, fresamento frontal. | **Não consultada.** A tela usa os critérios da 8688-2 até a leitura da parte 1. |
 | Barbosa et al. (2023), JMP | Prática de medição em torneamento: estereomicroscópio, VB<sub>max</sub> = 0,3 mm, no mínimo 3 paradas, vida por interpolação linear entre as duas últimas medidas. | Lido. |
 | Barbosa et al. (2025), IJAMT, e a tese de Barbosa (2025) | Prática em fresamento: microscópio ferramenteiro Olympus SZ61, **suporte impresso para repetir a posição da ferramenta**, VB<sub>Bmax</sub> = 0,6 mm, ≥ 3 paradas, interpolação linear (eq. 1) e volume removido (eq. 2). | Lidos. |
 | Sandvik Coromant, Tool Wear Analyzer e "Desgaste nas arestas de corte" | Padrões de interface e catálogo de tipos de desgaste. | **Não acessados**: o domínio não resolve nesta sessão de nuvem. Nada do plano foi tirado dessas páginas. Para usá-las, envie o texto ou libere o domínio. |
@@ -47,7 +48,7 @@ Decisão (feito na fase 1): o usuário informa onde está a referência. "No pla
 - Cada ponto dá VB = distância **perpendicular à aresta** (independe da inclinação da foto).
 - Pontos com zona C, B ou N: VB<sub>B</sub> = média da zona B, VB<sub>Bmax</sub> = máximo da zona B, e o máximo de C e de N.
 - **Critérios digitados pelo usuário**, com valores sugeridos editáveis (mesma decisão do módulo de vida da ferramenta).
-- **Multicortante**: cada medição recebe o número da aresta ou dente; o resumo mostra todas as arestas, a média e a mais desgastada, e o usuário escolhe qual vale para o fim de vida.
+- **Multicortante** (ISO 8688-2, feito na fase 1): os pontos recebem a classe uniforme (VB1, VB2) ou localizado (VB3, posições 1, 2 e 3). Cada dente é registrado com o VB uniforme (média dos pontos uniformes) e o VB máximo (qualquer ponto). Fim de vida: média do uniforme de todos os dentes ≥ 0,3 mm, ou máximo em qualquer dente ≥ 0,5 mm (valores editáveis). A tabela destaca o dente mais desgastado (9.5).
 
 ### 3.5 Integração com o módulo de vida da ferramenta (Taylor)
 O desgaste medido aqui é a entrada do módulo de vida: cada parada (tempo ou volume removido, VB<sub>B</sub>, VB<sub>Bmax</sub>, aresta) vai para o arquivo de ensaio JSON daquele módulo. As duas telas usam o mesmo arquivo de ensaio na pasta do usuário.
@@ -92,7 +93,7 @@ Interação (WCAG 2.2): tudo por **clique simples**, sem arrasto obrigatório; p
 | Fase | Entrega | Critério de aceite |
 |---|---|---|
 | 0 (esta) | Plano, núcleo de geometria com testes, prévia funcional, exemplo sintético | `npm test` passa; a prévia mede o exemplo e reproduz os valores verdadeiros (VB<sub>C</sub> 0,350; VB<sub>Bmax</sub> 0,300; VB<sub>N</sub> 0,500; r<sub>ε</sub> 0,800 mm) |
-| 1 | **Feito:** plano da referência com correção pinhole; escala direta (µm/px); redução de imagens acima de 40 MP; SHA-256 da imagem; 12 verificações novas. **Pendente (depende de material):** zonas e critérios na ISO 3685 completa e na ISO 8688-1/-2; validação com foto real medida também no microscópio | Textos e valores sem [A CONFIRMAR]; teste com uma foto real medida também no microscópio |
+| 1 | **Feito:** plano da referência com correção pinhole; escala direta (µm/px); redução de imagens acima de 40 MP; SHA-256 da imagem; multicortante pela ISO 8688-2 (classes VB1/VB2/VB3, registro por dente, critérios entre dentes); 17 verificações novas. **Pendente (depende de material):** zonas e critérios na ISO 3685 completa; ISO 8688-1; validação com foto real medida também no microscópio | Textos e valores sem [A CONFIRMAR]; teste com uma foto real medida também no microscópio |
 | 2 | Registro do ensaio: ferramenta, aresta ou dente, paradas com tempo ou volume; JSON na pasta do usuário (mesmo mecanismo do módulo de vida: gravação a cada parada, cópia .bak, aviso no Firefox); exportação CSV e PNG medido | Retomar um ensaio após fechar o navegador; arquivo lido pelo módulo de vida |
 | 3 | Manual técnico (montagem da foto, referência no plano, procedimento, limites); entrada na página inicial e no vídeo | Manual revisado pelo NUPEF |
 | 4 | Retificação de perspectiva pelo papel milimetrado; ajuda opcional para achar a borda (gradiente) sem substituir o clique | Erro da retificação abaixo de 1 % num quadriculado de teste fotografado inclinado |
@@ -106,7 +107,7 @@ Interação (WCAG 2.2): tudo por **clique simples**, sem arrasto obrigatório; p
 ## 8. Riscos e itens a confirmar
 
 - **[A CONFIRMAR]** Definição das zonas C, B e N e valores de critério da ISO 3685 (8.2, 8.3, Anexo C): fora da cópia anexada.
-- **[A CONFIRMAR]** Critérios da ISO 8688-1/-2 para fresamento; não há norma ISO de vida para furação no material recebido: o critério da broca fica a cargo do usuário e vai para o relatório.
+- **[A CONFIRMAR]** ISO 8688-1 (fresamento frontal): a tela aplica os critérios da 8688-2 até a leitura da parte 1. Não há norma ISO de vida para furação no material recebido: o critério da broca fica a cargo do usuário e vai para o relatório.
 - **Plano da referência** (3.2): maior fonte de erro em foto de celular; precisa estar no manual e na tela.
 - **Borda da marca de desgaste**: depende de iluminação; com luz ruim a borda some. O manual deve indicar luz difusa e a mesma posição em todas as paradas (suporte impresso, como em Barbosa et al., 2025).
 - **Raio de ponta pela foto do flanco**: o raio de ponta verdadeiro é medido no plano de referência P<sub>r</sub> (NBR ISO 3002-1, 3.5.1), isto é, olhando de cima. Na foto do flanco o arco aparece em projeção; para r<sub>ε</sub>, fotografe a pastilha pela superfície de saída.
@@ -124,6 +125,8 @@ BARBOSA, L. M. Q. *et al*. Tool life and wear mechanisms in the milling of incon
 INTERNATIONAL ORGANIZATION FOR STANDARDIZATION. **ISO 3685**: Tool-life testing with single-point turning tools. 2. ed. Genève: ISO, 1993. (Consultadas as seções 1 a 8.1; o restante não estava na cópia recebida.)
 
 INTERNATIONAL ORGANIZATION FOR STANDARDIZATION. **ISO 8688-1**: Tool life testing in milling. Part 1: Face milling. Genève: ISO, 1989. (Citada por Barbosa et al., 2025; não consultada.)
+
+INTERNATIONAL ORGANIZATION FOR STANDARDIZATION. **ISO 8688-2**: Tool life testing in milling. Part 2: End milling. Genève: ISO, 1989.
 
 JOINT COMMITTEE FOR GUIDES IN METROLOGY. **JCGM 100:2008**: Evaluation of measurement data: Guide to the expression of uncertainty in measurement. Sèvres: BIPM, 2008.
 
