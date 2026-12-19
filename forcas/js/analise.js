@@ -64,6 +64,9 @@ export function prepararEnsaio(texto, nome, p, log) {
     log.push(sprintf("AVISO %s: o arquivo tem %d das %d amostras da medicao (%.3g s de %.3g s, %.0f %%). O DynoWare exportou a medicao em partes (_000, _001, ...) ou so um trecho dela. Para analisar a medicao inteira, escolha todas as partes juntas: o modulo junta as partes de uma mesma medicao.",
       nome, L.N, meta.amostras, tem, tot, 100 * L.N / meta.amostras));
   }
+  // mais amostras que as declaradas: parte repetida ou exportacoes diferentes da mesma medicao
+  if (meta && meta.amostras > 0 && L.N > meta.amostras * 1.001)
+    log.push(sprintf("AVISO %s: o ensaio tem %d amostras, mais que as %d declaradas no cabecalho. Confira se uma parte foi escolhida duas vezes ou se arquivos de exportacoes diferentes da mesma medicao foram misturados.", nome, L.N, meta.amostras));
   if (tx.desvio > 1) log.push(sprintf("AVISO %s: o passo de tempo variou ate %.1f %% do passo medio. Estatisticas validas; frequencia dominante com erro.", nome, tx.desvio));
   if (p.modelo && DINAMOMETROS[p.modelo]) {
     const mn = {}, mx = {};

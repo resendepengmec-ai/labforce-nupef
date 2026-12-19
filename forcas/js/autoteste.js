@@ -201,7 +201,9 @@ export async function autoteste() {
     ok(log3.some((l) => /AVISO X: o arquivo tem 1001 das 3001 amostras/.test(l)), "exportacao parcial: aviso com amostras e tempo da medicao");
     const lac = juntarPartes([lerArquivo(parte(0, 1), PADRAO.mapa), lerArquivo(parte(1.5, 2), PADRAO.mapa)], []), av = [];
     juntarPartes([lerArquivo(parte(0, 1), PADRAO.mapa), lerArquivo(parte(1.5, 2), PADRAO.mapa)], av);
-    ok(lac.N === 1502 && av.some((a) => /lacuna/.test(a)), "partes com lacuna de tempo: juntadas e avisadas"); }
+    ok(lac.N === 1502 && av.some((a) => /lacuna/.test(a)), "partes com lacuna de tempo: juntadas e avisadas");
+    const log4 = []; prepararEnsaio([...cont, parte(2, 3)], "X", PADRAO, log4);
+    ok(log4.some((l) => /AVISO X: o ensaio tem 4002 amostras, mais que as 3001 declaradas/.test(l)), "parte repetida: aviso de amostras acima das declaradas"); }
   // espectro calculado na analise (roda no Web Worker): pico de Fz em 80 Hz
   const Rf = analisarFaixa(E, 1500, 4499, "SINT", p, { fft: true }, []);
   const Y = Rf.espectro.Y.fz; let kmax = 0; for (let i = 1; i < Y.length; i++) if (Y[i] > Y[kmax]) kmax = i;

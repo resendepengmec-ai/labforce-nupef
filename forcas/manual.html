@@ -193,7 +193,7 @@
 <ol class="passos">
   <li>Clique em <strong>Executar a verificação</strong>.</li>
   <li>Aguarde o fim do teste. O tempo é menor que 5 s.</li>
-  <li>Confirme que a mensagem mostra <code>Forças de usinagem: 35 verificações OK</code>.</li>
+  <li>Confirme que a mensagem mostra <code>Forças de usinagem: 127 verificações OK</code>.</li>
 </ol>
 <div class="verif">
   <button id="btVerificar" class="prim" type="button" data-modulo="js/autoteste.js" data-nome="Forças de usinagem">Executar a verificação</button>
@@ -577,6 +577,7 @@ AISI 1045 com WC-6Co sem revestimento:
     <tr><td>“Permissão de escrita negada” ou “Não foi possível acessar a pasta lembrada”</td><td>O navegador não deu permissão, ou a pasta mudou de lugar.</td><td>Clique em <strong>Escolher pasta…</strong> e escolha a pasta outra vez.</td></tr>
     <tr><td><strong>Analisar faixas</strong> desabilitado</td><td>Falta um limite, ou todas as faixas são curtas.</td><td>Siga a linha de instrução acima do gráfico.</td></tr>
     <tr><td>O gráfico mostra só uma parte da medição (exemplo: 10 s de 40 s) ou o aviso “o arquivo tem N das M amostras da medição”</td><td>O DynoWare exportou a medição em partes (<code>_000</code>, <code>_001</code>…) ou só um trecho dela.</td><td>Escolha todas as partes juntas (seção 10.3), ou exporte a medição completa no DynoWare.</td></tr>
+    <tr><td>Aviso “o ensaio tem N amostras, mais que as M declaradas”</td><td>Uma parte foi escolhida duas vezes, ou foram misturados arquivos de exportações diferentes da mesma medição.</td><td>Escolha cada parte uma vez só, todas da mesma exportação.</td></tr>
     <tr><td>“Nenhuma faixa válida: todas são curtas” ou faixa “(curta)”</td><td>A duração da faixa não é maior que o intervalo de amostragem Δt (menos de 3 amostras): os dois limites foram marcados quase no mesmo ponto.</td><td>Aumente a faixa na tabela ou marque os limites outra vez.</td></tr>
     <tr><td><code>AVISO ... acima de 90 % da faixa</code></td><td>Força perto do limite do dinamômetro, modelo errado na etapa 1 ou fator de calibração errado.</td><td>Confira o modelo e o fator. Reduza ap ou fn, ou use um dinamômetro de faixa maior.</td></tr>
     <tr><td><code>AVISO ... metade da frequencia natural</code></td><td>Vibração ou componente do processo perto da ressonância do conjunto.</td><td>Não use a amplitude do espectro nessa frequência. Reduza a massa sobre o dinamômetro.</td></tr>
