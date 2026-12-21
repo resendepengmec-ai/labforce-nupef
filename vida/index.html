@@ -34,7 +34,25 @@
       <p>Junte os ensaios do módulo de desgaste (ou vidas medidas), escolha o critério de fim de vida e ajuste a equação de Taylor, simples ou estendida. Tudo é calculado neste navegador.</p>
     </div>
   </div>
-  <p class="aviso previa"><strong>Prévia.</strong> O cálculo funciona e está verificado contra NumPy e SciPy; a gravação do estudo na pasta e o manual ainda não existem. Use os botões de CSV para guardar os resultados.</p>
+  <p class="aviso previa"><strong>Prévia.</strong> O cálculo funciona e está verificado contra NumPy e SciPy; o manual ainda não existe.</p>
+
+  <!-- Estudo: gravacao na pasta -->
+  <section class="cartao estudo" aria-labelledby="h0">
+    <h2 id="h0">Estudo</h2>
+    <div class="acoes">
+      <label class="lin"><span>Nome do estudo</span><input id="estNome" maxlength="80" value="estudo" aria-describedby="notaEstudo"></label>
+      <button type="button" id="btGravarPasta">Gravar na pasta…</button>
+      <button type="button" id="btAbrirEst" class="sec">Abrir estudo</button>
+      <button type="button" id="btRetomarEst" class="sec" hidden>Retomar da última pasta</button>
+      <button type="button" id="btBaixarEst" class="sec">Baixar estudo (.json)</button>
+      <button type="button" id="btRecuperar" class="lnk" hidden>Recuperar o último estudo deste navegador</button>
+      <button type="button" id="btNovoEst" class="lnk">Novo estudo</button>
+      <input type="file" id="arqEstudo" accept=".json,application/json" hidden>
+    </div>
+    <div class="acoes" id="listaEstudos" hidden><label class="lin"><span>Estudos na pasta</span><select id="selEstudo"></select></label><button type="button" id="btAbrirSel" class="sec">Abrir</button></div>
+    <p id="estadoEstudo" class="info" aria-live="polite"></p>
+    <p class="nota" id="notaEstudo">O estudo (configuração, ensaios com as curvas e condições) é gravado em <code>nome.vida.json</code> na pasta escolhida, com a versão anterior em <code>.bak.json</code> e o CSV dos resultados ao lado; cada alteração regrava o arquivo. Em outro computador, indique a pasta com a última gravação.</p>
+  </section>
 
   <!-- 1. Processo, modelo e criterio -->
   <section class="cartao" aria-labelledby="h1">
@@ -79,7 +97,7 @@
     </div>
     <p id="msgEnsaios" class="info" aria-live="polite"></p>
     <div class="tabela-rolar"><table class="tabela" id="tabEnsaios"></table></div>
-    <p class="nota">Confira as condições de corte de cada ensaio: o módulo preenche o que encontra no texto das condições do ensaio de desgaste (ex.: “vc 200 m/min; f 0,15”).</p>
+    <p class="nota">Confira as condições de corte de cada ensaio: o módulo usa os campos numéricos de condições de corte do ensaio de desgaste e, na falta deles, o que encontra no texto das condições (ex.: “vc 200 m/min; f 0,15”).</p>
     <div id="grafCurvas" class="figuras"></div>
   </section>
 

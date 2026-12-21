@@ -1,7 +1,7 @@
 // autoteste.js - verificacao do modulo de vida da ferramenta (Node e navegador).
 // Referencias da regressao: NumPy 2 (lstsq) e SciPy 1.18 (t de Student), calculadas fora do modulo.
 import { mmq, ajustarCurva, vidaEnsaio, ajustarTaylor, preverVida, vcParaVida } from "./taylor.js";
-import { exemploEstudo, lerEnsaioDesgaste, montarPontos } from "./estudo.js";
+import { exemploEstudo, lerEnsaioDesgaste, montarPontos, novoEstudo, validarEstudo, paraGravarEstudo, compararCopias } from "./estudo.js";
 import { novoEnsaio, adicionarParada } from "../../desgaste/js/ensaio.js";
 
 export async function autoteste() {
@@ -75,6 +75,23 @@ export async function autoteste() {
   // exemplo da tela: recupera o Taylor usado para gerar os dados
   const Z = exemploEstudo(), Pz = montarPontos(Z.ensaios, Z.criterio), Tz = ajustarTaylor(Pz.pontos, ["vc"]);
   ok(Pz.pontos.length === 5 && Math.abs(Tz.n - 0.25) < 0.02 && Math.abs(Tz.C / 400 - 1) < 0.05, `exemplo: n ${Tz.n} e C ${Tz.C} perto de 0,25 e 400`);
+
+  // condicoes de corte numericas do ensaio de desgaste tem prioridade sobre o texto
+  { const ec = novoEnsaio({ nome: "C", condicoes: "vc 150 m/min; f 0,1", condCorte: { vc: 200, ap: 1.5 } });
+    const Lc = lerEnsaioDesgaste(JSON.stringify(adicionarParada(ec, 3, [m(0.2, 0.25)])), "C.desgaste.json").ensaio;
+    ok(Lc.cond.vc === 200 && Lc.cond.f === 0.1 && Lc.cond.ap === 1.5 && Lc.condDoArquivo.join() === "vc,ap", "condicoes: campos numericos do desgaste antes do texto"); }
+
+  // estudo gravado: ida e volta, contador, limpeza de dados e copia mais recente
+  { const st = novoEstudo({ nome: "Estudo A", processo: "fresamento", modelo: "estendida", varsExt: ["fz", "xx"], criterio: { qual: 1, valor: 0.5, metodo: "poli2" }, ensaios: [...Z.ensaios, { origem: "manual", nome: "M", Tmanual: 12, cond: { vc: 180, f: -2 }, lixo: 1 }, { origem: "manual", nome: "N", Tmanual: NaN, cond: { vc: NaN } }] });
+    const g1 = paraGravarEstudo(st), V = validarEstudo(JSON.parse(g1.json));
+    ok(V.ok && V.estudo.gravacao === 1 && V.estudo.processo === "fresamento" && V.estudo.varsExt.join() === "fz" && V.estudo.criterio.metodo === "poli2", "estudo: gravado e lido");
+    const M = V.estudo.ensaios[5];
+    ok(V.estudo.ensaios.length === 7 && Number.isNaN(V.estudo.ensaios[6].Tmanual) && !("vc" in V.estudo.ensaios[6].cond) && V.estudo.ensaios[0].curva.length === 6 && M.Tmanual === 12 && M.cond.vc === 180 && !("f" in M.cond) && !("lixo" in M), "estudo: ensaios com curva copiada; campos invalidos descartados");
+    const pz = montarPontos(V.estudo.ensaios.slice(0, 5), Z.criterio);
+    ok(pz.pontos.length === 5, "estudo lido: vidas recalculadas");
+    const g2 = paraGravarEstudo(g1.estudo);
+    ok(compararCopias(g1.estudo, g2.estudo).situacao === "arquivo-antigo" && compararCopias(g2.estudo, g1.estudo).situacao === "ok", "estudo: arquivo mais antigo que a copia detectado");
+    ok(!validarEstudo({ formato: "labforce-desgaste", versao: 1 }).ok && !validarEstudo({ formato: "labforce-vida", versao: 9 }).ok, "estudo: formato e versao conferidos"); }
 
   return { nOK, falhas };
 }

@@ -1,9 +1,9 @@
 // estudo.js - estudo de vida: ensaios (do modulo de desgaste ou vida informada), criterio e
 // montagem dos pontos para a equacao de Taylor. Sem DOM.
-import { validarEnsaio, curva, BASES } from "../../desgaste/js/ensaio.js";
-import { vidaEnsaio } from "./taylor.js";
+import { validarEnsaio, curva, BASES, compararCopias, COND_CORTE } from "../../desgaste/js/ensaio.js";
+import { vidaEnsaio, METODOS, PROCESSOS } from "./taylor.js";
 
-export { BASES };
+export { BASES, compararCopias };
 const num = (s) => { const v = Number(String(s ?? "").trim().replace(",", ".")); return Number.isFinite(v) ? v : NaN; };
 
 // Condicoes de corte lidas do texto livre do ensaio (ex.: "vc 200 m/min; f 0,15 mm; ap 1"):
@@ -28,7 +28,7 @@ export function lerEnsaioDesgaste(texto, arquivo) {
     ok: true, ensaio: {
       id: e.id, nome: e.nome, arquivo, origem: "desgaste", tipo: e.tipo, base: e.base, criteriosOrig: e.criterios,
       curva: curva(e).map((p) => ({ base: p.base, c1: p.c1, c2: p.c2 })), condicoes: e.condicoes, ferramenta: e.ferramenta,
-      cond: condicoesDoTexto(e.condicoes), usar: true,
+      cond: { ...condicoesDoTexto(e.condicoes), ...e.condCorte }, condDoArquivo: Object.keys(e.condCorte || {}), usar: true,
     },
   };
 }
@@ -63,4 +63,53 @@ export function exemploEstudo() {
     return { id: `ex${k}`, nome: `vc${vc}`, arquivo: "exemplo", origem: "desgaste", tipo: "mono", base: "tempo", criteriosOrig: { VBB: 0.3, VBBmax: 0.6 }, curva, condicoes: `vc ${vc} m/min; f 0,15 mm; ap 1,0 mm`, cond: { vc, f: 0.15, ap: 1 }, usar: true };
   });
   return { processo: "torneamento", vars: ["vc"], criterio: { qual: 0, valor: 0.3, metodo: "interp" }, ensaios };
+}
+
+// ---- estudo gravado (formato labforce-vida) ---------------------------------------------------
+// {formato, versao, id, nome, criado, atualizado, gravacao, processo, modelo, varsExt, criterio,
+//  ensaios: [...]} . Os ensaios guardam a curva copiada do .desgaste.json: o estudo nao depende do
+// lugar dos arquivos de desgaste.
+export const FORMATO_VIDA = "labforce-vida", VERSAO_VIDA = 1;
+const agora = () => new Date().toISOString();
+const txt = (v, max = 200) => String(v ?? "").slice(0, max);
+const fin = (v) => (v !== null && v !== "" && typeof v !== "boolean" && Number.isFinite(Number(v)) ? Number(v) : NaN);   // JSON guarda NaN como null
+const idNovo = () => (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : `v${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`);
+const VARS_TODAS = ["vc", "f", "fz", "ap", "ae"];
+
+// normaliza um ensaio do estudo (dados vindos de arquivo: so campos conhecidos, tipos e limites)
+function ensaioLimpo(e) {
+  const cond = {};
+  for (const k of VARS_TODAS) { const v = fin(e?.cond?.[k]); if (v > 0 && v < 1e6) cond[k] = v; }
+  const r = { id: txt(e?.id, 64) || idNovo(), nome: txt(e?.nome, 80) || "ensaio", origem: e?.origem === "manual" ? "manual" : "desgaste", base: BASES[e?.base] ? e.base : "tempo", cond, usar: e?.usar !== false };
+  if (r.origem === "manual") r.Tmanual = fin(e?.Tmanual);
+  else {
+    Object.assign(r, { arquivo: txt(e?.arquivo, 200), tipo: e?.tipo === "multi" ? "multi" : "mono", condicoes: txt(e?.condicoes, 1000),
+      criteriosOrig: { VBB: fin(e?.criteriosOrig?.VBB), VBBmax: fin(e?.criteriosOrig?.VBBmax) },
+      curva: (Array.isArray(e?.curva) ? e.curva : []).slice(0, 1000).map((p) => ({ base: fin(p?.base), c1: fin(p?.c1), c2: fin(p?.c2) })).filter((p) => Number.isFinite(p.base)),
+      condDoArquivo: (Array.isArray(e?.condDoArquivo) ? e.condDoArquivo : []).filter((k) => COND_CORTE.includes(k)) });
+  }
+  return r;
+}
+export function novoEstudo(d = {}) {
+  const t = agora();
+  return {
+    formato: FORMATO_VIDA, versao: VERSAO_VIDA, id: txt(d.id, 64) || idNovo(), criado: txt(d.criado, 40) || t, atualizado: txt(d.atualizado, 40) || t,
+    gravacao: Math.max(0, Math.round(fin(d.gravacao) || 0)), nome: txt(d.nome, 80) || "estudo",
+    processo: PROCESSOS[d.processo] ? d.processo : "torneamento", modelo: d.modelo === "estendida" ? "estendida" : "simples",
+    varsExt: (Array.isArray(d.varsExt) ? d.varsExt : []).filter((v) => VARS_TODAS.includes(v)),
+    criterio: { qual: d.criterio?.qual === 1 ? 1 : 0, valor: fin(d.criterio?.valor) > 0 ? fin(d.criterio.valor) : 0.3, metodo: METODOS[d.criterio?.metodo] ? d.criterio.metodo : "interp" },
+    ensaios: (Array.isArray(d.ensaios) ? d.ensaios : []).slice(0, 500).map(ensaioLimpo),
+  };
+}
+export function validarEstudo(obj) {
+  if (!obj || typeof obj !== "object") return { ok: false, erros: ["o arquivo não é um estudo de vida do LabForce."] };
+  const erros = [];
+  if (obj.formato !== FORMATO_VIDA) erros.push("o arquivo não é um estudo de vida do LabForce (campo formato).");
+  else if (!(obj.versao >= 1 && obj.versao <= VERSAO_VIDA)) erros.push(`versão do arquivo ${obj.versao} não suportada (esta tela lê até a ${VERSAO_VIDA}).`);
+  if (erros.length) return { ok: false, erros };
+  return { ok: true, estudo: novoEstudo(obj), erros: [] };
+}
+export function paraGravarEstudo(est) {
+  const e = { ...est, gravacao: (est.gravacao || 0) + 1, atualizado: agora() };
+  return { estudo: e, json: JSON.stringify(e, null, 1) };
 }

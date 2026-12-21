@@ -1,5 +1,5 @@
 // autoteste_ensaio.js - verificacao do registro de ensaio (Node e navegador)
-import { novoEnsaio, adicionarParada, removerUltimaParada, resumoParada, curva, cruzamento, fimDeVida, validarEnsaio, paraGravar, compararCopias, csvCurva } from "./ensaio.js";
+import { condCorte, novoEnsaio, adicionarParada, removerUltimaParada, resumoParada, curva, cruzamento, fimDeVida, validarEnsaio, paraGravar, compararCopias, csvCurva } from "./ensaio.js";
 
 export async function autotesteEnsaio() {
   const falhas = []; let nOK = 0;
@@ -52,5 +52,11 @@ export async function autotesteEnsaio() {
   // CSV
   const csv = csvCurva(e).split("\r\n");
   ok(csv[0].startsWith("parada;tempo de corte [min];VBB [mm]") && csv.length >= 7 && /fim de vida;10,5000/.test(csv.join("\n")), "CSV da curva com o fim de vida");
+  // condicoes de corte numericas (opcionais; lidas pelo modulo de vida)
+  const ec = novoEnsaio({ nome: "C", condCorte: { vc: 200, f: "0.15", ap: -1, ae: "x", fz: 1e9 } });
+  ok(ec.condCorte.vc === 200 && ec.condCorte.f === 0.15 && !("ap" in ec.condCorte) && !("ae" in ec.condCorte) && !("fz" in ec.condCorte), "condicoes de corte: so numeros positivos");
+  const vc2 = validarEnsaio(JSON.parse(paraGravar(ec).json));
+  ok(vc2.ok && vc2.ensaio.condCorte.vc === 200 && JSON.stringify(validarEnsaio({ formato: "labforce-desgaste", versao: 1, paradas: [] }).ensaio.condCorte) === "{}", "condicoes de corte: gravadas e lidas; arquivo antigo sem elas");
+  ok(JSON.stringify(condCorte(null)) === "{}", "condicoes de corte vazias");
   return { nOK, falhas };
 }

@@ -1,12 +1,16 @@
 // app.js - interface da previa do modulo de vida da ferramenta.
 import { ajustarTaylor, preverVida, vcParaVida, METODOS, VARIAVEIS, PROCESSOS, ajustarCurva } from "./taylor.js";
-import { lerEnsaioDesgaste, ensaioManual, montarPontos, exemploEstudo, BASES } from "./estudo.js";
+import { lerEnsaioDesgaste, ensaioManual, montarPontos, exemploEstudo, BASES, novoEstudo, validarEstudo, paraGravarEstudo, compararCopias } from "./estudo.js";
+import { criarArmazem } from "../../comum/js/armazem.js";
 import { painel, novaFigura, paraPNG, figuraViva, ESTILOS, ticksLineares } from "../../comum/js/graficos.js";
 import { $, virg, numero } from "../../comum/js/ui.js";
 import { baixar } from "../../comum/js/saida.js";
 
-const VERSAO = "previa 0.1.0";
+const VERSAO = "previa 0.2.0";
 const S = { ensaios: [], mod: null, M: null };
+const A = criarArmazem({ bd: "labforce-vida", sufixo: "vida", id: "vida-estudo" });
+// G: estudo aberto. meta = {id, criado, gravacao}; pasta = handle (Chrome/Edge); pendente = mudancas sem arquivo
+const G = { meta: novoEstudo(), pasta: null, pendente: false, timer: 0, quieto: true, lista: [] };
 
 const processo = () => document.querySelector('input[name="processo"]:checked').value;
 const estendida = () => document.querySelector('input[name="modelo"]:checked').value === "estendida";
@@ -190,7 +194,7 @@ function vcAlvo() {
 }
 
 // ---- exportacao -----------------------------------------------------------------------------
-function csv() {
+function csvTexto() {
   const mod = S.mod, c = criterio(), n = (v, d = 6) => (Number.isFinite(v) ? v.toFixed(d).replace(".", ",") : "");
   const vars = varsProcesso(), un = unBase();
   const L = [`modulo;vida da ferramenta (LabForce NUPEF) ${VERSAO}`, `processo;${PROCESSOS[processo()].rot}`, `criterio;${c.qual ? "VB maximo" : "VB medio"};${n(c.valor, 3)};mm;${METODOS[c.metodo].rot}`, "",
@@ -204,8 +208,9 @@ function csv() {
     L.push(`R2;${n(mod.r2)}`, `R2 ajustado;${n(mod.r2aj)}`, `s (ln T);${n(mod.s)}`, `graus de liberdade;${mod.gl}`, "", `ensaio;vida medida [${un}];vida prevista [${un}];residuo ln T`);
     for (const r of mod.residuos) L.push([r.nome.replace(/;/g, ","), n(r.T, 4), n(r.Tprev, 4), n(r.res)].join(";"));
   }
-  baixar(new Blob(["\ufeff" + L.join("\r\n") + "\r\n"], { type: "text/csv" }), "vida_ferramenta.csv");
+  return "\ufeff" + L.join("\r\n") + "\r\n";
 }
+const csv = () => baixar(new Blob([csvTexto()], { type: "text/csv" }), `${A.nomeArquivo(nomeEstudo())}_vida.csv`);
 async function pngs() {
   if (S.ensaios.some((e) => e.usar && e.origem === "desgaste")) baixar(await paraPNG(figCurvas()), "vida_curvas_desgaste.png");
   if (S.mod && !S.mod.erro) baixar(await paraPNG(figTaylor()), "vida_taylor.png");
@@ -219,6 +224,119 @@ function calcular() {
   tabela();
   $("grafCurvas").replaceChildren(...(S.ensaios.some((e) => e.usar && e.origem === "desgaste") ? [figuraViva(figCurvas)] : []));
   painelTaylor();
+  if (!G.quieto && (G.pasta || S.ensaios.length)) alterado();
+}
+
+// ---- estudo: gravacao, abertura -----------------------------------------------------------
+const nomeEstudo = () => $("estNome").value.trim() || "estudo";
+const dataBR = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? "" : d.toLocaleString("pt-BR"); };
+function msgE(t, tipo = "info") { const el = $("estadoEstudo"); el.textContent = t; el.className = tipo; }
+const varsMarcadas = () => [...$("varsExt").querySelectorAll("input:checked")].map((i) => i.value);
+function estadoAtual() {
+  return novoEstudo({ ...G.meta, nome: nomeEstudo(), processo: processo(), modelo: estendida() ? "estendida" : "simples", varsExt: varsMarcadas(), criterio: criterio(), ensaios: S.ensaios });
+}
+// mudanca na tela: grava 1,2 s depois da ultima alteracao
+function alterado() { G.pendente = true; clearTimeout(G.timer); G.timer = setTimeout(gravar, 1200); }
+async function gravar() {
+  clearTimeout(G.timer); G.timer = 0;
+  const { estudo, json } = paraGravarEstudo(estadoAtual());
+  G.meta = estudo;
+  await A.guardarCopia(estudo); await A.lembrarUltimo(estudo.id);
+  if (!G.pasta) {
+    msgE(`Gravação ${estudo.gravacao} guardada só neste navegador. ${A.temPasta ? "Use “Gravar na pasta…” para gravar o arquivo." : "Este navegador não grava direto na pasta: use “Baixar estudo” para guardar o arquivo."}`, "aviso");
+    return;
+  }
+  try {
+    if ((await G.pasta.queryPermission({ mode: "readwrite" })) !== "granted") throw new Error("o navegador pede de novo a permissão da pasta: clique em “Gravar na pasta…”");
+    const arq = await A.gravar(G.pasta, estudo.nome, json);
+    if (S.mod && !S.mod.erro) await A.gravarArquivo(G.pasta, `${A.nomeArquivo(estudo.nome)}_vida.csv`, csvTexto());
+    G.pendente = false;
+    msgE(`Gravado em “${G.pasta.name}/${arq}” (gravação ${estudo.gravacao}, ${dataBR(estudo.atualizado)}; versão anterior em .bak.json).`, "ok");
+  } catch (e) {
+    msgE(`Falha ao gravar na pasta (${e.message}). O estudo está guardado neste navegador.`, "aviso");
+  }
+}
+// coloca o estudo na tela
+function aplicar(est, pasta) {
+  G.quieto = true;
+  G.meta = est; G.pasta = pasta || null; G.pendente = false; clearTimeout(G.timer); G.timer = 0;
+  $("estNome").value = est.nome;
+  document.querySelector(`input[name="processo"][value="${est.processo}"]`).checked = true;
+  document.querySelector(`input[name="modelo"][value="${est.modelo}"]`).checked = true;
+  $("varsExt").replaceChildren(); montarVars();
+  if (est.modelo === "estendida") for (const i of $("varsExt").querySelectorAll("input")) i.checked = est.varsExt.includes(i.value);
+  $("critQual").value = String(est.criterio.qual); $("critValor").value = virg(est.criterio.valor, 3).replace(/,?0+$/, ""); $("critMetodo").value = est.criterio.metodo;
+  S.ensaios = est.ensaios.map((e) => ({ ...e, cond: { ...e.cond } }));
+  $("listaEstudos").hidden = true; $("btRecuperar").hidden = true;
+  calcular(); G.quieto = false;
+}
+async function carregar(texto, pasta, origem) {
+  let obj; try { obj = JSON.parse(texto); } catch { return msgE(`${origem}: não é um JSON válido.`, "aviso"); }
+  const v = validarEstudo(obj);
+  if (!v.ok) return msgE(`${origem}: ${v.erros.join(" ")}`, "aviso");
+  const copia = await A.lerCopia(v.estudo.id), cmp = compararCopias(v.estudo, copia);
+  if (cmp.situacao === "arquivo-antigo") {
+    const vc = validarEstudo(copia);
+    if (vc.ok && confirm(`O arquivo “${origem}” está na gravação ${cmp.arquivo}, mas este navegador guardou a gravação ${cmp.copia} (${dataBR(cmp.quandoCopia)}).\n\nA pasta indicada pode não ser a da última gravação (outro computador, cópia antiga ou pendrive).\n\nOK: usar a cópia do navegador, mais recente${pasta ? ", e regravá-la na pasta" : ""}.\nCancelar: usar o arquivo como está.`)) {
+      aplicar(vc.estudo, pasta);
+      if (pasta) return gravar();
+      G.pendente = true;
+      return msgE("Cópia do navegador restaurada. Baixe o estudo para atualizar o arquivo.", "aviso");
+    }
+  }
+  aplicar(v.estudo, pasta);
+  await A.lembrarUltimo(v.estudo.id);
+  const quando = `gravação ${v.estudo.gravacao}, ${dataBR(v.estudo.atualizado)}`;
+  if (cmp.situacao === "sem-copia") msgE(`Estudo “${v.estudo.nome}” aberto (${quando}). Este navegador não tinha cópia dele: se o estudo foi alterado em outro computador, confira se esta é a pasta com a gravação mais recente.`, "aviso");
+  else msgE(`Estudo “${v.estudo.nome}” aberto (${quando}).`, "ok");
+}
+async function abrirDaPasta(pasta) {
+  if (!(await A.permitir(pasta))) return msgE("Sem permissão para ler a pasta.", "aviso");
+  const lista = await A.listar(pasta);
+  if (!lista.length) return msgE(`A pasta “${pasta.name}” não tem estudo de vida (*.vida.json). Indique a pasta onde o estudo foi gravado pela última vez.`, "aviso");
+  if (lista.length === 1) return carregar(lista[0].texto, pasta, lista[0].arquivo);
+  G.lista = lista; G.pastaLista = pasta;
+  $("selEstudo").replaceChildren(...lista.map((x, i) => { const o = document.createElement("option"); o.value = String(i); o.textContent = x.arquivo; return o; }));
+  $("listaEstudos").hidden = false; msgE(`A pasta tem ${lista.length} estudos: escolha um.`);
+}
+const descartar = () => !G.pendente || !S.ensaios.length || confirm("O estudo aberto tem alterações que não estão em arquivo (a cópia do navegador fica guardada). Continuar mesmo assim?");
+async function gravarNaPasta() {
+  let pasta; try { pasta = await A.escolherPasta(); } catch { return; }
+  if (!(await A.permitir(pasta))) return msgE("Sem permissão de escrita na pasta.", "aviso");
+  const arq = A.arquivoDe(nomeEstudo()), ja = (await A.listar(pasta)).find((x) => x.arquivo === arq);
+  if (ja) { let id; try { id = JSON.parse(ja.texto).id; } catch { /* arquivo ilegivel */ }
+    if (id !== G.meta.id && !confirm(`A pasta já tem outro estudo “${arq}”. Substituir? (a versão atual fica no .bak.json)\n\nPara manter os dois, cancele e mude o nome do estudo.`)) return; }
+  G.pasta = pasta; await gravar();
+}
+function baixarEstudo() {
+  const { estudo, json } = paraGravarEstudo(estadoAtual()); G.meta = estudo;
+  A.guardarCopia(estudo); A.lembrarUltimo(estudo.id);
+  baixar(new Blob([json], { type: "application/json" }), A.arquivoDe(estudo.nome));
+  if (!G.pasta) G.pendente = false;
+  msgE(`Estudo baixado (gravação ${estudo.gravacao}). Para continuar depois, use “Abrir estudo” com este arquivo.`, "ok");
+}
+async function iniciarEstudo() {
+  $("btGravarPasta").hidden = !A.temPasta;
+  $("btAbrirEst").addEventListener("click", async () => {
+    if (!descartar()) return;
+    if (!A.temPasta) return $("arqEstudo").click();
+    let pasta; try { pasta = await A.escolherPasta(); } catch { return; }
+    await abrirDaPasta(pasta);
+  });
+  $("arqEstudo").addEventListener("change", async (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) await carregar(await f.text(), null, f.name); });
+  $("btAbrirSel").addEventListener("click", () => { const x = G.lista[Number($("selEstudo").value)]; if (x) carregar(x.texto, G.pastaLista, x.arquivo); });
+  $("btGravarPasta").addEventListener("click", gravarNaPasta);
+  $("btBaixarEst").addEventListener("click", baixarEstudo);
+  $("btNovoEst").addEventListener("click", () => { if (!descartar()) return; aplicar(novoEstudo(), null); msgE("Novo estudo, ainda sem arquivo."); });
+  $("estNome").addEventListener("change", () => { if (!G.quieto) alterado(); });
+  window.addEventListener("beforeunload", (ev) => { if (G.timer || (G.pendente && !G.pasta && S.ensaios.length)) { ev.preventDefault(); ev.returnValue = ""; } });
+  const lembrada = await A.pastaLembrada();
+  if (lembrada) { const b = $("btRetomarEst"); b.hidden = false; b.textContent = `Retomar da pasta “${lembrada.name}”`; b.addEventListener("click", () => descartar() && abrirDaPasta(lembrada)); }
+  const id = await A.ultimo(), copia = id ? await A.lerCopia(id) : null, vc = copia ? validarEstudo(copia) : null;
+  if (vc?.ok && vc.estudo.ensaios.length) {
+    const b = $("btRecuperar"); b.hidden = false; b.textContent = `Recuperar “${vc.estudo.nome}” (gravação ${vc.estudo.gravacao}, ${dataBR(vc.estudo.atualizado)})`;
+    b.addEventListener("click", () => { if (!descartar()) return; aplicar(vc.estudo, null); b.hidden = true; msgE(`Estudo recuperado da cópia deste navegador (gravação ${vc.estudo.gravacao}). Grave na pasta ou baixe para ter o arquivo.`, "aviso"); G.pendente = true; });
+  }
 }
 
 function iniciar() {
@@ -237,5 +355,7 @@ function iniciar() {
   $("vidaAlvo").addEventListener("input", vcAlvo);
   $("btCSV").addEventListener("click", csv); $("btPNG").addEventListener("click", pngs);
   montarVars(); calcular();
+  G.quieto = false;
+  iniciarEstudo();
 }
 iniciar();

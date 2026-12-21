@@ -1,6 +1,6 @@
 # Módulo de vida da ferramenta: plano de ação
 
-Situação: **prévia funcional** em `vida/index.html`, com o núcleo de cálculo testado (`vida/js/taylor.js` e `vida/js/estudo.js`, 51 verificações, regressão conferida com NumPy 2 e SciPy 1.18). Fase 0 entregue (seção 5).
+Situação: **prévia funcional** em `vida/index.html`, com o núcleo de cálculo testado (`vida/js/taylor.js` e `vida/js/estudo.js`, 57 verificações, regressão conferida com NumPy 2 e SciPy 1.18). Fases 0 e 1 entregues (seção 5).
 
 ## 1. Escopo
 
@@ -40,7 +40,7 @@ vida/
   js/taylor.js        núcleo: mínimos quadrados, curva de desgaste, vida, Taylor, previsão (sem DOM)
   js/estudo.js        ensaios do desgaste, vida medida, montagem dos pontos, exemplo (sem DOM)
   js/autoteste.js     verificação (Node e navegador), referências NumPy/SciPy
-  js/app.js           interface: tabela de ensaios, gráficos, previsão, CSV e PNG
+  js/app.js           interface: estudo (pasta, abrir, baixar), tabela de ensaios, gráficos, previsão, CSV e PNG
   testes/teste_vida.js   entra no npm test
   docs/PLANO.md
 ```
@@ -53,14 +53,16 @@ Reaproveita: `estatistica/js/algebra.js` (inversa) e `estatistica/js/distribuico
 - **Vidas extrapoladas** entram no ajuste e dependem da forma suposta da curva depois da última parada. O módulo avisa; o usuário pode retirar o ensaio (coluna Usar).
 - **Taylor estendida** exige ensaios planejados (fatorial ou composto central): com variáveis que mudam juntas, os expoentes não se separam.
 - **Poucos ensaios:** com 3 ensaios e 2 parâmetros resta 1 grau de liberdade e os intervalos ficam muito largos.
-- Condições de corte vêm do texto livre do ensaio de desgaste e podem sair erradas: o usuário confere na tabela. Fase 1: campos numéricos de vc, f, ap e ae no ensaio de desgaste.
+- Condições de corte: o ensaio de desgaste tem campos numéricos (vc, f, fz, ap, ae) desde a fase 1; ensaios antigos só têm o texto livre, que pode ser lido errado. O usuário confere na tabela.
+- **Gravação automática na pasta** (Chrome/Edge) depende da permissão da pasta; depois de recarregar a página o navegador pode pedir a permissão de novo, e a gravação só volta depois de um clique em “Gravar na pasta…” ou “Retomar”. Até lá o estudo fica na cópia do navegador e a mensagem avisa.
+- O estudo copia as curvas dos ensaios de desgaste: uma parada nova registrada depois no desgaste só entra quando o arquivo do ensaio é adicionado de novo (o módulo atualiza a curva e mantém as condições editadas).
 
 ## 5. Plano de ação
 
 | Fase | Entrega | Critério de aceite |
 |---|---|---|
 | 0 | **Feito:** núcleo (vida por interpolação ou ajuste, Taylor simples e estendida, IC, previsão), leitura dos ensaios do desgaste, vida medida, exemplo, gráficos, CSV e PNG; 51 verificações | `npm test` passa; regressão igual à do NumPy/SciPy; exemplo recupera n = 0,25 e C = 400 |
-| 1 | Estudo gravado em JSON (`labforce-vida`) na pasta do usuário, com .bak e cópia no navegador (mesmo mecanismo do desgaste); condições de corte numéricas no ensaio de desgaste | Retomar um estudo em outro computador com o aviso de pasta |
+| 1 | **Feito:** estudo gravado em JSON (`labforce-vida` v1, `nome.vida.json` + `.bak.json` + CSV) na pasta do usuário, com gravação automática e cópia no navegador (`comum/js/armazem.js`, o mesmo do desgaste); Firefox: baixar e abrir, com aviso ao sair; aviso de arquivo mais antigo que a cópia e de pasta sem cópia (outro computador); condições de corte numéricas no ensaio de desgaste | Retomar um estudo em outro computador com o aviso de pasta |
 | 2 | Manual técnico (ASD-STE100); entrada na página inicial e no vídeo | Manual revisado pelo NUPEF |
 | 3 | Resíduos estudentizados e pontos influentes; comparação dos critérios (VB médio × máximo); conversão de comprimento e volume em tempo (vf, Q) | Validação com um conjunto de ensaios reais do NUPEF |
 

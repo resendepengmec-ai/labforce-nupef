@@ -99,6 +99,9 @@ button.mini { min-height: 28px; padding: 2px 8px; background: transparent; borde
 .ensaio-acoes { margin-bottom: 6px; }
 .form-ensaio { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px 16px; align-items: end; margin: 10px 0; padding: 12px; border: 1px solid var(--linha); border-radius: 8px; }
 .form-ensaio .largo { grid-column: 1 / -1; }
+fieldset.cond-corte { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+fieldset.cond-corte legend { font-size: .88rem; color: var(--cinza); padding: 0 4px; }
+fieldset.cond-corte input { width: 100%; text-align: right; }
 .form-ensaio textarea, .form-ensaio select { width: 100%; font: inherit; }
 .form-ensaio[hidden], #ensaioAtivo[hidden] { display: none; }
 .ensaio-res { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 16px; align-items: start; }
