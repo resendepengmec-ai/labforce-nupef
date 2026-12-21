@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vida da ferramenta · LabForce NUPEF</title>
+<meta name="description" content="Vida da ferramenta de corte pelas curvas de desgaste e equação de Taylor (simples e estendida), com intervalos de confiança. Os dados não saem do computador.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<script src="../comum/js/quadro.js"></script>
+<link rel="icon" href="../assets/icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../comum/css/modulo.css">
+<link rel="stylesheet" href="../comum/css/instituicao.css">
+<link rel="stylesheet" href="css/vida.css">
+</head>
+<body class="mod-vida">
+<header class="barra">
+  <div class="barra-in">
+    <a class="marca" href="../"><img class="logo-nupef" src="../assets/logo-nupef.webp" alt="" width="40" height="38">LabForce <span>NUPEF</span></a>
+    <span class="modulo">Vida da ferramenta</span>
+    <nav aria-label="Navegação do módulo">
+      <a href="./" aria-current="page">Análise</a>
+      <a href="docs/PLANO.md">Plano</a>
+      <a href="../desgaste/">Desgaste</a>
+      <a href="../">Início</a>
+    </nav>
+  </div>
+</header>
+
+<main id="app">
+  <div class="titulo-pag">
+    <div>
+      <h1>Vida da ferramenta e equação de Taylor</h1>
+      <p>Junte os ensaios do módulo de desgaste (ou vidas medidas), escolha o critério de fim de vida e ajuste a equação de Taylor, simples ou estendida. Tudo é calculado neste navegador.</p>
+    </div>
+  </div>
+  <p class="aviso previa"><strong>Prévia.</strong> O cálculo funciona e está verificado contra NumPy e SciPy; o manual ainda não existe.</p>
+
+  <!-- Estudo: gravacao na pasta -->
+  <section class="cartao estudo" aria-labelledby="h0">
+    <h2 id="h0">Estudo</h2>
+    <div class="acoes">
+      <label class="lin"><span>Nome do estudo</span><input id="estNome" maxlength="80" value="estudo" aria-describedby="notaEstudo"></label>
+      <button type="button" id="btGravarPasta">Gravar na pasta…</button>
+      <button type="button" id="btAbrirEst" class="sec">Abrir estudo</button>
+      <button type="button" id="btRetomarEst" class="sec" hidden>Retomar da última pasta</button>
+      <button type="button" id="btBaixarEst" class="sec">Baixar estudo (.json)</button>
+      <button type="button" id="btRecuperar" class="lnk" hidden>Recuperar o último estudo deste navegador</button>
+      <button type="button" id="btNovoEst" class="lnk">Novo estudo</button>
+      <input type="file" id="arqEstudo" accept=".json,application/json" hidden>
+    </div>
+    <div class="acoes" id="listaEstudos" hidden><label class="lin"><span>Estudos na pasta</span><select id="selEstudo"></select></label><button type="button" id="btAbrirSel" class="sec">Abrir</button></div>
+    <p id="estadoEstudo" class="info" aria-live="polite"></p>
+    <p class="nota" id="notaEstudo">O estudo (configuração, ensaios com as curvas e condições) é gravado em <code>nome.vida.json</code> na pasta escolhida, com a versão anterior em <code>.bak.json</code> e o CSV dos resultados ao lado; cada alteração regrava o arquivo. Em outro computador, indique a pasta com a última gravação.</p>
+  </section>
+
+  <!-- 1. Processo, modelo e criterio -->
+  <section class="cartao" aria-labelledby="h1">
+    <h2 id="h1"><span class="num">1</span>Processo, modelo e critério de fim de vida</h2>
+    <div class="config">
+      <fieldset>
+        <legend>Processo</legend>
+        <div class="segmentado" role="radiogroup" aria-label="Processo">
+          <label><input type="radio" name="processo" value="torneamento" checked><span>Torneamento<small>vc, f, ap</small></span></label>
+          <label><input type="radio" name="processo" value="fresamento"><span>Fresamento<small>vc, fz, ap, ae</small></span></label>
+          <label><input type="radio" name="processo" value="furacao"><span>Furação<small>vc, f</small></span></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Equação de Taylor</legend>
+        <div class="segmentado" role="radiogroup" aria-label="Equação de Taylor">
+          <label><input type="radio" name="modelo" value="simples" checked><span>Simples<small>vc · T<sup>n</sup> = C</small></span></label>
+          <label><input type="radio" name="modelo" value="estendida"><span>Estendida<small>T = K · vc<sup>a</sup> · f<sup>b</sup> · ap<sup>c</sup></small></span></label>
+        </div>
+        <div class="vars" id="varsExt" hidden></div>
+      </fieldset>
+      <fieldset>
+        <legend>Critério de fim de vida</legend>
+        <div class="crit">
+        <label class="lin"><span>Grandeza</span><select id="critQual"><option value="0">VB médio (VBB ou uniforme)</option><option value="1">VB máximo (VBBmax ou localizado)</option></select></label>
+        <label class="lin"><span>Valor [mm]</span><input id="critValor" inputmode="decimal" value="0,3"></label>
+        <label class="lin"><span>Vida pela curva</span><select id="critMetodo"><option value="interp">interpolação entre paradas</option><option value="poli2">polinômio de grau 2</option><option value="poli3">polinômio de grau 3</option><option value="potencia">potência VB = a·L^b</option></select></label>
+        </div>
+      </fieldset>
+    </div>
+    <p class="nota" id="notaCrit">O critério vale para todos os ensaios. Quando a curva não chega ao critério, a vida é extrapolada (até 3 vezes a última parada) e fica marcada.</p>
+  </section>
+
+  <!-- 2. Ensaios -->
+  <section class="cartao" aria-labelledby="h2">
+    <h2 id="h2"><span class="num">2</span>Ensaios</h2>
+    <div class="acoes">
+      <label class="bt-arq">Adicionar ensaios do desgaste (.json)<input type="file" id="arqEnsaios" accept=".json,application/json" multiple hidden></label>
+      <button type="button" id="btManual" class="sec">Adicionar vida medida</button>
+      <button type="button" id="btExemplo" class="lnk">Carregar exemplo</button>
+      <button type="button" id="btLimpar" class="lnk">Limpar</button>
+    </div>
+    <p id="msgEnsaios" class="info" aria-live="polite"></p>
+    <div class="tabela-rolar"><table class="tabela" id="tabEnsaios"></table></div>
+    <p class="nota">Confira as condições de corte de cada ensaio: o módulo usa os campos numéricos de condições de corte do ensaio de desgaste e, na falta deles, o que encontra no texto das condições (ex.: “vc 200 m/min; f 0,15”).</p>
+    <div id="grafCurvas" class="figuras"></div>
+  </section>
+
+  <!-- 3. Taylor -->
+  <section class="cartao" aria-labelledby="h3">
+    <h2 id="h3"><span class="num">3</span>Equação de Taylor</h2>
+    <div id="resTaylor"><p class="nota">Adicione 3 ensaios ou mais com vida e condições de corte.</p></div>
+    <div class="dois" id="blocoTaylor" hidden>
+      <div>
+        <p class="equacao" id="equacao"></p>
+        <div class="tabela-rolar"><table class="tabela" id="tabCoef"></table></div>
+        <p class="nota" id="notaAjuste"></p>
+        <h3>Previsão</h3>
+        <div class="prever" id="camposPrev"></div>
+        <div id="resPrev" aria-live="polite"></div>
+        <div id="blocoVc">
+          <div class="prever"><label class="lin"><span>Vida desejada</span><input id="vidaAlvo" inputmode="decimal"></label></div>
+          <div id="resVc" aria-live="polite"></div>
+        </div>
+        <div class="acoes">
+          <button type="button" id="btCSV" class="sec">Baixar CSV do estudo</button>
+          <button type="button" id="btPNG" class="sec">Baixar gráficos (PNG)</button>
+        </div>
+      </div>
+      <div id="grafTaylor" class="figuras"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="rodape">
+  <p>NUPEF, IFG Câmpus Goiânia. Prévia do módulo de vida da ferramenta.</p>
+  <p id="versao"></p>
+</footer>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

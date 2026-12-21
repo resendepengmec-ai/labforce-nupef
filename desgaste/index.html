@@ -182,6 +182,14 @@
 
     <div id="ensaioAtivo" hidden>
       <p class="info" id="infoEnsaio"></p>
+      <fieldset class="form-ensaio cond-corte">
+        <legend>Condições de corte (usadas pelo módulo de vida da ferramenta; preencha as que se aplicam)</legend>
+        <label class="lin"><span>vc [m/min]</span><input id="cc_vc" inputmode="decimal"></label>
+        <label class="lin"><span>f [mm/rot]</span><input id="cc_f" inputmode="decimal"></label>
+        <label class="lin"><span>fz [mm/dente]</span><input id="cc_fz" inputmode="decimal"></label>
+        <label class="lin"><span>ap [mm]</span><input id="cc_ap" inputmode="decimal"></label>
+        <label class="lin"><span>ae [mm]</span><input id="cc_ae" inputmode="decimal"></label>
+      </fieldset>
       <div class="form-ensaio parada">
         <label class="lin"><span id="rotBase">Tempo acumulado</span><input id="baseParada" inputmode="decimal"></label>
         <label class="lin"><span>Observação da parada</span><input id="obsParada" maxlength="500" placeholder="opcional"></label>

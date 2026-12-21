@@ -2,7 +2,7 @@
 // Liga a medicao (previa.js, pela api) ao registro (ensaio.js) e a gravacao (armazenamento.js).
 // api: {tipo(), criterios(), definirTipo(tipo, criterios), travarTipo(bool), medidasParada() ->
 //       {medidas} | {erro}, pngBlob() -> Promise<Blob|null>, limparParada()}
-import { novoEnsaio, adicionarParada, removerUltimaParada, resumoParada, curva, fimDeVida, validarEnsaio, paraGravar, compararCopias, csvCurva, BASES, NOMES_CRIT } from "./ensaio.js";
+import { condCorte, COND_CORTE, novoEnsaio, adicionarParada, removerUltimaParada, resumoParada, curva, fimDeVida, validarEnsaio, paraGravar, compararCopias, csvCurva, BASES, NOMES_CRIT } from "./ensaio.js";
 import * as A from "./armazenamento.js";
 import { painel as painelGraf, novaFigura, serie, hlin, paraPNG, maxF, figuraViva } from "../../comum/js/graficos.js";
 import { $, virg, numero } from "../../comum/js/ui.js";
@@ -49,6 +49,7 @@ function ativar(ens, pasta) {
   E.ens = ens; E.pasta = pasta || null; E.pendente = false;
   E.api.definirTipo(ens.tipo, ens.criterios); E.api.travarTipo(true);
   $("formNovo").hidden = true; $("listaEnsaios").hidden = true;
+  for (const k of COND_CORTE) $(`cc_${k}`).value = Number.isFinite(ens.condCorte?.[k]) ? String(ens.condCorte[k]).replace(".", ",") : "";
   render();
 }
 async function carregar(texto, pasta, origem) {
@@ -197,6 +198,16 @@ export function iniciarEnsaio(api) {
   $("btRegistrarParada").addEventListener("click", registrarParada);
   $("btDesfazerParada").addEventListener("click", desfazerParada);
   $("btCSVCurva").addEventListener("click", () => E.ens && baixar(csvBlob(), `${A.nomeArquivo(E.ens.nome)}_curva.csv`));
+  // condicoes de corte: gravadas ao sair do campo
+  for (const k of COND_CORTE) $(`cc_${k}`).addEventListener("change", async () => {
+    if (!E.ens) return;
+    const el = $(`cc_${k}`), txt = el.value.trim();
+    E.ens = { ...E.ens, condCorte: condCorte(Object.fromEntries(COND_CORTE.map((c) => [c, numero($(`cc_${c}`).value)]))) };
+    const ruim = txt && !(k in E.ens.condCorte);
+    if (ruim) el.value = "";
+    await gravar();
+    if (ruim) msg(`Valor “${txt}” de ${k} não aceito (use um número maior que zero): o campo ficou vazio.`, "aviso");
+  });
   // criterios editados no cartao 1 valem para o ensaio aberto (gravados na proxima parada)
   for (const id of ["critVBB", "critVBBmax"]) $(id).addEventListener("input", () => { if (!E.ens) return; E.ens = { ...E.ens, criterios: api.criterios() }; E.pendente = true; A.guardarCopia(E.ens); render(); });
   window.addEventListener("beforeunload", (e) => { if (E.pendente) { e.preventDefault(); e.returnValue = ""; } });

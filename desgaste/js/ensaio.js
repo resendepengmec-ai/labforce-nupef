@@ -20,7 +20,14 @@ const id = () => (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID()
 const texto = (v, max = 200) => String(v ?? "").slice(0, max);
 
 // dados: {nome, tipo: "mono"|"multi", base, criterios: {VBB, VBBmax}, ferramenta: {...texto},
-//         condicoes: texto livre}
+//         condicoes: texto livre, condCorte: {vc [m/min], f [mm/rot], fz [mm/dente], ap, ae [mm]}}
+// condCorte e opcional (arquivos antigos nao tem) e e lida pelo modulo de vida da ferramenta.
+export const COND_CORTE = ["vc", "f", "fz", "ap", "ae"];
+export function condCorte(c) {
+  const r = {};
+  for (const k of COND_CORTE) { const v = Number(c?.[k]); if (Number.isFinite(v) && v > 0 && v < 1e6) r[k] = v; }
+  return r;
+}
 export function novoEnsaio(dados = {}) {
   const t = agora();
   return {
@@ -29,7 +36,7 @@ export function novoEnsaio(dados = {}) {
     base: BASES[dados.base] ? dados.base : "tempo",
     criterios: { VBB: Number(dados.criterios?.VBB) || 0, VBBmax: Number(dados.criterios?.VBBmax) || 0 },
     ferramenta: Object.fromEntries(Object.entries(dados.ferramenta || {}).map(([k, v]) => [texto(k, 40), texto(v)])),
-    condicoes: texto(dados.condicoes, 1000),
+    condicoes: texto(dados.condicoes, 1000), condCorte: condCorte(dados.condCorte),
     paradas: [],
   };
 }
