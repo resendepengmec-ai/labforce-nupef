@@ -4,6 +4,6 @@
   "type": "module",
   "description": "LabForce NUPEF - analise de ensaios de usinagem no navegador (forcas, grandezas eletricas, ensaio de tracao e energia de soldagem)",
   "scripts": {
-    "test": "node eletrica/testes/teste_unidades.js && node eletrica/testes/teste_golden.js && node forcas/testes/teste_forcas.js && node comum/testes/teste_distribuicao.js && node estatistica/testes/teste_estatistica.js && node tracao/testes/teste_tracao.js && node saques/testes/teste_saques.js && node desgaste/testes/teste_desgaste.js"
+    "test": "node eletrica/testes/teste_unidades.js && node eletrica/testes/teste_golden.js && node forcas/testes/teste_forcas.js && node comum/testes/teste_distribuicao.js && node estatistica/testes/teste_estatistica.js && node tracao/testes/teste_tracao.js && node saques/testes/teste_saques.js && node desgaste/testes/teste_desgaste.js && node vida/testes/teste_vida.js"
   }
 }

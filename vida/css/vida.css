@@ -1,0 +1,38 @@
+/* vida.css - modulo de vida da ferramenta (previa) */
+body.mod-vida { --acento: #8a6400; }
+@media (prefers-color-scheme: dark) { body.mod-vida { --acento: #e0b94f; } }
+body.mod-vida main, body.mod-vida .barra-in, body.mod-vida .rodape { max-width: 1480px; }
+.previa { margin: 0 0 18px; }
+.config { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: flex-start; }
+.config fieldset { border: 0; padding: 0; margin: 0; }
+.config legend { font-size: .92rem; color: var(--cinza); margin-bottom: 4px; }
+.config .lin input { width: 7em; }
+.config .lin select { width: auto; max-width: 100%; }
+.config .crit { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: flex-end; }
+.config .crit .lin { margin: 0; }
+.config .lin input { text-align: right; font-variant-numeric: tabular-nums; }
+.vars { display: flex; gap: 6px 16px; flex-wrap: wrap; margin-top: 6px; }
+.vars[hidden] { display: none; }
+.segmentado { display: inline-flex; border: 1px solid var(--linha); border-radius: 8px; overflow: hidden; }
+.segmentado label { display: flex; cursor: pointer; }
+.segmentado input { position: absolute; opacity: 0; pointer-events: none; }
+.segmentado span { padding: 8px 16px; min-height: 44px; display: flex; flex-direction: column; justify-content: center; line-height: 1.2; }
+.segmentado span small { color: var(--cinza); font-size: .78rem; }
+.segmentado label + label span { border-left: 1px solid var(--linha); }
+.segmentado input:checked + span { background: var(--acento); color: var(--acento-t); }
+.segmentado input:checked + span small { color: inherit; opacity: .85; }
+.segmentado input:focus-visible + span { outline: 2px solid var(--acento); outline-offset: -4px; }
+.tabela-rolar { overflow-x: auto; }
+#tabEnsaios input[type="text"], #tabEnsaios input[inputmode] { width: 6.5em; text-align: right; font-variant-numeric: tabular-nums; padding: 4px 6px; }
+#tabEnsaios input.nome { width: 10em; text-align: left; }
+#tabEnsaios td.situ { font-size: .86rem; color: var(--cinza); max-width: 22em; }
+#tabEnsaios td.situ.aviso-t { color: var(--erro, #b00020); }
+#tabEnsaios tr.fora td { opacity: .55; }
+button.mini { min-height: 30px; padding: 2px 10px; font-size: .9rem; }
+.dois { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.equacao { font-size: 1.15rem; font-weight: 600; margin: 4px 0 10px; font-variant-numeric: tabular-nums; }
+.prever { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: flex-end; margin: 8px 0; }
+.prever .lin { margin: 0; }
+.prever input { width: 7em; text-align: right; }
+#resPrev p, #resVc p { margin: 4px 0; }
+@media (max-width: 1000px) { .dois { grid-template-columns: 1fr; } }
