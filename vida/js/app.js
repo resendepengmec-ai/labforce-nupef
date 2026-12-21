@@ -8,7 +8,7 @@ import { painel, novaFigura, paraPNG, figuraViva, ESTILOS, ticksLineares } from 
 import { $, virg, numero } from "../../comum/js/ui.js";
 import { baixar } from "../../comum/js/saida.js";
 
-const VERSAO = "previa 0.3.0";
+const VERSAO = "previa 0.4.0";
 const S = { ensaios: [], mod: null, M: null, grupo: "", imp: null };
 const A = criarArmazem({ bd: "labforce-vida", sufixo: "vida", id: "vida-estudo" });
 // G: estudo aberto. meta = {id, criado, gravacao}; pasta = handle (Chrome/Edge); pendente = mudancas sem arquivo
@@ -144,7 +144,7 @@ function importar() {
   S.imp = null; $("painelImport").hidden = true;
   grupos(); calcular();
   const fora = S.ensaios.filter((e) => !e.usar).length, comAv = S.ensaios.filter((e) => e.avisos?.length).length;
-  msg(`${n} ensaio(s) importado(s) (${novos} novo(s)). ${comAv ? `${comAv} com avisos (lista abaixo da tabela). ` : ""}${fora ? `${fora} fora do ajuste. ` : ""}Confira o critério de fim de vida no cartão 1${$("linGrupo").hidden ? "" : " e escolha o grupo (meio) a ajustar: misturar meios diferentes numa equação de Taylor não tem sentido físico"}.${avisos.length ? " " + avisos.join(" ") : ""}`, comAv || avisos.length ? "aviso" : "info");
+  msg(`${n} ensaio(s) importado(s) (${novos} novo(s)). ${comAv ? `${comAv} com avisos (lista abaixo da tabela). ` : ""}${fora ? `${fora} fora do ajuste. ` : ""}Confira o critério de fim de vida no cartão 1${$("linGrupo").hidden ? "" : " e escolha o grupo (meio) a ajustar: misturar meios diferentes numa equação de Taylor não tem sentido físico"}.${avisos.length ? " " + [...new Set(avisos)].join(" ") : ""}`, comAv || avisos.length ? "aviso" : "info");
 }
 
 // ---- graficos -------------------------------------------------------------------------------
@@ -422,6 +422,16 @@ function iniciar() {
     montarVars(); calcular(); msg("Exemplo: 5 ensaios de torneamento gerados por vc · T^0,25 = 400 (T em min), critério VBB = 0,3 mm.");
   });
   $("btLimpar").addEventListener("click", () => { if (S.ensaios.length && !confirm("Remover todos os ensaios do estudo?")) return; S.ensaios = []; S.grupo = ""; grupos(); calcular(); msg(""); });
+  $("selExReal").addEventListener("change", async (e) => {
+    const o = e.target.selectedOptions[0], arq = o.value; e.target.value = ""; if (!arq) return;
+    msg(`Baixando “${arq}”…`);
+    try {
+      const r = await fetch(`exemplos/${arq}`); if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      $("critQual").value = "0"; $("critValor").value = virg(Number(o.dataset.crit), 1); $("critMetodo").value = "interp"; calcular();
+      await lerPlanilha(new File([await r.blob()], arq));
+      if (!$("painelImport").hidden) $("tituloImport").textContent += ` · critério do trabalho: VB = ${virg(Number(o.dataset.crit), 1)} mm (cartão 1)`;
+    } catch (err) { msg(`Não foi possível baixar o exemplo (${err.message}).`, "aviso"); }
+  });
   $("arqPlanilha").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) lerPlanilha(f); });
   $("btImportar").addEventListener("click", importar);
   $("btCancelarImport").addEventListener("click", () => { S.imp = null; $("painelImport").hidden = true; });
