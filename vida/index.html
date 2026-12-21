@@ -95,8 +95,15 @@
       <label class="bt-arq sec">Importar planilha (.xlsx, .csv)<input type="file" id="arqPlanilha" accept=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" hidden></label>
       <button type="button" id="btManual" class="sec">Adicionar vida medida</button>
       <button type="button" id="btExemplo" class="lnk">Carregar exemplo</button>
+      <label class="lin ex-real"><span>Exemplo real</span><select id="selExReal" aria-describedby="notaExReal">
+        <option value="">escolha…</option>
+        <option value="vida_dissertacao_torneamento.xlsx" data-crit="0.3">torneamento, seco e refrigerado (dissertação)</option>
+        <option value="vida_tese_fresamento.xlsx" data-crit="0.6">fresamento de Inconel 718, 5 meios (tese)</option>
+        <option value="vida_posdoc_fresamento.xlsx" data-crit="0.5">fresamento, 5 meios (pós-doutorado)</option>
+      </select></label>
       <button type="button" id="btLimpar" class="lnk">Limpar</button>
     </div>
+    <p class="nota" id="notaExReal">Exemplos reais: planilhas de ensaios de L. M. Q. Barbosa (NUPEF), só a aba de vida, com os erros originais para mostrar os avisos. Fontes e erros conhecidos em <a href="exemplos/README.md">exemplos</a> e na aba LEIA-ME de cada arquivo.</p>
     <p id="msgEnsaios" class="info" aria-live="polite"></p>
     <div id="painelImport" class="painel-import" hidden>
       <p><strong id="tituloImport">Tabelas encontradas</strong></p>

@@ -54,7 +54,7 @@
 <article class="doc">
 <header>
   <h1>Manual técnico de uso: vida da ferramenta e equação de Taylor</h1>
-  <p>Módulo de vida da ferramenta do LabForce NUPEF, prévia 0.3.0. Redação conforme a ASD-STE100, adaptada ao português.</p>
+  <p>Módulo de vida da ferramenta do LabForce NUPEF, prévia 0.4.0. Redação conforme a ASD-STE100, adaptada ao português.</p>
 </header>
 
 <section id="s1">
@@ -124,6 +124,7 @@
 </div>
 <p class="seg seg-cui"><strong>CUIDADO:</strong> Se a mensagem mostrar <code>FALHA</code>, não use o módulo. Pressione <strong>Ctrl+F5</strong> e faça o teste outra vez. Se a falha continuar, informe o responsável pelo módulo.</p>
 <p class="seg seg-nota"><strong>NOTA:</strong> Para treinar o procedimento, clique em <strong>Carregar exemplo</strong> no cartão 2. O exemplo tem 5 ensaios de torneamento gerados por vc · T<sup>0,25</sup> = 400 (T em min), com critério VB<sub>B</sub> = 0,3 mm. O ajuste deve dar n perto de 0,25 e C perto de 400.</p>
+<p class="seg seg-nota"><strong>NOTA:</strong> Para treinar com dados reais, use <strong>Exemplo real</strong> no cartão 2 (seção 7.5).</p>
 </section>
 
 <section id="s5">
@@ -245,6 +246,17 @@
     <tr><td>Linha marcada “errado”, “problema”, “descartar”, “inválido” ou “refazer”</td><td>Importa fora do ajuste (Usar desmarcado).</td></tr>
   </tbody>
 </table></div>
+<h3 id="s7-5">7.5 Exemplos reais</h3>
+<p>Em <strong>Exemplo real</strong>, escolha uma das 3 planilhas de ensaios de L. M. Q. Barbosa (NUPEF). Cada arquivo tem só a aba de vida da planilha original, com os valores guardados pelo Excel e os erros originais. O módulo ajusta o critério do trabalho no cartão 1 e abre o painel de importação.</p>
+<div class="tabela-rolar"><table>
+  <thead><tr><th>Exemplo</th><th>Ensaios</th><th>Critério</th><th>Fonte</th></tr></thead>
+  <tbody>
+    <tr><td>Torneamento, seco e refrigerado (dissertação)</td><td>34</td><td>VB = 0,3 mm</td><td>Barbosa <em>et al.</em> (2023)</td></tr>
+    <tr><td>Fresamento de Inconel 718, 5 meios (tese)</td><td>66</td><td>VB = 0,6 mm</td><td>Barbosa (2025); Barbosa <em>et al.</em> (2025)</td></tr>
+    <tr><td>Fresamento, 5 meios (pós-doutorado)</td><td>72</td><td>VB = 0,5 mm</td><td>Dados de pós-doutorado; publicação a informar</td></tr>
+  </tbody>
+</table></div>
+<p>Escolha <strong>Estendida</strong> e ajuste um grupo de cada vez. Nestes planejamentos, a Taylor simples mistura o efeito do avanço com o da velocidade. A aba <code>LEIA-ME</code> de cada arquivo lista os erros conhecidos da planilha original.</p>
 <p class="seg seg-nota"><strong>NOTA:</strong> A planilha tem um VB só por parada. Neste caso, o VB médio e o VB máximo do critério são o mesmo valor.</p>
 <p class="seg seg-cui"><strong>CUIDADO:</strong> Uma fórmula com erro na planilha (referência deslocada, critério ou diâmetro fixo dentro da fórmula) não afeta a importação, porque o módulo lê só as paradas medidas. Mas a vida calculada pelo módulo pode ser diferente da vida da planilha. Compare as duas e procure o erro na planilha.</p>
 </section>
@@ -341,6 +353,8 @@
 <h2>13 Referências</h2>
 <ul class="ref">
   <li>AEROSPACE, SECURITY AND DEFENCE INDUSTRIES ASSOCIATION OF EUROPE (ASD). <em>ASD-STE100</em>: Simplified Technical English. Issue 9. Bruxelas: ASD, 2025.</li>
+  <li>BARBOSA, L. M. Q. <em>Fresamento de Inconel® 718 com diferentes estratégias de lubri-refrigeração</em>. 2025. Tese (Doutorado em Engenharia Mecânica) – Universidade Federal de Uberlândia, Uberlândia, 2025.</li>
+  <li>BARBOSA, L. M. Q. <em>et al</em>. Comparison of the performance of the internally cooled tool in closed circuit against standard PCBN tools in turning AISI D6 hardened. <em>Journal of Manufacturing Processes</em>, v. 107, p. 1-15, 2023. DOI: 10.1016/j.jmapro.2023.10.038.</li>
   <li>BARBOSA, L. M. Q. <em>et al</em>. Tool life and wear mechanisms in the milling of inconel 718 under different cooling strategies. <em>The International Journal of Advanced Manufacturing Technology</em>, 2025. DOI: 10.1007/s00170-025-16809-9.</li>
   <li>INTERNATIONAL ORGANIZATION FOR STANDARDIZATION (ISO). <em>ISO 3685</em>: Tool-life testing with single-point turning tools. 2. ed. Genebra: ISO, 1993.</li>
   <li>INTERNATIONAL ORGANIZATION FOR STANDARDIZATION (ISO). <em>ISO 8688-2</em>: Tool life testing in milling. Part 2: End milling. Genebra: ISO, 1989.</li>
@@ -352,7 +366,7 @@
 </div>
 
 <footer class="rodape">
-  <p>LabForce NUPEF, IFG Câmpus Goiânia. Módulo de vida da ferramenta, prévia 0.3.0.</p>
+  <p>LabForce NUPEF, IFG Câmpus Goiânia. Módulo de vida da ferramenta, prévia 0.4.0.</p>
   <div class="inst">
     <div class="logos-inst">
       <a class="logo-ifg" href="https://www.ifg.edu.br/goiania" rel="noopener noreferrer"><img src="../assets/logo-ifg-goiania.png" alt="Instituto Federal de Goiás, Câmpus Goiânia" width="52" height="72" loading="lazy"></a>

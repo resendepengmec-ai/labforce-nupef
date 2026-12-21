@@ -47,5 +47,16 @@ ok(Lc.length === 2 && perto(vida(Lc[0], 0.3).T, 35) && Lc[1].grupo === "Refri;ge
 let msg = ""; try { await lerXlsx(new TextEncoder().encode("não é zip").buffer); } catch (e) { msg = e.message; }
 ok(/não é um \.xlsx/.test(msg), "arquivo que nao e .xlsx recusado");
 
+// exemplos reais publicados (vida/exemplos): vidas recalculadas pelos pontos medidos, base em comprimento.
+// Valores conferidos contra as planilhas originais (onde as formulas delas estao certas) e o recalculo no LibreOffice.
+const real = async (arq) => { const r = readFileSync(new URL(`../exemplos/${arq}`, import.meta.url)); const A = (await lerXlsx(r.buffer.slice(r.byteOffset, r.byteOffset + r.length))).abas;
+  return detectarTabelas(A).flatMap((t) => ensaiosDaTabela(t, A, { arquivo: arq, base: "original" }).ensaios); };
+const linha = (L, n) => L.find((e) => e.nome.endsWith(`(L${n})`));
+const Ed = await real("vida_dissertacao_torneamento.xlsx"), Et = await real("vida_tese_fresamento.xlsx"), Ep = await real("vida_posdoc_fresamento.xlsx");
+ok(Ed.length === 34 && Et.length === 66 && Ep.length === 72, `exemplos: ensaios ${Ed.length}, ${Et.length}, ${Ep.length}`);
+ok(perto(vida(linha(Et, 76), 0.6).T, 4383.535, 1e-6) && perto(vida(linha(Et, 77), 0.6).T, 3337.313, 1e-6) && perto(vida(linha(Et, 82), 0.6).T, 631.833, 1e-6), "exemplo tese: vidas das linhas 76, 77 e 82");
+ok(!linha(Et, 103).usar && Number.isNaN(vida(linha(Et, 103), 0.6).T) && perto(vida(linha(Ep, 88), 0.5).T, 654.496, 1e-6), "exemplo tese L103 fora do ajuste; pos-doc L88 com pares reordenados");
+ok(perto(vida(linha(Ed, 32), 0.3).T, 46.674, 1e-4) && /descartado/.test(linha(Ed, 32).avisos.join()), "exemplo dissertacao: L32 com VB 21,9 descartado");
+
 if (falhas.length) { console.log("FALHAS:\n  " + falhas.join("\n  ")); process.exit(1); }
 console.log(`teste_importar: ${nOK} verificacoes OK`);
