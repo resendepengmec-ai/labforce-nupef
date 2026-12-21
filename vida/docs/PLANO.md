@@ -1,6 +1,6 @@
 # Módulo de vida da ferramenta: plano de ação
 
-Situação: **prévia funcional** em `vida/index.html`, com o núcleo de cálculo testado (`vida/js/taylor.js` e `vida/js/estudo.js`, 59 verificações, mais 14 do importador de planilhas; regressão conferida com NumPy 2 e SciPy 1.18). Fases 0 e 1 entregues, mais a importação de planilhas (seção 5).
+Situação: **prévia funcional** em `vida/index.html`, com o núcleo de cálculo testado (`vida/js/taylor.js` e `vida/js/estudo.js`, 59 verificações, mais 14 do importador de planilhas; regressão conferida com NumPy 2 e SciPy 1.18). Fases 0, 1 e 2 entregues, mais a importação de planilhas (seção 5); manual em `vida/manual.html`.
 
 ## 1. Escopo
 
@@ -43,6 +43,7 @@ vida/
   js/importar.js      reconhece tabelas de vida em planilhas (formato largo) e cria os ensaios
   js/app.js           interface: estudo (pasta, abrir, baixar), tabela de ensaios, gráficos, previsão, CSV e PNG
   testes/teste_vida.js   entra no npm test
+  manual.html         manual técnico (ASD-STE100) com a verificação no navegador
   docs/PLANO.md
 ```
 
@@ -50,7 +51,7 @@ Reaproveita: `estatistica/js/algebra.js` (inversa) e `estatistica/js/distribuico
 
 ## 4. Riscos e itens a confirmar
 
-- **Direção da regressão:** a literatura também ajusta ln vc em ln T. Com R² menor que 1 os dois dão n diferentes. O módulo usa ln T (T medido); o manual deve dizer isso.
+- **Direção da regressão:** a literatura também ajusta ln vc em ln T. Com R² menor que 1 os dois dão n diferentes. O módulo usa ln T (T medido); o manual diz isso (seção 11.1).
 - **Vidas extrapoladas** entram no ajuste e dependem da forma suposta da curva depois da última parada. O módulo avisa; o usuário pode retirar o ensaio (coluna Usar).
 - **Taylor estendida** exige ensaios planejados (fatorial ou composto central): com variáveis que mudam juntas, os expoentes não se separam.
 - **Poucos ensaios:** com 3 ensaios e 2 parâmetros resta 1 grau de liberdade e os intervalos ficam muito largos.
@@ -66,7 +67,7 @@ Reaproveita: `estatistica/js/algebra.js` (inversa) e `estatistica/js/distribuico
 | 0 | **Feito:** núcleo (vida por interpolação ou ajuste, Taylor simples e estendida, IC, previsão), leitura dos ensaios do desgaste, vida medida, exemplo, gráficos, CSV e PNG; 51 verificações | `npm test` passa; regressão igual à do NumPy/SciPy; exemplo recupera n = 0,25 e C = 400 |
 | 1 | **Feito:** estudo gravado em JSON (`labforce-vida` v1, `nome.vida.json` + `.bak.json` + CSV) na pasta do usuário, com gravação automática e cópia no navegador (`comum/js/armazem.js`, o mesmo do desgaste); Firefox: baixar e abrir, com aviso ao sair; aviso de arquivo mais antigo que a cópia e de pasta sem cópia (outro computador); condições de corte numéricas no ensaio de desgaste | Retomar um estudo em outro computador com o aviso de pasta |
 | 1b | **Feito:** importação de planilhas .xlsx/.csv no formato largo (uma linha por ensaio, pares base/VB por parada; `comum/js/xlsx.js` sem dependências e `vida/js/importar.js`), tempo de corte calculado do comprimento (t = L/vf ou L/(f·n)), grupos (meio lubrirrefrigerante) com ajuste por grupo, avisos de dados suspeitos; no desgaste, parada com VB digitado | Vidas iguais às das planilhas da dissertação e tese de referência onde as fórmulas delas estão certas |
-| 2 | Manual técnico (ASD-STE100); entrada na página inicial e no vídeo | Manual revisado pelo NUPEF |
+| 2 | **Feito (aguarda revisão):** manual técnico `vida/manual.html` (ASD-STE100) com teste de verificação no navegador; entrada na página inicial. Vídeo: pendente (nova gravação da apresentação) | Manual revisado pelo NUPEF |
 | 3 | Resíduos estudentizados e pontos influentes; comparação dos critérios (VB médio × máximo); conversão de comprimento e volume em tempo (vf, Q) | Validação com um conjunto de ensaios reais do NUPEF |
 
 ## Referências

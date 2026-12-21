@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual · Vida da ferramenta · LabForce NUPEF</title>
+<meta name="description" content="Manual técnico de uso do módulo de vida da ferramenta e equação de Taylor (ASD-STE100 adaptado ao português).">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<script src="../comum/js/quadro.js"></script>
+<link rel="icon" href="../assets/icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../comum/css/modulo.css">
+<link rel="stylesheet" href="../comum/css/instituicao.css">
+<link rel="stylesheet" href="../comum/css/manual.css">
+</head>
+<body class="mod-vida">
+<header class="barra">
+  <div class="barra-in">
+    <a class="marca" href="../"><img class="logo-nupef" src="../assets/logo-nupef.webp" alt="" width="40" height="38">LabForce <span>NUPEF</span></a>
+    <span class="modulo">Vida da ferramenta</span>
+    <nav aria-label="Navegação do módulo">
+      <a href="./">Análise</a>
+      <a href="manual.html" aria-current="page">Manual</a>
+      <a href="../desgaste/">Desgaste</a>
+      <a href="../quem-somos.html">Quem somos</a>
+      <a href="../">Início</a>
+      <a class="bt-repo" href="https://github.com/resendepengmec-ai/labforce-nupef" rel="noopener noreferrer" title="Código-fonte no GitHub"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/><path d="m13.5 4-3 16"/></svg><span>Repositório</span></a>
+    </nav>
+    <a class="marca-ifg" href="https://www.ifg.edu.br/goiania" rel="noopener noreferrer"><img src="../assets/simbolo-ifg.png" alt="" width="27" height="36"><span>Instituto Federal de Goiás<small>Câmpus Goiânia</small></span></a>
+  </div>
+</header>
+
+<div class="manual">
+<nav class="indice" aria-label="Índice do manual">
+  <p>Índice</p>
+  <ol>
+    <li><a href="#s1">1 Escopo e aplicação</a></li>
+    <li><a href="#s2">2 Termos e símbolos</a></li>
+    <li><a href="#s3">3 Advertências e cuidados gerais</a></li>
+    <li><a href="#s4">4 Teste de verificação</a></li>
+    <li><a href="#s5">5 Estudo: gravação e abertura</a></li>
+    <li><a href="#s6">6 Ensaios de entrada</a></li>
+    <li><a href="#s7">7 Importação de planilhas</a></li>
+    <li><a href="#s8">8 Critério e vida de cada ensaio</a></li>
+    <li><a href="#s9">9 Equação de Taylor</a></li>
+    <li><a href="#s10">10 Resultados</a></li>
+    <li><a href="#s11">11 Interpretação e limites</a></li>
+    <li><a href="#s12">12 Falhas e soluções</a></li>
+    <li><a href="#s13">13 Referências</a></li>
+  </ol>
+  <button id="btImprimir" class="sec imprimir" type="button">Imprimir ou salvar em PDF</button>
+</nav>
+
+<article class="doc">
+<header>
+  <h1>Manual técnico de uso: vida da ferramenta e equação de Taylor</h1>
+  <p>Módulo de vida da ferramenta do LabForce NUPEF, prévia 0.3.0. Redação conforme a ASD-STE100, adaptada ao português.</p>
+</header>
+
+<section id="s1">
+<h2>1 Escopo e aplicação</h2>
+<p>Este manual dá as instruções de uso do módulo de vida da ferramenta.</p>
+<p>O operador junta ensaios de desgaste num <strong>estudo</strong>. Cada ensaio tem uma curva de desgaste de flanco (VB × base de vida) e as condições de corte. O operador escolhe o critério de fim de vida. O módulo calcula a vida de cada ensaio e ajusta a equação de Taylor, simples ou estendida, com intervalos de confiança de 95 %. Depois, o módulo prevê a vida em condições novas e a velocidade de corte para uma vida desejada.</p>
+<p>O módulo funciona no navegador. Os ensaios e as planilhas não saem do computador.</p>
+<p>O módulo aceita 3 entradas:</p>
+<ul>
+  <li>Arquivos de ensaio do módulo de desgaste (<code>.desgaste.json</code>), com as paradas e as condições de corte.</li>
+  <li>Planilhas <code>.xlsx</code> ou <code>.csv</code> com uma linha por ensaio e pares de colunas (base, VB) por parada (seção 7).</li>
+  <li>Vidas medidas digitadas na tabela, sem curva.</li>
+</ul>
+<p>O módulo não faz estas tarefas:</p>
+<ul>
+  <li>Não mede o desgaste. Para medir o VB numa imagem, use o módulo de desgaste de flanco.</li>
+  <li>Não recalcula as fórmulas de uma planilha. O módulo lê o valor que o Excel guardou na última gravação.</li>
+  <li>Não separa o fim de vida por avaria (lascamento, quebra) do fim de vida por desgaste. O operador retira esses ensaios do ajuste.</li>
+  <li>Não planeja os ensaios. Para planejar um fatorial ou um composto central, use o módulo de planejamento de experimentos.</li>
+</ul>
+</section>
+
+<section id="s2">
+<h2>2 Termos e símbolos</h2>
+<div class="tabela-rolar"><table>
+  <thead><tr><th>Termo ou símbolo</th><th>Definição</th></tr></thead>
+  <tbody>
+    <tr><td>Estudo</td><td>Conjunto de ensaios com o processo, o modelo, o critério e o grupo escolhidos. Arquivo <code>nome.vida.json</code>.</td></tr>
+    <tr><td>Ensaio</td><td>Uma aresta (ou uma ferramenta) usada numa condição de corte até o fim de vida.</td></tr>
+    <tr><td>Parada</td><td>Interrupção do corte para medir o VB. Cada parada dá um ponto (base, VB) da curva.</td></tr>
+    <tr><td>Base de vida</td><td>Grandeza acumulada desde o início do ensaio: tempo de corte [min], comprimento usinado [mm] ou volume removido [cm³].</td></tr>
+    <tr><td>VB médio, VB máximo [mm]</td><td>Desgaste de flanco médio (VB<sub>B</sub>, monocortante; VB uniforme, multicortante) e máximo (VB<sub>Bmax</sub>; VB localizado), conforme a ISO 3685 e a ISO 8688-2.</td></tr>
+    <tr><td>Critério</td><td>Valor de VB que define o fim de vida.</td></tr>
+    <tr><td>T</td><td>Vida da ferramenta, na base de vida dos ensaios.</td></tr>
+    <tr><td>vc [m/min]</td><td>Velocidade de corte.</td></tr>
+    <tr><td>f [mm/volta], fz [mm/dente]</td><td>Avanço por volta e avanço por dente.</td></tr>
+    <tr><td>ap, ae [mm]</td><td>Profundidade de corte e penetração de trabalho.</td></tr>
+    <tr><td>vf [mm/min], n [rpm], D [mm]</td><td>Velocidade de avanço, rotação e diâmetro.</td></tr>
+    <tr><td>n, C</td><td>Expoente e constante da equação de Taylor simples, vc · T<sup>n</sup> = C.</td></tr>
+    <tr><td>K, a, b, c, d</td><td>Constante e expoentes da equação de Taylor estendida, T = K · vc<sup>a</sup> · f<sup>b</sup> · ap<sup>c</sup> · ae<sup>d</sup>.</td></tr>
+    <tr><td>Grupo</td><td>Rótulo livre do ensaio, em geral o meio lubrirrefrigerante (SR, MQL, jorro). O ajuste pode usar um grupo só.</td></tr>
+    <tr><td>Vida extrapolada</td><td>Vida de um ensaio cuja curva não chegou ao critério. O módulo prolonga a curva e marca o ensaio.</td></tr>
+    <tr><td>IC 95 %</td><td>Intervalo de confiança de 95 %.</td></tr>
+  </tbody>
+</table></div>
+</section>
+
+<section id="s3">
+<h2>3 Advertências e cuidados gerais</h2>
+<p class="seg seg-cui"><strong>ADVERTÊNCIA:</strong> Não use a equação de Taylor fora da faixa ensaiada sem novos ensaios de confirmação. A previsão fora da faixa pode dar uma vida muito maior que a real. Uma ferramenta usada além da vida real pode quebrar e lançar fragmentos. O módulo mostra a mensagem <code>Extrapolação</code> nestes casos.</p>
+<p class="seg seg-cui"><strong>CUIDADO:</strong> Grave o estudo numa pasta com cópia de segurança. A cópia do navegador é só uma reserva: o navegador pode apagar os dados do site sem aviso (limpeza de dados, modo anônimo, falta de espaço).</p>
+<p class="seg seg-cui"><strong>CUIDADO:</strong> Confira as condições de corte de cada ensaio na tabela antes de usar o resultado. Um avanço digitado em centésimos ou uma vírgula no lugar errado muda os expoentes da equação.</p>
+<p class="seg seg-nota"><strong>NOTA:</strong> Use o Chrome ou o Edge num computador. Estes navegadores gravam direto na pasta. O Firefox e o Safari não gravam na pasta: use <strong>Baixar estudo</strong> após cada sessão de trabalho.</p>
+</section>
+
+<section id="s4">
+<h2>4 Teste de verificação</h2>
+<p>Faça este teste no primeiro uso de um computador e após cada atualização do módulo. O teste compara a regressão com valores de referência calculados com o NumPy e o SciPy: coeficientes, erros-padrão, R², quantil t, intervalos de n e de C, previsão, vida pela curva (interpolação e ajustes), leitura do ensaio de desgaste e gravação do estudo.</p>
+<ol class="passos">
+  <li>Clique em <strong>Executar a verificação</strong>.</li>
+  <li>Aguarde o fim do teste. O tempo é menor que 2 s.</li>
+  <li>Confirme que a mensagem mostra <code>Vida da ferramenta: 59 verificações OK</code>.</li>
+</ol>
+<div class="verif">
+  <button id="btVerificar" class="prim" type="button" data-modulo="js/autoteste.js" data-nome="Vida da ferramenta">Executar a verificação</button>
+  <p id="resVerificar" class="res" role="status" aria-live="polite"></p>
+</div>
+<p class="seg seg-cui"><strong>CUIDADO:</strong> Se a mensagem mostrar <code>FALHA</code>, não use o módulo. Pressione <strong>Ctrl+F5</strong> e faça o teste outra vez. Se a falha continuar, informe o responsável pelo módulo.</p>
+<p class="seg seg-nota"><strong>NOTA:</strong> Para treinar o procedimento, clique em <strong>Carregar exemplo</strong> no cartão 2. O exemplo tem 5 ensaios de torneamento gerados por vc · T<sup>0,25</sup> = 400 (T em min), com critério VB<sub>B</sub> = 0,3 mm. O ajuste deve dar n perto de 0,25 e C perto de 400.</p>
+</section>
+
+<section id="s5">
+<h2>5 Estudo: gravação e abertura</h2>
+<p>O cartão <strong>Estudo</strong> fica no topo da tela. O estudo guarda a configuração (processo, modelo, critério, grupo) e os ensaios, com as curvas e as condições de corte.</p>
+<h3 id="s5-1">5.1 Primeira gravação (Chrome, Edge)</h3>
+<ol class="passos">
+  <li>Digite o nome do estudo em <strong>Nome do estudo</strong>.</li>
+  <li>Clique em <strong>Gravar na pasta…</strong>.</li>
+  <li>Escolha a pasta do estudo e dê a permissão de edição.</li>
+  <li>Confirme que a mensagem mostra <code>Gravado em “pasta/nome.vida.json”</code>.</li>
+</ol>
+<p>Depois da primeira gravação, o módulo grava o arquivo 1,2 s depois de cada alteração. A versão anterior fica em <code>nome.vida.bak.json</code>. O CSV dos resultados fica ao lado (seção 10).</p>
+<p class="seg seg-nota"><strong>NOTA:</strong> Depois de recarregar a página, o navegador pode pedir a permissão da pasta outra vez. Até o próximo clique em <strong>Gravar na pasta…</strong> ou <strong>Retomar da pasta</strong>, o estudo fica só na cópia do navegador e a mensagem avisa.</p>
+<h3 id="s5-2">5.2 Abrir um estudo</h3>
+<ul>
+  <li><strong>Retomar da pasta “…”</strong>: abre o último estudo da última pasta usada neste navegador.</li>
+  <li><strong>Abrir estudo</strong>: no Chrome e no Edge, escolha a pasta e o estudo na lista; nos outros navegadores, escolha o arquivo <code>.vida.json</code>.</li>
+  <li><strong>Recuperar “…”</strong>: abre a cópia deste navegador. Use só quando o arquivo da pasta foi perdido.</li>
+</ul>
+<h3 id="s5-3">5.3 Outro computador e arquivo mais antigo</h3>
+<p>Cada gravação tem um número. Ao abrir um arquivo, o módulo compara o número do arquivo com o da cópia do navegador.</p>
+<ul>
+  <li>Se o arquivo é mais antigo que a cópia, o módulo pede confirmação. A pasta escolhida pode não ser a da última gravação.</li>
+  <li>Se o navegador não tem cópia (outro computador), o módulo avisa. Confirme que a pasta é a da última gravação.</li>
+</ul>
+<p class="seg seg-cui"><strong>CUIDADO:</strong> Num ensaio de vários dias em computadores diferentes, use sempre a mesma pasta (rede ou nuvem sincronizada). Duas pastas com versões diferentes do estudo não se juntam sozinhas.</p>
+<h3 id="s5-4">5.4 Firefox e Safari</h3>
+<ol class="passos">
+  <li>Clique em <strong>Baixar estudo (.json)</strong> após cada sessão de trabalho.</li>
+  <li>Guarde o arquivo na pasta do estudo.</li>
+  <li>Na sessão seguinte, clique em <strong>Abrir estudo</strong> e escolha o arquivo.</li>
+</ol>
+<p>Ao fechar a página com alterações não baixadas, o navegador mostra um aviso.</p>
+</section>
+
+<section id="s6">
+<h2>6 Ensaios de entrada</h2>
+<h3 id="s6-1">6.1 Processo e modelo (cartão 1)</h3>
+<p>Escolha o processo. O processo define as variáveis da equação estendida:</p>
+<div class="tabela-rolar"><table>
+  <thead><tr><th>Processo</th><th>Variáveis</th></tr></thead>
+  <tbody>
+    <tr><td>Torneamento</td><td>vc, f, ap</td></tr>
+    <tr><td>Fresamento</td><td>vc, fz, ap, ae</td></tr>
+    <tr><td>Furação</td><td>vc, f</td></tr>
+  </tbody>
+</table></div>
+<p>Escolha a equação: <strong>Simples</strong> (só vc) ou <strong>Estendida</strong>. Na estendida, marque as variáveis do modelo.</p>
+<h3 id="s6-2">6.2 Ensaios do módulo de desgaste</h3>
+<ol class="passos">
+  <li>Clique em <strong>Adicionar ensaios do desgaste (.json)</strong>.</li>
+  <li>Escolha um ou mais arquivos <code>.desgaste.json</code>.</li>
+  <li>Confira as condições de corte na tabela.</li>
+</ol>
+<p>O módulo lê os campos numéricos de condições de corte do ensaio (vc, f, fz, ap, ae). Num ensaio antigo, sem estes campos, o módulo procura os valores no texto das condições (exemplo: “vc 200 m/min; f 0,15”).</p>
+<p class="seg seg-nota"><strong>NOTA:</strong> O estudo guarda uma cópia da curva. Uma parada nova registrada depois no desgaste só entra no estudo quando o arquivo do ensaio é adicionado outra vez. O módulo atualiza a curva e mantém as condições, o nome e o grupo editados.</p>
+<h3 id="s6-3">6.3 Vida medida</h3>
+<ol class="passos">
+  <li>Clique em <strong>Adicionar vida medida</strong>.</li>
+  <li>Digite as condições de corte e a vida na nova linha da tabela.</li>
+</ol>
+<p>A vida medida entra no ajuste como está. O módulo não aplica o critério do cartão 1 a esta linha.</p>
+<h3 id="s6-4">6.4 Tabela de ensaios</h3>
+<div class="tabela-rolar"><table>
+  <thead><tr><th>Coluna</th><th>Uso</th></tr></thead>
+  <tbody>
+    <tr><td>Usar</td><td>Desmarque para retirar o ensaio do ajuste. O ensaio continua no estudo.</td></tr>
+    <tr><td>Ensaio</td><td>Nome. Pode ser editado.</td></tr>
+    <tr><td>Grupo</td><td>Meio lubrirrefrigerante ou outro rótulo. Pode ser editado.</td></tr>
+    <tr><td>Origem</td><td>Arquivo de desgaste, planilha (aba e linha) ou vida medida. Passe o cursor sobre a célula para ver a origem completa.</td></tr>
+    <tr><td>Condições</td><td>Variáveis do processo. Podem ser editadas.</td></tr>
+    <tr><td>Vida</td><td>Vida pelo critério, na base de vida dos ensaios.</td></tr>
+    <tr><td>Situação</td><td>Método da vida, <code>extrapolada</code>, <code>fora do ajuste</code> ou o erro do ensaio. O sinal ⚠ n mostra n avisos da importação.</td></tr>
+  </tbody>
+</table></div>
+</section>
+
+<section id="s7">
+<h2>7 Importação de planilhas</h2>
+<h3 id="s7-1">7.1 Formato reconhecido</h3>
+<p>O módulo lê planilhas no formato “largo”: uma linha por ensaio e um par de colunas (base, VB) por parada.</p>
+<div class="tabela-rolar"><table>
+  <thead><tr><th>Coluna</th><th>Cabeçalhos reconhecidos (exemplos)</th><th>Regra</th></tr></thead>
+  <tbody>
+    <tr><td>Velocidade de corte</td><td><code>vc</code>, <code>Velocidade</code></td><td>Obrigatória.</td></tr>
+    <tr><td>Outras condições</td><td><code>fz</code>, <code>f</code>, <code>vf</code>, <code>ap</code>, <code>ae</code>, <code>D</code>, <code>rpm</code>, <code>Meio</code>, <code>Rep</code>, <code>Condição</code>, <code>Ferramenta</code>, <code>Aresta</code></td><td>Só à esquerda do primeiro par.</td></tr>
+    <tr><td>Base da parada</td><td><code>C1</code>, <code>Comp 1</code>, <code>Comprimento 1</code> (mm); <code>T1</code>, <code>Tempo 1</code> (min)</td><td>2 pares adjacentes ou mais.</td></tr>
+    <tr><td>VB da parada</td><td><code>D1</code>, <code>Desgaste 1</code>, <code>VB 1</code></td><td>Em mm; em µm quando o cabeçalho tem “µm”.</td></tr>
+  </tbody>
+</table></div>
+<p>A tabela termina na primeira linha vazia ou no próximo cabeçalho. O ap pode vir do nome da aba (exemplo: “ap 0,5”). O texto na coluna logo depois do último par entra como observação.</p>
+<h3 id="s7-2">7.2 Procedimento</h3>
+<ol class="passos">
+  <li>Clique em <strong>Importar planilha (.xlsx, .csv)</strong> e escolha o arquivo.</li>
+  <li>Marque as tabelas que vão entrar no estudo. O painel mostra a aba, as linhas e o número de ensaios de cada tabela.</li>
+  <li>Escolha a <strong>Base de vida</strong>: <strong>tempo de corte calculado</strong> (recomendado para Taylor) ou <strong>como na planilha</strong>.</li>
+  <li>Clique em <strong>Importar selecionadas</strong>.</li>
+  <li>Leia os avisos em <strong>Avisos da importação</strong>, abaixo da tabela.</li>
+  <li>Digite o critério de fim de vida no cartão 1. O módulo não lê o critério da planilha.</li>
+</ol>
+<p>Ao importar a mesma planilha outra vez, o módulo atualiza as curvas e mantém o nome, a marca <strong>Usar</strong> e o grupo de cada ensaio.</p>
+<h3 id="s7-3">7.3 Tempo de corte calculado</h3>
+<p>Com a base em comprimento usinado L [mm], o módulo calcula o tempo de corte t [min] com a primeira regra possível:</p>
+<p class="formula">t = L / vf &nbsp;&nbsp;ou&nbsp;&nbsp; t = L / (f · n), com n = 1000 · vc / (π · D) &nbsp;&nbsp;ou&nbsp;&nbsp; t = L / (f · rpm)</p>
+<p>No fresamento, a planilha precisa da coluna vf: o módulo não conhece o número de dentes para calcular f = fz · z. Sem os dados de uma das regras, o ensaio fica em comprimento usinado e o módulo avisa.</p>
+<p class="seg seg-cui"><strong>CUIDADO:</strong> Ensaios em tempo e ensaios em comprimento não entram no mesmo ajuste. Retire uns ou outros do ajuste (coluna <strong>Usar</strong>).</p>
+<h3 id="s7-4">7.4 Correções e avisos automáticos</h3>
+<div class="tabela-rolar"><table>
+  <thead><tr><th>Situação na planilha</th><th>Ação do módulo</th></tr></thead>
+  <tbody>
+    <tr><td>f ou fz igual ou maior que 2</td><td>Lê como centésimos de mm (divide por 100) e avisa.</td></tr>
+    <tr><td>VB maior que 5 mm</td><td>Descarta o ponto e avisa. Causa provável: comprimento digitado na coluna do VB, ou VB em µm sem indicação.</td></tr>
+    <tr><td>Pares fora de ordem</td><td>Ordena pela base e avisa.</td></tr>
+    <tr><td>Dois VB na mesma base</td><td>Fica o maior e avisa.</td></tr>
+    <tr><td>VB que diminui mais de 10 % entre paradas</td><td>Avisa. Confira a medida.</td></tr>
+    <tr><td>Uma parada só</td><td>Avisa. A vida sai da reta pela origem.</td></tr>
+    <tr><td>Anotação de lascamento, quebra, avaria, trinca ou fratura</td><td>Avisa. A vida pode ter terminado por avaria.</td></tr>
+    <tr><td>Linha marcada “errado”, “problema”, “descartar”, “inválido” ou “refazer”</td><td>Importa fora do ajuste (Usar desmarcado).</td></tr>
+  </tbody>
+</table></div>
+<p class="seg seg-nota"><strong>NOTA:</strong> A planilha tem um VB só por parada. Neste caso, o VB médio e o VB máximo do critério são o mesmo valor.</p>
+<p class="seg seg-cui"><strong>CUIDADO:</strong> Uma fórmula com erro na planilha (referência deslocada, critério ou diâmetro fixo dentro da fórmula) não afeta a importação, porque o módulo lê só as paradas medidas. Mas a vida calculada pelo módulo pode ser diferente da vida da planilha. Compare as duas e procure o erro na planilha.</p>
+</section>
+
+<section id="s8">
+<h2>8 Critério e vida de cada ensaio</h2>
+<p>No cartão 1, escolha a grandeza (VB médio ou VB máximo), digite o valor [mm] e escolha o método da vida pela curva. O critério vale para todos os ensaios do estudo.</p>
+<div class="tabela-rolar"><table>
+  <thead><tr><th>Método</th><th>Cálculo</th></tr></thead>
+  <tbody>
+    <tr><td>Interpolação entre paradas</td><td>Reta entre a parada abaixo do critério e a parada igual ou acima (Barbosa <em>et al.</em>, 2025, eq. 1).</td></tr>
+    <tr><td>Polinômio de grau 2 ou 3</td><td>Mínimos quadrados sobre as paradas e a origem; a vida é a primeira raiz de VB(L) = critério.</td></tr>
+    <tr><td>Potência VB = a · L<sup>b</sup></td><td>Mínimos quadrados de ln VB em ln L; a vida é a primeira base em que VB(L) = critério.</td></tr>
+  </tbody>
+</table></div>
+<p class="formula">T = L<sub>i−1</sub> + (L<sub>i</sub> − L<sub>i−1</sub>) · (VB<sub>crit</sub> − VB<sub>i−1</sub>) / (VB<sub>i</sub> − VB<sub>i−1</sub>)</p>
+<p>A curva começa na origem (VB = 0 na base 0). Quando a curva não chega ao critério, o módulo prolonga a curva até 3 vezes a última parada: reta pelas 2 últimas paradas (interpolação) ou a curva ajustada. A vida fica marcada como <strong>extrapolada</strong> (quadrado no gráfico; losango para vida medida).</p>
+<p class="seg seg-cui"><strong>CUIDADO:</strong> A vida extrapolada depende da forma suposta da curva depois da última parada. Na fase de desgaste acelerado, a curva sobe mais rápido e a vida real é menor. Retire do ajuste os ensaios com extrapolação grande.</p>
+</section>
+
+<section id="s9">
+<h2>9 Equação de Taylor</h2>
+<h3 id="s9-1">9.1 Ajuste</h3>
+<p>O módulo ajusta uma regressão linear de ln T nas variáveis em log, por mínimos quadrados:</p>
+<p class="formula">ln T = ln K + a · ln vc (+ b · ln f + c · ln ap + d · ln ae)</p>
+<p>Na forma simples, n = −1/a e C = exp(−ln K / a). T é a grandeza medida, com a dispersão. Por isso T é a variável dependente.</p>
+<ul>
+  <li>Coeficientes, erros-padrão e IC 95 % pela distribuição t de Student com (ensaios − parâmetros) graus de liberdade.</li>
+  <li>IC de n: transformação dos limites do expoente de vc. IC de C: método delta.</li>
+  <li>Na estendida, uma variável com o mesmo valor em todos os ensaios sai do modelo. O módulo avisa.</li>
+</ul>
+<h3 id="s9-2">9.2 Grupos</h3>
+<p>Ensaios com meios lubrirrefrigerantes diferentes têm equações diferentes. Em <strong>Ajustar só o grupo (meio)</strong>, escolha o grupo. A tabela mostra só os ensaios do grupo; os outros continuam no estudo. Para comparar os meios, ajuste cada grupo e baixe o CSV de cada ajuste.</p>
+<h3 id="s9-3">9.3 Previsão</h3>
+<ol class="passos">
+  <li>Digite as condições de corte em <strong>Previsão</strong>.</li>
+  <li>Leia a vida prevista, o IC 95 % da média e o intervalo de previsão de um novo ensaio.</li>
+  <li>Na forma simples, digite a <strong>Vida desejada</strong> e leia a velocidade de corte, vc = C / T<sup>n</sup>.</li>
+</ol>
+<p>O intervalo de previsão é mais largo que o IC da média: o intervalo de previsão inclui a dispersão de um novo ensaio. Para escolher uma condição de trabalho, use o limite inferior do intervalo de previsão.</p>
+</section>
+
+<section id="s10">
+<h2>10 Resultados</h2>
+<div class="tabela-rolar"><table>
+  <thead><tr><th>Arquivo</th><th>Quando o módulo grava</th><th>Conteúdo</th></tr></thead>
+  <tbody>
+    <tr><td><code>&lt;estudo&gt;.vida.json</code></td><td>Cada alteração (pasta) ou <strong>Baixar estudo</strong></td><td>Estudo completo, formato <code>labforce-vida</code> versão 1: processo, modelo, critério, grupo, ensaios com curvas, condições e avisos, número da gravação.</td></tr>
+    <tr><td><code>&lt;estudo&gt;.vida.bak.json</code></td><td>Cada gravação na pasta</td><td>Versão anterior do estudo.</td></tr>
+    <tr><td><code>&lt;estudo&gt;_vida.csv</code></td><td>Cada gravação na pasta (com ajuste válido) ou <strong>Baixar CSV do estudo</strong></td><td>Processo, critério, grupo ajustado; uma linha por ensaio (grupo, origem, usar, condições, vida, extrapolada, situação); equação, coeficientes com erro-padrão e IC 95 %, n, C, R², R² ajustado, desvio-padrão residual, graus de liberdade; vida medida, prevista e resíduo de cada ensaio. Separador: ponto e vírgula; decimal: vírgula.</td></tr>
+    <tr><td><code>vida_curvas_desgaste.png</code>, <code>vida_taylor.png</code></td><td><strong>Baixar gráficos (PNG)</strong></td><td>Curvas de desgaste com o critério e as vidas; Taylor em escalas log com IC (simples) ou vida prevista × medida (estendida).</td></tr>
+  </tbody>
+</table></div>
+</section>
+
+<section id="s11">
+<h2>11 Interpretação e limites</h2>
+<h3 id="s11-1">11.1 Direção da regressão</h3>
+<p>Parte da literatura ajusta ln vc em ln T. Com R² menor que 1, as duas regressões dão valores de n diferentes. Este módulo ajusta ln T em ln vc. Para comparar com outro trabalho, confira a direção da regressão dele.</p>
+<h3 id="s11-2">11.2 Número de ensaios</h3>
+<p>Com 3 ensaios na forma simples resta 1 grau de liberdade, e os intervalos ficam muito largos. Use 4 níveis de vc ou mais e, se possível, réplicas.</p>
+<h3 id="s11-3">11.3 Taylor estendida</h3>
+<p>A forma estendida exige ensaios planejados (fatorial ou composto central). Se 2 variáveis mudam juntas nos ensaios, o módulo não separa o efeito de cada uma e mostra <code>matriz singular</code>.</p>
+<h3 id="s11-4">11.4 Expoente de vc</h3>
+<p>Se o expoente de vc não é negativo, a vida não cai com a velocidade de corte nestes dados. O módulo avisa. Causas prováveis: ensaios com avaria, condições digitadas erradas ou faixa de vc muito estreita.</p>
+<h3 id="s11-5">11.5 Base de vida</h3>
+<p>Com a base em comprimento ou volume, a “vida” T é L ou V, e C muda de unidade. A forma clássica de Taylor usa o tempo de corte. Ensaios de bases diferentes não entram no mesmo ajuste.</p>
+</section>
+
+<section id="s12">
+<h2>12 Falhas e soluções</h2>
+<div class="tabela-rolar"><table>
+  <thead><tr><th>Sintoma</th><th>Causa provável</th><th>Ação</th></tr></thead>
+  <tbody>
+    <tr><td>Tela de uma versão antiga ou verificação com <code>FALHA</code></td><td>O navegador usa arquivos antigos da memória.</td><td>Pressione <strong>Ctrl+F5</strong>. Faça a verificação (seção 4) outra vez.</td></tr>
+    <tr><td><code>Gravação … guardada só neste navegador</code></td><td>Sem pasta escolhida, ou navegador sem gravação na pasta.</td><td>Clique em <strong>Gravar na pasta…</strong> (Chrome, Edge) ou em <strong>Baixar estudo</strong>.</td></tr>
+    <tr><td><code>o navegador pede de novo a permissão da pasta</code></td><td>A página foi recarregada.</td><td>Clique em <strong>Gravar na pasta…</strong> ou em <strong>Retomar da pasta</strong>.</td></tr>
+    <tr><td><code>Falha ao gravar na pasta</code></td><td>Permissão negada, pasta removida ou disco cheio.</td><td>Clique em <strong>Baixar estudo</strong>. Escolha uma pasta com permissão de gravação.</td></tr>
+    <tr><td>Pergunta sobre arquivo mais antigo que a cópia do navegador</td><td>A pasta não é a da última gravação.</td><td>Cancele e escolha a pasta da última gravação.</td></tr>
+    <tr><td><code>nenhuma tabela de vida reconhecida</code></td><td>Cabeçalho sem vc, ou sem pares (base, VB) adjacentes.</td><td>Ajuste os cabeçalhos ao formato da seção 7.1, ou grave a tabela em CSV com estes cabeçalhos.</td></tr>
+    <tr><td><code>são precisos … ensaios válidos ou mais</code></td><td>Poucos ensaios com vida e condições preenchidas.</td><td>Preencha as condições na tabela ou adicione ensaios.</td></tr>
+    <tr><td><code>… tem o mesmo valor em todos os ensaios</code></td><td>Variável sem variação no modelo.</td><td>Retire a variável do modelo estendido.</td></tr>
+    <tr><td><code>matriz singular</code></td><td>Variáveis que variam juntas.</td><td>Retire uma das variáveis ou faça ensaios planejados.</td></tr>
+    <tr><td><code>bases de vida diferentes</code></td><td>Ensaios em tempo e em comprimento juntos.</td><td>Retire uns ou outros do ajuste, ou importe com a mesma base.</td></tr>
+    <tr><td><code>critério não atingido: a extrapolação passa de 3× a última parada</code></td><td>Critério muito acima do último VB medido.</td><td>Confira o critério. Se o valor está certo, o ensaio não tem dados para a vida: retire o ensaio do ajuste.</td></tr>
+    <tr><td><code>extrapolada</code> em muitos ensaios</td><td>Critério maior que o VB atingido nas paradas.</td><td>Confira o critério e a grandeza (médio ou máximo).</td></tr>
+    <tr><td><code>não é um JSON válido</code> ou <code>não é um estudo de vida</code></td><td>Arquivo errado ou editado à mão.</td><td>Abra o <code>.vida.json</code> ou o <code>.vida.bak.json</code> do estudo.</td></tr>
+    <tr><td><code>versão do arquivo … não suportada</code></td><td>Arquivo gravado por uma versão mais nova do módulo.</td><td>Pressione <strong>Ctrl+F5</strong> para carregar a versão atual.</td></tr>
+  </tbody>
+</table></div>
+</section>
+
+<section id="s13">
+<h2>13 Referências</h2>
+<ul class="ref">
+  <li>AEROSPACE, SECURITY AND DEFENCE INDUSTRIES ASSOCIATION OF EUROPE (ASD). <em>ASD-STE100</em>: Simplified Technical English. Issue 9. Bruxelas: ASD, 2025.</li>
+  <li>BARBOSA, L. M. Q. <em>et al</em>. Tool life and wear mechanisms in the milling of inconel 718 under different cooling strategies. <em>The International Journal of Advanced Manufacturing Technology</em>, 2025. DOI: 10.1007/s00170-025-16809-9.</li>
+  <li>INTERNATIONAL ORGANIZATION FOR STANDARDIZATION (ISO). <em>ISO 3685</em>: Tool-life testing with single-point turning tools. 2. ed. Genebra: ISO, 1993.</li>
+  <li>INTERNATIONAL ORGANIZATION FOR STANDARDIZATION (ISO). <em>ISO 8688-2</em>: Tool life testing in milling. Part 2: End milling. Genebra: ISO, 1989.</li>
+  <li>MONTGOMERY, D. C.; PECK, E. A.; VINING, G. G. <em>Introduction to linear regression analysis</em>. 5. ed. Hoboken: Wiley, 2012.</li>
+  <li>TAYLOR, F. W. On the art of cutting metals. <em>Transactions of the American Society of Mechanical Engineers</em>, v. 28, p. 31-350, 1907.</li>
+</ul>
+</section>
+</article>
+</div>
+
+<footer class="rodape">
+  <p>LabForce NUPEF, IFG Câmpus Goiânia. Módulo de vida da ferramenta, prévia 0.3.0.</p>
+  <div class="inst">
+    <div class="logos-inst">
+      <a class="logo-ifg" href="https://www.ifg.edu.br/goiania" rel="noopener noreferrer"><img src="../assets/logo-ifg-goiania.png" alt="Instituto Federal de Goiás, Câmpus Goiânia" width="52" height="72" loading="lazy"></a>
+      <a class="logo-nupef-rod" href="../quem-somos.html"><img src="../assets/logo-nupef.webp" alt="NUPEF, Núcleo de Pesquisas em Processos de Fabricação" width="76" height="72" loading="lazy"></a>
+    </div>
+    <address><strong>Instituto Federal de Goiás · Câmpus Goiânia</strong>NUPEF, Núcleo de Pesquisa em Fabricação<br>Rua 75, nº 46, Centro, Goiânia-GO, CEP 74055-110<br>Telefone (62) 3227-2700</address>
+    <nav aria-label="Links institucionais"><a href="../quem-somos.html">Quem somos</a><a href="https://www.ifg.edu.br/goiania" rel="noopener noreferrer">ifg.edu.br/goiania</a><a href="https://ifgproduz.ifg.edu.br/informacoes-grupo/70" rel="noopener noreferrer">NUPEF no IFG Produz</a></nav>
+  </div>
+</footer>
+<script type="module" src="../comum/js/manual.js"></script>
+</body>
+</html>
