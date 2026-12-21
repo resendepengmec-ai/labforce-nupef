@@ -191,6 +191,19 @@
         <label class="lin"><span>ae [mm]</span><input id="cc_ae" inputmode="decimal"></label>
       </fieldset>
       <div class="form-ensaio parada">
+        <fieldset class="largo origem-vb">
+          <legend>VB da parada</legend>
+          <div class="segmentado" role="radiogroup" aria-label="Origem do VB da parada">
+            <label><input type="radio" name="origemVB" value="imagem" checked><span>Medido na imagem<small>painel de desgaste acima</small></span></label>
+            <label><input type="radio" name="origemVB" value="digitado"><span>Valores digitados<small>microscópio ou outro programa</small></span></label>
+          </div>
+          <div class="vb-digitado" id="vbDigitado" hidden>
+            <label class="lin"><span id="rotVb1">VBB</span><input id="vbDig1" inputmode="decimal"></label>
+            <label class="lin"><span id="rotVb2">VBBmax (opcional)</span><input id="vbDig2" inputmode="decimal"></label>
+            <label class="lin"><span>Unidade</span><select id="vbDigUn"><option value="mm">mm</option><option value="um">µm</option></select></label>
+            <label class="lin" id="linDente" hidden><span>Pior dente nº</span><input id="vbDigDente" inputmode="numeric" value="1"></label>
+          </div>
+        </fieldset>
         <label class="lin"><span id="rotBase">Tempo acumulado</span><input id="baseParada" inputmode="decimal"></label>
         <label class="lin"><span>Observação da parada</span><input id="obsParada" maxlength="500" placeholder="opcional"></label>
         <div class="acoes"><button type="button" id="btRegistrarParada">Registrar parada</button></div>

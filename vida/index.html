@@ -91,12 +91,27 @@
     <h2 id="h2"><span class="num">2</span>Ensaios</h2>
     <div class="acoes">
       <label class="bt-arq">Adicionar ensaios do desgaste (.json)<input type="file" id="arqEnsaios" accept=".json,application/json" multiple hidden></label>
+      <label class="bt-arq sec">Importar planilha (.xlsx, .csv)<input type="file" id="arqPlanilha" accept=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" hidden></label>
       <button type="button" id="btManual" class="sec">Adicionar vida medida</button>
       <button type="button" id="btExemplo" class="lnk">Carregar exemplo</button>
       <button type="button" id="btLimpar" class="lnk">Limpar</button>
     </div>
     <p id="msgEnsaios" class="info" aria-live="polite"></p>
+    <div id="painelImport" class="painel-import" hidden>
+      <p><strong id="tituloImport">Tabelas encontradas</strong></p>
+      <div id="listaTabs"></div>
+      <div class="acoes">
+        <label class="lin"><span>Base de vida</span><select id="baseImport"><option value="tempo">tempo de corte calculado [min] (recomendado para Taylor)</option><option value="original">como na planilha (comprimento usinado)</option></select></label>
+        <button type="button" id="btImportar">Importar selecionadas</button>
+        <button type="button" id="btCancelarImport" class="lnk">Cancelar</button>
+      </div>
+      <p class="nota">A planilha é lida neste navegador; nada é enviado. Fórmulas entram com o valor que o Excel guardou na última gravação. Cada linha com velocidade de corte e pares (base, VB) vira um ensaio; o critério de fim de vida é o do cartão 1.</p>
+    </div>
+    <div class="acoes" id="linGrupo" hidden>
+      <label class="lin"><span>Ajustar só o grupo (meio)</span><select id="selGrupo"><option value="">todos os grupos</option></select></label>
+    </div>
     <div class="tabela-rolar"><table class="tabela" id="tabEnsaios"></table></div>
+    <details id="avisosEnsaios" hidden><summary id="sumAvisos">Avisos da importação</summary><ul id="listaAvisos"></ul></details>
     <p class="nota">Confira as condições de corte de cada ensaio: o módulo usa os campos numéricos de condições de corte do ensaio de desgaste e, na falta deles, o que encontra no texto das condições (ex.: “vc 200 m/min; f 0,15”).</p>
     <div id="grafCurvas" class="figuras"></div>
   </section>

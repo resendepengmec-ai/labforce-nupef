@@ -1,13 +1,15 @@
 // app.js - interface da previa do modulo de vida da ferramenta.
 import { ajustarTaylor, preverVida, vcParaVida, METODOS, VARIAVEIS, PROCESSOS, ajustarCurva } from "./taylor.js";
-import { lerEnsaioDesgaste, ensaioManual, montarPontos, exemploEstudo, BASES, novoEstudo, validarEstudo, paraGravarEstudo, compararCopias } from "./estudo.js";
+import { lerEnsaioDesgaste, ensaioManual, montarPontos, noGrupo, exemploEstudo, BASES, novoEstudo, validarEstudo, paraGravarEstudo, compararCopias } from "./estudo.js";
 import { criarArmazem } from "../../comum/js/armazem.js";
+import { lerXlsx, lerCsv } from "../../comum/js/xlsx.js";
+import { detectarTabelas, ensaiosDaTabela, resumoTabela } from "./importar.js";
 import { painel, novaFigura, paraPNG, figuraViva, ESTILOS, ticksLineares } from "../../comum/js/graficos.js";
 import { $, virg, numero } from "../../comum/js/ui.js";
 import { baixar } from "../../comum/js/saida.js";
 
-const VERSAO = "previa 0.2.0";
-const S = { ensaios: [], mod: null, M: null };
+const VERSAO = "previa 0.3.0";
+const S = { ensaios: [], mod: null, M: null, grupo: "", imp: null };
 const A = criarArmazem({ bd: "labforce-vida", sufixo: "vida", id: "vida-estudo" });
 // G: estudo aberto. meta = {id, criado, gravacao}; pasta = handle (Chrome/Edge); pendente = mudancas sem arquivo
 const G = { meta: novoEstudo(), pasta: null, pendente: false, timer: 0, quieto: true, lista: [] };
@@ -42,15 +44,20 @@ function tabela() {
   const tb = $("tabEnsaios"); tb.replaceChildren();
   if (!S.ensaios.length) { const td = tb.insertRow().insertCell(); td.className = "vazio-lista"; td.textContent = "Nenhum ensaio. Adicione ensaios do módulo de desgaste, uma vida medida ou o exemplo."; return; }
   const vars = varsProcesso(), cab = tb.createTHead().insertRow();
-  for (const h of ["Usar", "Ensaio", "Origem", ...vars.map((v) => `${VARIAVEIS[v].rot} [${VARIAVEIS[v].un}]`), `Vida [${unBase()}]`, "Situação", ""]) { const th = document.createElement("th"); th.textContent = h; cab.appendChild(th); }
+  for (const h of ["Usar", "Ensaio", "Grupo", "Origem", ...vars.map((v) => `${VARIAVEIS[v].rot} [${VARIAVEIS[v].un}]`), `Vida [${unBase()}]`, "Situação", ""]) { const th = document.createElement("th"); th.textContent = h; cab.appendChild(th); }
   const corpo = tb.createTBody();
+  const ocultos = S.ensaios.filter((e) => !noGrupo(e, S.grupo)).length;
   S.ensaios.forEach((e, i) => {
-    const tr = corpo.insertRow(), r = S.M?.vidas[e.id]; if (!e.usar) tr.className = "fora";
+    if (!noGrupo(e, S.grupo)) return;       // outro grupo: oculto (continua no estudo)
+    const tr = corpo.insertRow(), r = S.M?.vidas[e.id], noG = true; if (!e.usar || !noG) tr.className = "fora";
     const cU = document.createElement("input"); cU.type = "checkbox"; cU.checked = e.usar; cU.setAttribute("aria-label", `Usar o ensaio ${e.nome}`);
     cU.addEventListener("change", () => { e.usar = cU.checked; calcular(); }); tr.insertCell().appendChild(cU);
     const nm = document.createElement("input"); nm.type = "text"; nm.className = "nome"; nm.value = e.nome; nm.maxLength = 80; nm.setAttribute("aria-label", "Nome do ensaio");
     nm.addEventListener("change", () => { e.nome = nm.value.trim() || e.nome; calcular(); }); tr.insertCell().appendChild(nm);
-    tr.insertCell().textContent = e.origem === "manual" ? "vida medida" : `desgaste (${e.arquivo})`;
+    const gr = document.createElement("input"); gr.type = "text"; gr.className = "grupo"; gr.value = e.grupo || ""; gr.maxLength = 40; gr.setAttribute("aria-label", `Grupo (meio) do ensaio ${e.nome}`);
+    gr.addEventListener("change", () => { e.grupo = gr.value.trim(); grupos(); calcular(); }); tr.insertCell().appendChild(gr);
+    const pl = / · (.*), linha (\d+)$/.exec(e.arquivo || ""), cO = tr.insertCell();
+    cO.textContent = e.origem === "manual" ? "vida medida" : pl ? `planilha · ${pl[1]} L${pl[2]}` : `desgaste (${e.arquivo})`; if (e.arquivo) cO.title = e.arquivo;
     for (const v of vars) {
       const inp = document.createElement("input"); inp.type = "text"; inp.inputMode = "decimal"; inp.value = Number.isFinite(e.cond[v]) ? virg(e.cond[v], e.cond[v] < 1 ? 3 : 1).replace(/,?0+$/, "") : "";
       inp.setAttribute("aria-label", `${VARIAVEIS[v].nome} do ensaio ${e.nome}`);
@@ -63,12 +70,15 @@ function tabela() {
     } else cT.textContent = r && r.T > 0 ? fmt(r.T, 3) : "–";
     const cS = tr.insertCell(); cS.className = "situ";
     if (!e.usar) cS.textContent = "fora do ajuste";
+    else if (!noG) cS.textContent = "outro grupo";
     else if (r?.erro) { cS.textContent = r.erro; cS.classList.add("aviso-t"); }
     else if (r?.extrapolado) { cS.textContent = "extrapolada: o critério não foi atingido nas paradas"; cS.classList.add("aviso-t"); }
     else if (r) cS.textContent = e.origem === "manual" ? "informada" : METODOS[r.metodo]?.rot ?? "";
+    if (e.avisos?.length) { const s = document.createElement("span"); s.className = "av"; s.textContent = ` ⚠ ${e.avisos.length}`; s.title = e.avisos.join("\n"); s.setAttribute("aria-label", `${e.avisos.length} aviso(s): ${e.avisos.join(" ")}`); cS.appendChild(s); }
     const bx = document.createElement("button"); bx.type = "button"; bx.className = "mini"; bx.textContent = "×"; bx.title = `Remover ${e.nome}`; bx.setAttribute("aria-label", `Remover o ensaio ${e.nome}`);
     bx.addEventListener("click", () => { S.ensaios.splice(i, 1); calcular(); }); tr.insertCell().appendChild(bx);
   });
+  if (ocultos) { const td = corpo.insertRow().insertCell(); td.colSpan = 7 + vars.length; td.className = "vazio-lista"; td.textContent = `${ocultos} ensaio(s) de outros grupos ocultos: escolha “todos os grupos” para ver.`; }
 }
 
 async function adicionarArquivos(files) {
@@ -85,10 +95,62 @@ async function adicionarArquivos(files) {
   msg(`${n} ensaio(s) adicionado(s).${erros.length ? " " + erros.join(" ") : ""}`, erros.length ? "aviso" : "info");
 }
 
+// ---- grupos (meio) e avisos ----------------------------------------------------------------
+function grupos() {
+  const G = [...new Set(S.ensaios.map((e) => e.grupo || "").filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  if (S.grupo && !G.includes(S.grupo)) S.grupo = "";
+  const sel = $("selGrupo"); sel.replaceChildren(...["", ...G].map((g) => { const o = document.createElement("option"); o.value = g; o.textContent = g ? `${g} (${S.ensaios.filter((e) => e.grupo === g).length})` : "todos os grupos"; return o; }));
+  sel.value = S.grupo; $("linGrupo").hidden = !G.length;
+}
+function listaAvisos() {
+  const L = S.ensaios.filter((e) => e.avisos?.length), ul = $("listaAvisos"); ul.replaceChildren();
+  for (const e of L) for (const a of e.avisos) { const li = document.createElement("li"); li.textContent = `${e.nome}: ${a}`; ul.appendChild(li); }
+  $("avisosEnsaios").hidden = !L.length; $("sumAvisos").textContent = `Avisos da importação (${L.length} ensaio(s))`;
+}
+
+// ---- importacao de planilha --------------------------------------------------------------------
+async function lerPlanilha(f) {
+  msg(`Lendo “${f.name}”…`);
+  let abas;
+  try { abas = /\.(csv|txt)$/i.test(f.name) ? lerCsv(await f.text()).abas : (await lerXlsx(await f.arrayBuffer())).abas; }
+  catch (e) { return msg(`${f.name}: ${e.message}`, "aviso"); }
+  const tabs = detectarTabelas(abas);
+  if (!tabs.length) return msg(`${f.name}: nenhuma tabela de vida reconhecida. O cabeçalho precisa da velocidade de corte (vc ou Velocidade) e de pares de colunas por parada, como “Comp 1 | Desgaste 1” (VB em mm) ou “C1 (mm) | D1 (µm)”.`, "aviso");
+  S.imp = { arquivo: f.name, abas, tabs };
+  const L = $("listaTabs"); L.replaceChildren();
+  tabs.forEach((t, i) => {
+    const l = document.createElement("label"), c = document.createElement("input"), s = document.createElement("span");
+    c.type = "checkbox"; c.value = String(i); c.checked = true; s.textContent = resumoTabela(t, abas); l.append(c, s); L.appendChild(l);
+  });
+  $("tituloImport").textContent = `${f.name}: ${tabs.length} tabela(s) de vida encontrada(s)`;
+  $("painelImport").hidden = false; msg("");
+}
+function importar() {
+  const I = S.imp; if (!I) return;
+  const sel = [...$("listaTabs").querySelectorAll("input:checked")].map((c) => I.tabs[Number(c.value)]);
+  if (!sel.length) return msg("Marque pelo menos uma tabela.", "aviso");
+  const vazio = !S.ensaios.length, avisos = []; let n = 0, novos = 0;
+  for (const t of sel) {
+    const r = ensaiosDaTabela(t, I.abas, { arquivo: I.arquivo, base: $("baseImport").value });
+    avisos.push(...r.avisos);
+    for (const e of r.ensaios) {
+      const i = S.ensaios.findIndex((x) => x.id === e.id);
+      if (i >= 0) S.ensaios[i] = { ...e, nome: S.ensaios[i].nome, usar: S.ensaios[i].usar, grupo: S.ensaios[i].grupo ?? e.grupo };   // reimportar: curva nova, edicoes mantidas
+      else { S.ensaios.push(e); novos++; }
+      n++;
+    }
+  }
+  if (vazio && sel[0]) { document.querySelector(`input[name="processo"][value="${sel[0].processo}"]`).checked = true; montarVars(); }
+  S.imp = null; $("painelImport").hidden = true;
+  grupos(); calcular();
+  const fora = S.ensaios.filter((e) => !e.usar).length, comAv = S.ensaios.filter((e) => e.avisos?.length).length;
+  msg(`${n} ensaio(s) importado(s) (${novos} novo(s)). ${comAv ? `${comAv} com avisos (lista abaixo da tabela). ` : ""}${fora ? `${fora} fora do ajuste. ` : ""}Confira o critério de fim de vida no cartão 1${$("linGrupo").hidden ? "" : " e escolha o grupo (meio) a ajustar: misturar meios diferentes numa equação de Taylor não tem sentido físico"}.${avisos.length ? " " + avisos.join(" ") : ""}`, comAv || avisos.length ? "aviso" : "info");
+}
+
 // ---- graficos -------------------------------------------------------------------------------
 const corE = (k) => ESTILOS[k % ESTILOS.length];
 function figCurvas() {
-  const L = S.ensaios.filter((e) => e.usar && e.origem === "desgaste"), c = criterio(), un = unBase();
+  const L = S.ensaios.filter((e) => e.usar && e.origem === "desgaste" && noGrupo(e, S.grupo)), c = criterio(), un = unBase();
   const { c: cv, ctx } = novaFigura(900, 400);
   let xmax = 1e-6, ymax = c.valor > 0 ? c.valor : 0.1;
   for (const e of L) for (const p of e.curva) { xmax = Math.max(xmax, p.base); ymax = Math.max(ymax, c.qual ? p.c2 : p.c1); }
@@ -151,6 +213,7 @@ function painelTaylor() {
   const avisos = [...(S.M?.erros || [])];
   if (!mod || mod.erro) { const p = document.createElement("p"); p.className = mod?.erro ? "aviso" : "nota"; p.textContent = mod?.erro ? `Sem ajuste: ${mod.erro}` : "Adicione 3 ensaios ou mais com vida e condições de corte."; res.appendChild(p); }
   if (mod?.aviso) avisos.push(mod.aviso);
+  if (S.constantes?.length) avisos.push(`${S.constantes.join(" e ")} ${S.constantes.length > 1 ? "têm" : "tem"} o mesmo valor em todos os ensaios do ajuste: ${S.constantes.length > 1 ? "ficaram" : "ficou"} fora do modelo (o efeito não pode ser estimado).`);
   const nExt = (mod?.residuos || []).filter((r) => r.extrapolado).length;
   if (nExt) avisos.push(`${nExt} ensaio(s) com vida extrapolada entram no ajuste: o resultado depende da forma suposta da curva depois da última parada.`);
   for (const a of avisos) { const p = document.createElement("p"); p.className = "aviso"; p.textContent = a; res.appendChild(p); }
@@ -198,8 +261,9 @@ function csvTexto() {
   const mod = S.mod, c = criterio(), n = (v, d = 6) => (Number.isFinite(v) ? v.toFixed(d).replace(".", ",") : "");
   const vars = varsProcesso(), un = unBase();
   const L = [`modulo;vida da ferramenta (LabForce NUPEF) ${VERSAO}`, `processo;${PROCESSOS[processo()].rot}`, `criterio;${c.qual ? "VB maximo" : "VB medio"};${n(c.valor, 3)};mm;${METODOS[c.metodo].rot}`, "",
-    ["ensaio", "origem", "usar", ...vars.map((v) => `${v} [${VARIAVEIS[v].un}]`), `vida [${un}]`, "extrapolada", "situacao"].join(";")];
-  for (const e of S.ensaios) { const r = S.M?.vidas[e.id]; L.push([e.nome.replace(/;/g, ","), e.origem, e.usar ? "sim" : "nao", ...vars.map((v) => n(e.cond[v], 4)), n(r?.T, 4), r?.extrapolado ? "sim" : "nao", (r?.erro || "").replace(/;/g, ",")].join(";")); }
+    ...(S.grupo ? [`grupo ajustado;${S.grupo.replace(/;/g, ",")}`] : []),
+    ["ensaio", "grupo", "origem", "usar", ...vars.map((v) => `${v} [${VARIAVEIS[v].un}]`), `vida [${un}]`, "extrapolada", "situacao"].join(";")];
+  for (const e of S.ensaios) { const r = S.M?.vidas[e.id]; L.push([e.nome.replace(/;/g, ","), (e.grupo || "").replace(/;/g, ","), e.origem, e.usar ? "sim" : "nao", ...vars.map((v) => n(e.cond[v], 4)), n(r?.T, 4), r?.extrapolado ? "sim" : "nao", (r?.erro || "").replace(/;/g, ",")].join(";")); }
   if (mod && !mod.erro) {
     L.push("", `equacao;${equacaoTexto(mod).replace(/;/g, ",")}`, "parametro;valor;erro padrao;IC95 inf;IC95 sup");
     for (const k of mod.coef) L.push([k.nome, n(k.valor), n(k.ep), n(k.ic[0]), n(k.ic[1])].join(";"));
@@ -218,11 +282,16 @@ async function pngs() {
 
 // ---- calculo --------------------------------------------------------------------------------
 function calcular() {
-  S.M = montarPontos(S.ensaios, criterio());
-  S.mod = S.M.pontos.length && !S.M.erros.length ? ajustarTaylor(S.M.pontos, varsModelo()) : (S.M.erros.length ? { erro: S.M.erros[0] } : null);
+  S.M = montarPontos(S.ensaios, criterio(), S.grupo);
+  // variaveis com o mesmo valor em todos os ensaios nao entram no modelo estendido (o ajuste seria singular)
+  const vm = varsModelo(), P = S.M.pontos;
+  S.constantes = P.length > 1 ? vm.slice(1).filter((v) => P.every((p) => Number.isFinite(p[v])) && P.every((p) => p[v] === P[0][v])) : [];
+  const vars = vm.filter((v) => !S.constantes.includes(v));
+  S.mod = P.length && !S.M.erros.length ? ajustarTaylor(P, vars) : (S.M.erros.length ? { erro: S.M.erros[0] } : null);
   if (S.mod && !S.mod.erro && !S.M.pontos.length) S.mod = null;
   tabela();
-  $("grafCurvas").replaceChildren(...(S.ensaios.some((e) => e.usar && e.origem === "desgaste") ? [figuraViva(figCurvas)] : []));
+  $("grafCurvas").replaceChildren(...(S.ensaios.some((e) => e.usar && e.origem === "desgaste" && noGrupo(e, S.grupo)) ? [figuraViva(figCurvas)] : []));
+  listaAvisos();
   painelTaylor();
   if (!G.quieto && (G.pasta || S.ensaios.length)) alterado();
 }
@@ -233,7 +302,7 @@ const dataBR = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime
 function msgE(t, tipo = "info") { const el = $("estadoEstudo"); el.textContent = t; el.className = tipo; }
 const varsMarcadas = () => [...$("varsExt").querySelectorAll("input:checked")].map((i) => i.value);
 function estadoAtual() {
-  return novoEstudo({ ...G.meta, nome: nomeEstudo(), processo: processo(), modelo: estendida() ? "estendida" : "simples", varsExt: varsMarcadas(), criterio: criterio(), ensaios: S.ensaios });
+  return novoEstudo({ ...G.meta, nome: nomeEstudo(), processo: processo(), modelo: estendida() ? "estendida" : "simples", varsExt: varsMarcadas(), criterio: criterio(), grupo: S.grupo, ensaios: S.ensaios });
 }
 // mudanca na tela: grava 1,2 s depois da ultima alteracao
 function alterado() { G.pendente = true; clearTimeout(G.timer); G.timer = setTimeout(gravar, 1200); }
@@ -267,6 +336,7 @@ function aplicar(est, pasta) {
   if (est.modelo === "estendida") for (const i of $("varsExt").querySelectorAll("input")) i.checked = est.varsExt.includes(i.value);
   $("critQual").value = String(est.criterio.qual); $("critValor").value = virg(est.criterio.valor, 3).replace(/,?0+$/, ""); $("critMetodo").value = est.criterio.metodo;
   S.ensaios = est.ensaios.map((e) => ({ ...e, cond: { ...e.cond } }));
+  S.grupo = est.grupo || ""; grupos();
   $("listaEstudos").hidden = true; $("btRecuperar").hidden = true;
   calcular(); G.quieto = false;
 }
@@ -346,12 +416,16 @@ function iniciar() {
   $("arqEnsaios").addEventListener("change", (e) => { const f = [...e.target.files]; e.target.value = ""; if (f.length) adicionarArquivos(f); });
   $("btManual").addEventListener("click", () => { S.ensaios.push(ensaioManual(`ensaio ${S.ensaios.length + 1}`, NaN, S.M?.base || "tempo")); calcular(); msg("Vida medida adicionada: preencha as condições e a vida na tabela."); });
   $("btExemplo").addEventListener("click", () => {
-    const Z = exemploEstudo(); S.ensaios = Z.ensaios;
+    const Z = exemploEstudo(); S.ensaios = Z.ensaios; S.grupo = ""; grupos();
     document.querySelector(`input[name="processo"][value="${Z.processo}"]`).checked = true; document.querySelector('input[name="modelo"][value="simples"]').checked = true;
     $("critQual").value = String(Z.criterio.qual); $("critValor").value = virg(Z.criterio.valor, 1); $("critMetodo").value = Z.criterio.metodo;
     montarVars(); calcular(); msg("Exemplo: 5 ensaios de torneamento gerados por vc · T^0,25 = 400 (T em min), critério VBB = 0,3 mm.");
   });
-  $("btLimpar").addEventListener("click", () => { if (S.ensaios.length && !confirm("Remover todos os ensaios do estudo?")) return; S.ensaios = []; calcular(); msg(""); });
+  $("btLimpar").addEventListener("click", () => { if (S.ensaios.length && !confirm("Remover todos os ensaios do estudo?")) return; S.ensaios = []; S.grupo = ""; grupos(); calcular(); msg(""); });
+  $("arqPlanilha").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) lerPlanilha(f); });
+  $("btImportar").addEventListener("click", importar);
+  $("btCancelarImport").addEventListener("click", () => { S.imp = null; $("painelImport").hidden = true; });
+  $("selGrupo").addEventListener("change", () => { S.grupo = $("selGrupo").value; calcular(); });
   $("vidaAlvo").addEventListener("input", vcAlvo);
   $("btCSV").addEventListener("click", csv); $("btPNG").addEventListener("click", pngs);
   montarVars(); calcular();

@@ -2,7 +2,7 @@
 // Liga a medicao (previa.js, pela api) ao registro (ensaio.js) e a gravacao (armazenamento.js).
 // api: {tipo(), criterios(), definirTipo(tipo, criterios), travarTipo(bool), medidasParada() ->
 //       {medidas} | {erro}, pngBlob() -> Promise<Blob|null>, limparParada()}
-import { condCorte, COND_CORTE, novoEnsaio, adicionarParada, removerUltimaParada, resumoParada, curva, fimDeVida, validarEnsaio, paraGravar, compararCopias, csvCurva, BASES, NOMES_CRIT } from "./ensaio.js";
+import { condCorte, COND_CORTE, medidaDigitada, novoEnsaio, adicionarParada, removerUltimaParada, resumoParada, curva, fimDeVida, validarEnsaio, paraGravar, compararCopias, csvCurva, BASES, NOMES_CRIT } from "./ensaio.js";
 import * as A from "./armazenamento.js";
 import { painel as painelGraf, novaFigura, serie, hlin, paraPNG, maxF, figuraViva } from "../../comum/js/graficos.js";
 import { $, virg, numero } from "../../comum/js/ui.js";
@@ -49,6 +49,8 @@ function ativar(ens, pasta) {
   E.ens = ens; E.pasta = pasta || null; E.pendente = false;
   E.api.definirTipo(ens.tipo, ens.criterios); E.api.travarTipo(true);
   $("formNovo").hidden = true; $("listaEnsaios").hidden = true;
+  const ult = ens.paradas[ens.paradas.length - 1];
+  if (ult) document.querySelector(`input[name="origemVB"][value="${ult.medidas.every((m) => m.fonte === "digitado") ? "digitado" : "imagem"}"]`).checked = true;
   for (const k of COND_CORTE) $(`cc_${k}`).value = Number.isFinite(ens.condCorte?.[k]) ? String(ens.condCorte[k]).replace(".", ",") : "";
   render();
 }
@@ -116,14 +118,21 @@ function fechar() {
 async function registrarParada() {
   if (!E.ens) return;
   if (E.pasta) await A.permitir(E.pasta).catch(() => false);     // pede a permissao ainda dentro do clique
-  const r = E.api.medidasParada();
+  const dig = digitado();
+  let r;
+  if (dig) {
+    const k = $("vbDigUn").value === "um" ? 1e-3 : 1, v1 = numero($("vbDig1").value) * k, t2 = $("vbDig2").value.trim(), v2 = t2 ? numero(t2) * k : "";
+    try { r = { medidas: [medidaDigitada(E.ens.tipo, v1, v2, Math.max(1, Math.round(numero($("vbDigDente").value)) || 1))] }; }
+    catch (e) { $("vbDig1").focus(); return msg(e.message, "aviso"); }
+  } else r = E.api.medidasParada();
   if (r.erro) return msg(r.erro, "aviso");
   let novo;
   try { novo = adicionarParada(E.ens, numero($("baseParada").value), r.medidas, $("obsParada").value); }
   catch (e) { $("baseParada").focus(); return msg(e.message, "aviso"); }
   E.ens = { ...novo, criterios: E.api.criterios() };
-  const n = E.ens.paradas.length, b = A.nomeArquivo(E.ens.nome), png = await E.api.pngBlob();
-  E.api.limparParada(); $("baseParada").value = ""; $("obsParada").value = "";
+  const n = E.ens.paradas.length, b = A.nomeArquivo(E.ens.nome), png = dig ? null : await E.api.pngBlob();
+  if (dig) { $("vbDig1").value = ""; $("vbDig2").value = ""; } else E.api.limparParada();
+  $("baseParada").value = ""; $("obsParada").value = "";
   render();
   await gravar([[`${b}_parada${String(n).padStart(2, "0")}.png`, png], [`${b}_curva.csv`, csvBlob()], [`${b}_curva.png`, await paraPNG(figura())]]);
 }
@@ -132,6 +141,16 @@ async function desfazerParada() {
   const p = E.ens.paradas[E.ens.paradas.length - 1];
   if (!confirm(`Excluir a parada ${p.n} (${virg(p.base, 3)} ${BASES[E.ens.base].un})? A imagem PNG dela fica na pasta.`)) return;
   E.ens = removerUltimaParada(E.ens); await gravar([[`${A.nomeArquivo(E.ens.nome)}_curva.csv`, csvBlob()]]);
+}
+
+const digitado = () => document.querySelector('input[name="origemVB"]:checked')?.value === "digitado";
+function mostrarOrigem() {
+  const dig = digitado(), multi = E.ens?.tipo === "multi";
+  $("vbDigitado").hidden = !dig; $("linDente").hidden = !multi;
+  $("rotVb1").textContent = multi ? "VB uniforme (média dos dentes)" : "VBB (média da zona B)";
+  $("rotVb2").textContent = multi ? "VB máximo (pior dente, opcional)" : "VBBmax (opcional)";
+  if (E.ens) $("dicaParada").textContent = dig ? "A parada leva os valores digitados acima (sem imagem). Use a mesma unidade em todas as paradas; o arquivo guarda em mm."
+    : E.ens.tipo === "multi" ? "A parada leva todos os dentes registrados no painel de desgaste (Registrar este dente)." : "A parada leva o VB medido agora (zonas C, B e N) na imagem aberta.";
 }
 
 // ---- grafico VB x vida -------------------------------------------------------------------
@@ -160,14 +179,14 @@ function render() {
   $("infoEnsaio").textContent = `${ens.nome} · ${ens.tipo === "multi" ? "multicortante" : "monocortante"} · ${b.rot} [${b.un}] · critérios ${n1.split(" ")[0]} ${fmt(ens.criterios.VBB, 2)} mm e ${n2.split(" ")[0]} ${fmt(ens.criterios.VBBmax, 2)} mm · `
     + (E.pasta ? `pasta “${E.pasta.name}”` : "sem pasta: baixe o arquivo") + ` · gravação ${ens.gravacao}${E.pendente ? " (não gravada em arquivo)" : ""}`;
   $("rotBase").textContent = `${b.rot[0].toUpperCase()}${b.rot.slice(1)} acumulado [${b.un}]`;
-  $("dicaParada").textContent = ens.tipo === "multi" ? "A parada leva todos os dentes registrados no painel de desgaste (Registrar este dente)." : "A parada leva o VB medido agora (zonas C, B e N) na imagem aberta.";
+  mostrarOrigem();
   const tb = $("tabParadas"); tb.replaceChildren();
   const cab = tb.createTHead().insertRow();
   for (const h of ["Parada", `${b.rot} [${b.un}]`, `${n1} [mm]`, `${n2} [mm]`, ens.tipo === "multi" ? "Dentes" : "Arestas", "Obs."]) { const th = document.createElement("th"); th.textContent = h; cab.appendChild(th); }
   const corpo = tb.createTBody(), K = [ens.criterios.VBB, ens.criterios.VBBmax];
   for (const p of ens.paradas) {
     const r = resumoParada(ens, p), tr = corpo.insertRow();
-    [String(p.n), virg(p.base, 3), fmt(r.c1), fmt(r.c2), `${r.arestas}${ens.tipo === "multi" && r.pior ? ` (pior: ${r.pior})` : ""}`, p.obs].forEach((t, i) => {
+    [String(p.n), virg(p.base, 3), fmt(r.c1), fmt(r.c2), `${r.arestas}${ens.tipo === "multi" && r.pior ? ` (pior: ${r.pior})` : ""}${p.medidas.every((m) => m.fonte === "digitado") ? " · digitado" : ""}`, p.obs].forEach((t, i) => {
       const td = tr.insertCell(); td.textContent = t;
       if ((i === 2 && K[0] > 0 && r.c1 >= K[0]) || (i === 3 && K[1] > 0 && r.c2 >= K[1])) td.className = "atingido";
     });
@@ -196,6 +215,7 @@ export function iniciarEnsaio(api) {
   $("btFecharEnsaio").addEventListener("click", fechar);
   $("btBaixarEnsaio").addEventListener("click", baixarEnsaio);
   $("btRegistrarParada").addEventListener("click", registrarParada);
+  document.querySelectorAll('input[name="origemVB"]').forEach((r) => r.addEventListener("change", mostrarOrigem));
   $("btDesfazerParada").addEventListener("click", desfazerParada);
   $("btCSVCurva").addEventListener("click", () => E.ens && baixar(csvBlob(), `${A.nomeArquivo(E.ens.nome)}_curva.csv`));
   // condicoes de corte: gravadas ao sair do campo
