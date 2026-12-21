@@ -109,3 +109,9 @@ fieldset.cond-corte input { width: 100%; text-align: right; }
 #btBaixarEnsaio.destaque { outline: 2px solid var(--acento); outline-offset: 2px; }
 #estadoEnsaio:empty { display: none; }
 @media (max-width: 1000px) { .ensaio-res { grid-template-columns: 1fr; } }
+
+/* parada com VB digitado */
+.origem-vb { border: 0; padding: 0; margin: 0; }
+.origem-vb legend { font-weight: 600; font-size: .9rem; margin-bottom: .3rem; }
+.vb-digitado { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin-top: .6rem; }
+.vb-digitado .lin { flex: 1 1 9rem; }

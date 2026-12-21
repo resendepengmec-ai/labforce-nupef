@@ -40,8 +40,10 @@ export function ensaioManual(nome, T, base = "tempo", cond = {}) {
 // Vida de cada ensaio pelo criterio do estudo e pontos para o Taylor.
 // criterio: {qual: 0 (VBB / uniforme) | 1 (VBBmax / localizado), valor [mm], metodo}
 // Devolve {pontos: [{id, nome, T, extrapolado, vc, f, ...}], vidas: {id: resultado}, base, erros}.
-export function montarPontos(ensaios, criterio) {
-  const usados = ensaios.filter((e) => e.usar), erros = [], vidas = {}, pontos = [];
+// grupo (opcional): so os ensaios desse grupo (ex.: meio lubrirrefrigerante) entram no ajuste
+export const noGrupo = (e, grupo) => !grupo || (e.grupo || "") === grupo;
+export function montarPontos(ensaios, criterio, grupo = "") {
+  const usados = ensaios.filter((e) => e.usar && noGrupo(e, grupo)), erros = [], vidas = {}, pontos = [];
   const bases = new Set(usados.map((e) => e.base));
   if (bases.size > 1) erros.push(`os ensaios usam bases de vida diferentes (${[...bases].map((b) => BASES[b]?.rot ?? b).join(", ")}): o ajuste usa uma base só.`);
   for (const e of usados) {
@@ -80,7 +82,9 @@ const VARS_TODAS = ["vc", "f", "fz", "ap", "ae"];
 function ensaioLimpo(e) {
   const cond = {};
   for (const k of VARS_TODAS) { const v = fin(e?.cond?.[k]); if (v > 0 && v < 1e6) cond[k] = v; }
-  const r = { id: txt(e?.id, 64) || idNovo(), nome: txt(e?.nome, 80) || "ensaio", origem: e?.origem === "manual" ? "manual" : "desgaste", base: BASES[e?.base] ? e.base : "tempo", cond, usar: e?.usar !== false };
+  const r = { id: txt(e?.id, 64) || idNovo(), nome: txt(e?.nome, 80) || "ensaio", origem: e?.origem === "manual" ? "manual" : "desgaste", base: BASES[e?.base] ? e.base : "tempo", cond, usar: e?.usar !== false, grupo: txt(e?.grupo, 40).trim() };
+  const av = (Array.isArray(e?.avisos) ? e.avisos : []).slice(0, 12).map((a) => txt(a, 300)).filter(Boolean);
+  if (av.length) r.avisos = av;
   if (r.origem === "manual") r.Tmanual = fin(e?.Tmanual);
   else {
     Object.assign(r, { arquivo: txt(e?.arquivo, 200), tipo: e?.tipo === "multi" ? "multi" : "mono", condicoes: txt(e?.condicoes, 1000),
@@ -97,6 +101,7 @@ export function novoEstudo(d = {}) {
     gravacao: Math.max(0, Math.round(fin(d.gravacao) || 0)), nome: txt(d.nome, 80) || "estudo",
     processo: PROCESSOS[d.processo] ? d.processo : "torneamento", modelo: d.modelo === "estendida" ? "estendida" : "simples",
     varsExt: (Array.isArray(d.varsExt) ? d.varsExt : []).filter((v) => VARS_TODAS.includes(v)),
+    grupo: txt(d.grupo, 40).trim(),
     criterio: { qual: d.criterio?.qual === 1 ? 1 : 0, valor: fin(d.criterio?.valor) > 0 ? fin(d.criterio.valor) : 0.3, metodo: METODOS[d.criterio?.metodo] ? d.criterio.metodo : "interp" },
     ensaios: (Array.isArray(d.ensaios) ? d.ensaios : []).slice(0, 500).map(ensaioLimpo),
   };

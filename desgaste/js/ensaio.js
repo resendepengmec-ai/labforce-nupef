@@ -50,12 +50,27 @@ export function medida(m) {
   const zonas = {};
   for (const [z, d] of Object.entries(m.zonas || {})) if (d) zonas[texto(z, 4)] = { n: Math.round(num(d.n) || 0), media: num(d.media), max: num(d.max) };
   return {
-    aresta: Math.max(1, Math.round(num(m.aresta) || 1)), zonas, vbU: num(m.vbU), vbMax: num(m.vbMax),
+    aresta: Math.max(1, Math.round(num(m.aresta) || 1)), zonas, vbU: num(m.vbU), vbMax: num(m.vbMax), fonte: m.fonte === "digitado" ? "digitado" : "imagem",
     imagem: { nome: texto(m.imagem?.nome, 200), sha256: /^[0-9a-f]{64}$/.test(m.imagem?.sha256 || "") ? m.imagem.sha256 : "", largura: num(m.imagem?.largura), altura: num(m.imagem?.altura) },
     escala: m.escala ? { mmPorPx: num(m.escala.mmPorPx), uMmPorPx: num(m.escala.uMmPorPx), modo: texto(m.escala.modo, 20), plano: texto(m.escala.plano, 20), h: num(m.escala.h), D: num(m.escala.D), k: num(m.escala.k) } : null,
     pontos: (m.pontos || []).slice(0, 500).map((p) => ({ x: num(p.x), y: num(p.y), zona: texto(p.zona, 4), vb: num(p.vb) })),
     arestaRef: m.arestaRef ? { a: { x: num(m.arestaRef.a?.x), y: num(m.arestaRef.a?.y) }, b: { x: num(m.arestaRef.b?.x), y: num(m.arestaRef.b?.y) } } : null,
   };
+}
+
+// Medida digitada (VB lido no microscopio ou em outro programa, sem imagem). Valores em mm.
+// mono: v1 = VBB (media da zona B), v2 = VBBmax; multi: v1 = VB uniforme (media dos dentes),
+// v2 = VB maximo (pior dente). v2 vazio = v1. Lanca Error com a mensagem para o usuario.
+export const VB_MAX_DIGITADO = 5;      // mm: acima disso e erro de digitacao (ex.: comprimento no lugar do VB)
+export function medidaDigitada(tipo, v1, v2, aresta = 1) {
+  const [n1, n2] = NOMES_CRIT[tipo === "multi" ? "multi" : "mono"].map((n) => n.split(" ")[0]);
+  const a = Number(v1), b = v2 === "" || v2 === null || v2 === undefined || Number.isNaN(Number(v2)) ? a : Number(v2);
+  if (!Number.isFinite(a) || a < 0) throw new Error(`digite o ${n1} (número de 0 ou mais).`);
+  if (!Number.isFinite(b) || b < 0) throw new Error(`${n2} inválido.`);
+  if (a > VB_MAX_DIGITADO || b > VB_MAX_DIGITADO) throw new Error(`VB acima de ${VB_MAX_DIGITADO} mm: confira a unidade (mm ou µm) e se não foi digitado o comprimento no lugar do VB.`);
+  if (b < a) throw new Error(`o ${n2} (${b}) não pode ser menor que o ${n1} (${a}).`);
+  const base = { aresta, fonte: "digitado", imagem: {}, escala: null, pontos: [], arestaRef: null };
+  return medida(tipo === "multi" ? { ...base, vbU: a, vbMax: b } : { ...base, zonas: { B: { n: 1, media: a, max: b } } });
 }
 
 // Acrescenta uma parada (base acumulada > anterior). Devolve um ensaio novo (nao altera o original).

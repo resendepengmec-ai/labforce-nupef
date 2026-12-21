@@ -93,5 +93,10 @@ export async function autoteste() {
     ok(compararCopias(g1.estudo, g2.estudo).situacao === "arquivo-antigo" && compararCopias(g2.estudo, g1.estudo).situacao === "ok", "estudo: arquivo mais antigo que a copia detectado");
     ok(!validarEstudo({ formato: "labforce-desgaste", versao: 1 }).ok && !validarEstudo({ formato: "labforce-vida", versao: 9 }).ok, "estudo: formato e versao conferidos"); }
 
+  // grupo (meio): so os ensaios do grupo entram; grupo e avisos sobrevivem a gravacao
+  { const G = Z.ensaios.map((e, i) => ({ ...e, grupo: i < 3 ? "Seco" : "MQL", avisos: i === 0 ? ["teste"] : undefined }));
+    ok(montarPontos(G, Z.criterio, "Seco").pontos.length === 3 && montarPontos(G, Z.criterio, "").pontos.length === 5, "grupo: filtra os ensaios do ajuste");
+    const V = validarEstudo(JSON.parse(paraGravarEstudo(novoEstudo({ grupo: "Seco", ensaios: G })).json)).estudo;
+    ok(V.grupo === "Seco" && V.ensaios[4].grupo === "MQL" && V.ensaios[0].avisos[0] === "teste" && !("avisos" in V.ensaios[1]), "grupo e avisos gravados no estudo"); }
   return { nOK, falhas };
 }

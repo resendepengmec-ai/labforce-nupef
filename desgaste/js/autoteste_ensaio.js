@@ -1,5 +1,5 @@
 // autoteste_ensaio.js - verificacao do registro de ensaio (Node e navegador)
-import { condCorte, novoEnsaio, adicionarParada, removerUltimaParada, resumoParada, curva, cruzamento, fimDeVida, validarEnsaio, paraGravar, compararCopias, csvCurva } from "./ensaio.js";
+import { condCorte, medidaDigitada, novoEnsaio, adicionarParada, removerUltimaParada, resumoParada, curva, cruzamento, fimDeVida, validarEnsaio, paraGravar, compararCopias, csvCurva } from "./ensaio.js";
 
 export async function autotesteEnsaio() {
   const falhas = []; let nOK = 0;
@@ -58,5 +58,17 @@ export async function autotesteEnsaio() {
   const vc2 = validarEnsaio(JSON.parse(paraGravar(ec).json));
   ok(vc2.ok && vc2.ensaio.condCorte.vc === 200 && JSON.stringify(validarEnsaio({ formato: "labforce-desgaste", versao: 1, paradas: [] }).ensaio.condCorte) === "{}", "condicoes de corte: gravadas e lidas; arquivo antigo sem elas");
   ok(JSON.stringify(condCorte(null)) === "{}", "condicoes de corte vazias");
+
+  // VB digitado (sem imagem): mesmo calculo de fim de vida; dados da dissertacao (vc 160, f 0,1, seco)
+  { let e = novoEnsaio({ nome: "dig", base: "comprimento", criterios: { VBB: 0.3, VBBmax: 0.6 } });
+    for (const [L, vb] of [[24.51, 0.166], [52.796, 0.205], [92.645, 0.289], [98.956, 0.326]]) e = adicionarParada(e, L, [medidaDigitada("mono", vb, "")]);
+    const f = fimDeVida(e), r = resumoParada(e, e.paradas[0]);
+    ok(f && Math.abs(f.base - 94.52124324324325) < 1e-9 && r.c1 === 0.166 && r.c2 === 0.166, `VB digitado: fim de vida ${f?.base} = 94,521 mm da planilha`);
+    const v = validarEnsaio(JSON.parse(paraGravar(e).json));
+    ok(v.ok && v.ensaio.paradas[3].medidas[0].fonte === "digitado" && validarEnsaio(JSON.parse(paraGravar(adicionarParada(novoEnsaio({}), 1, [{ aresta: 1, zonas: {} }])).json)).ensaio.paradas[0].medidas[0].fonte === "imagem", "VB digitado: fonte gravada; antigos = imagem");
+    const m = medidaDigitada("multi", 0.2, 0.35, 3);
+    ok(m.vbU === 0.2 && m.vbMax === 0.35 && m.aresta === 3, "VB digitado multicortante: uniforme e maximo");
+    const erro = (fn) => { try { fn(); return ""; } catch (x) { return x.message; } };
+    ok(/unidade/.test(erro(() => medidaDigitada("mono", 21.928, ""))) && /menor/.test(erro(() => medidaDigitada("mono", 0.3, 0.2))) && /digite/.test(erro(() => medidaDigitada("mono", NaN, ""))), "VB digitado: erros de digitacao recusados (21,928 mm, maximo < medio, vazio)"); }
   return { nOK, falhas };
 }
